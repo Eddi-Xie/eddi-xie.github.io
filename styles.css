@@ -53,8 +53,8 @@
 :root {
   --pla-white: #F3F4F2;   /* the only page background */
   --servo-black: #1A1C1E; /* text, links, focus rings, the one button */
-  --aluminium: #525960;   /* picture captions and milestone dates */
-  --mat-green: #27724F;   /* the word "done", nothing else */
+  --aluminium: #525960;   /* picture captions and the chart's axis */
+  --mat-green: #27724F;   /* the word "done", nothing else; unused since the milestone list went (Dec 2026) */
   --measure: 575px;       /* keeps body lines under about 72 characters */
 }
 
@@ -273,32 +273,46 @@ figure figcaption {
   margin-right: 0;
 }
 
-/* Rig milestones: a plain text list. The dates carry the order. */
-.milestones {
-  list-style: none;
+/* Two pictures in one figure (the simulated camera views) sit one above the other. */
+figure img + img {
+  margin-top: 12px;
 }
 
-.milestones li + li {
-  margin-top: 24px;
-}
-
-.milestones .name {
+/* Results chart: an inline SVG, so it is set in the page's own type and inks.
+   It has no viewBox: the marks are placed in percentages of its width and stretch with
+   the column, while the text stays at caption size. */
+.chart svg {
   display: block;
+  width: 100%;
+  max-width: 360px;
 }
 
-.milestones time {
+.chart text {
   font-size: 14px;
-  line-height: 1.45;
-  color: var(--aluminium);
+  fill: var(--servo-black);
 }
 
-.state {
-  margin-left: 12px;
-  color: var(--mat-green);
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1.45;
+.chart .span {
+  stroke: var(--servo-black);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* The ring in the page colour keeps the dot clear of its own interval line. */
+.chart circle {
+  fill: var(--servo-black);
+  stroke: var(--pla-white);
+  stroke-width: 2;
+}
+
+.chart .zero,
+.chart .axis line {
+  stroke: var(--aluminium);
+  stroke-width: 1;
+}
+
+.chart .axis text {
+  fill: var(--aluminium);
 }
 
 /* Coddle: the phone-shaped demo sits above the text on phones, beside it from 600px.
@@ -340,8 +354,7 @@ figure figcaption {
 
   .small,
   .caption,
-  .milestones time,
-  .state,
+  .chart text,
   .nav a {
     font-size: 15px;
   }
@@ -440,27 +453,27 @@ figure figcaption {
     grid-row: 2;
   }
 
-  .rig .text,
-  .rig .side {
-    grid-row: 3;
-  }
-
-  /* The printer photo is far taller than the nozzles beside it, so it runs down into row 3
-     and the text starts right under the nozzles. The text also spans an empty fifth row,
-     which takes up its extra height instead of opening a gap above the gradients photo. */
+  /* In both sections the right-hand picture is taller than the one beside it (the printer
+     photo far more so), so it runs down into row 3 and the text starts right under the
+     left-hand picture. The text also spans an empty fifth row, which takes up its extra
+     height instead of opening a gap above the aside. */
+  .rig .still-b,
   .capstone .still-b {
     grid-row: 2 / 4;
   }
 
+  .rig .text,
   .capstone .text {
     grid-row: 3 / 6;
   }
 
+  .rig .side,
   .capstone .side {
     grid-row: 4;
   }
 
-  /* Closing photo below the text and the aside. */
+  /* Closing clip or photo below the text and the aside. */
+  .rig .photo,
   .capstone .photo {
     grid-column: 1 / 10;
     grid-row: 6;

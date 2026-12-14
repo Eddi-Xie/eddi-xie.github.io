@@ -12,3 +12,6 @@ tasks/
 
 # macOS
 .DS_Store
+
+# Secrets: never committed.
+.env

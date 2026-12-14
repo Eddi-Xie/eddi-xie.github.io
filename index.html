@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Eddi Xie</title>
-  <meta name="description" content="Eddi Xie, MIE Robotics Master of Engineering student at the University of Toronto, currently building a two-arm active vision rig. Experience includes an autonomous drone, a gradient 3D-printing capstone for the BC Cancer Research Centre, and Coddle. Looking for an 8-month co-op (May–December 2027) or other opportunities.">
+  <meta name="description" content="Eddi Xie, MIE Robotics Master of Engineering student at the University of Toronto. Projects include an active-vision study for imitation learning on a two-arm robot rig, an autonomous drone, a gradient 3D-printing capstone for the BC Cancer Research Centre, and Coddle. Looking for an 8-month co-op (May–December 2027) or other opportunities.">
   <meta property="og:title" content="Eddi Xie">
   <meta property="og:description" content="MIE Robotics MEng student at the University of Toronto, looking for an 8-month co-op (May–December 2027) or other opportunities.">
   <meta property="og:image" content="https://eddi-xie.github.io/assets/teleop-poster.jpg">
@@ -55,31 +55,98 @@
   <main>
     <section class="grid rig" id="rig">
       <div class="head">
-        <h2>Two-arm imitation-learning rig</h2>
-        <p class="small">Fall 2026, in progress.</p>
+        <h2>Active vision for imitation learning</h2>
+        <p class="small">Perception course project (UofT AER1515), Sept–Dec 2026. Project lead.</p>
       </div>
       <figure class="still-a">
-        <img src="assets/rig-still-a.jpg" width="1300" height="731" alt="Two five-jointed printed robot arms on a bench, one black and one red, wired to servos, with a laptop open behind them." loading="lazy" decoding="async">
-        <figcaption class="caption">The arm pair set up and connected to my laptop, in black PLA for the leader and red for the follower.</figcaption>
+        <img src="assets/rig-camera-arm.jpg" width="1300" height="996" alt="Two small 3D-printed robot arms on a desk. The black arm on the left holds a small camera board on a bracket, pointed across the desk at a white arm with a blue gripper. Between them sit a low white wall with a gap in it and a red cube." loading="lazy" decoding="async">
+        <figcaption class="caption">The SO-101 rig: the camera arm and its camera (left), the task arm (right), and the slot task's wall (40 mm gap) and cube. The two bases are 56 cm apart. The task involved carrying the 30 mm cube through the gap and releasing it on the other side.</figcaption>
       </figure>
       <figure class="still-b">
-        <img src="assets/rig-still-b.jpg" width="800" height="450" alt="Close view of the black leader arm with its pistol grip, the red follower beside it, and a 3D printer on the bench behind." loading="lazy" decoding="async">
-        <figcaption class="caption">The leader, with the grip I hold, and the printer that made both arms behind it.</figcaption>
+        <img src="assets/sim-fixed.jpg" width="720" height="540" alt="Simulated view from the fixed camera: two white robot arms reach over a wooden table, one holding a green needle beside a pink wall with a hole in it, with the far edge of the table in view." loading="lazy" decoding="async">
+        <img src="assets/sim-tracking.jpg" width="720" height="540" alt="The same moment from the gripper-tracking camera: closer in, with both grippers, the needle and the wall filling more of the picture." loading="lazy" decoding="async">
+        <figcaption class="caption">The simulated thread-needle task: the same instant seen from the fixed view (top) and from the gripper-tracking camera (bottom).</figcaption>
       </figure>
       <div class="text">
-        <p>Two <b>SO-101</b> arms from the <b>LeRobot</b> ecosystem, five degrees of freedom each, printed on my own printer, assembled and calibrated, with compliant TPU fingers (not yet installed in the photos). <b>Leader–follower teleoperation</b> has worked since Sept 20, 2026: I move the leader by hand and the follower copies it.</p>
-        <p>Goals for the project come in three tiers. Tier 1, by Dec 13, 2026: on my kitchen island, the arm recognizes about six kitchen items and puts each where it belongs, running an <b>imitation-learning</b> policy trained on my own teleoperated demonstrations. Tier 2 adds object pose tracking, camera-based hand tracking and a load-cell admittance loop for home chores. Tier 3 puts it on a mobile base, with hardware upgrades, for kitchen prep tasks.</p>
-        <p>I have also incorporated the arm into my perception course project for <b>active vision</b> in imitation learning: can a robot decide where to look to help itself in its task? Instead of the typical fixed camera or one that is learned from human demonstrations, I designed the camera arm to steer itself in the direction where an ensemble of five <b>ACT</b> policies disagrees less (uncertainty-driven). The same policy is used to drive the task arms and is isolated from the camera controller. Therefore, I can change the camera controls and attribute the changes in success to the camera. I have segmented the project into three stages: (1) in simulation (<b>AV-ALOHA</b>, in <b>MuJoCo</b>), (2) on the real two-arm rig shown above, and (3) with both arms acting as the camera arm and the task arm simultaneously and helping each other reach views to benefit one another.</p>
-        <p>As of now, I have acquired the first results from the simulation stage by utilizing a Claude Code workflow as an implementation agent. The results showed that the uncertainty-driven camera succeeded in 42.0% of the 1,000 evaluated scenes compared to 29.6% for a fixed-camera baseline, so a 12-point gain. However, against a control, the difference was not significant, so the gain could not be attributed to the better aim of the uncertainty-driven camera. My current hypothesis is that this is due to the large camera FOV, the lack of occlusion in the scene, or other factors. I am currently running the experiment again in different conditions with a narrower camera lens as well as random objects to promote occlusion. Will be sharing more results soon!</p>
+        <p>Policies using <b>imitation learning</b> act based on what their camera sees, and a camera in a static position can have its view blocked by the robot's own arms, the object or clutter. <b>Active vision</b> allows the camera to move to better views to prevent that. For my perception course project I led an independent study of active vision for imitation-learned <b>ACT</b> policies, in <b>MuJoCo</b> simulation and on a real two-arm rig (built with Claude Code). It asks whether a policy trained and run with a moving camera results in more task success compared to a well-placed fixed camera, which aspect of the camera controller is the reason for this gain, and whether these results hold on a low-cost <b>SO-101</b> rig.</p>
+        <p>I designed camera rules whose inputs may only be what a real robot could read during a live run. The <b>uncertainty-driven</b> camera moves towards views where the policy has a lower uncertainty, using five ACT policies trained from different seeds as an <b>ensemble</b>. The <b>gripper-tracking</b> camera points the camera at the grippers, using <b>forward kinematics</b> for the grippers' position and the camera model for each view's optical axis. This does not need camera demonstrations, 3D reconstruction, or CAD models of the scene. I trained and tested 53 simulation and 10 real-robot ACT policies with the <b>LeRobot</b> library, on a laptop over 3 months. For the real robot I built and <b>calibrated</b> a two-arm SO-101 rig with a <b>CAD</b> modelled and 3D printed custom camera bracket, then <b>teleoperated</b> 277 task demonstrations and ran 566 trials by hand.</p>
+        <p>Each camera rule has its own ACT policy, and the setups are compared on the same 500 MuJoCo simulated scenes of <b>AV-ALOHA</b>'s thread-needle task. In simulation on a non-occluded table, both the uncertainty-driven and gripper-tracking camera policies finished more often than the well-placed fixed-camera policy, the tracker by 12–24 points. However, in simulated occluded scenes, the tracker finished less often (−5.8 points). This is likely because the tracker aims using only the joint readings and cannot actually see the occluders. An open-loop replay, the same policy with a camera path recorded in another scene, was not resolved against the original camera controllers, so the camera reacting to the current view was not shown to matter. On the real robot rig, the fixed camera finished 26 of 80 paired trials and the tracking camera 22 (not resolved at 80 pairs). So, this study cannot yet say whether the thread-needle results carry over to hardware.</p>
+        <p><a href="assets/active-vision-report.pdf"><strong>Read the report (PDF)</strong></a></p>
       </div>
-      <aside class="side" aria-label="Milestones">
-        <ol class="milestones">
-          <li class="done"><span class="name">Teleoperation working</span> <time datetime="2026-09-20">Sept 20, 2026</time> <span class="state">done</span></li>
-          <li><span class="name">First autonomous grasp</span> <time datetime="2026-10">October</time></li>
-          <li><span class="name">Multi-item tidy</span> <time datetime="2026-11">November</time></li>
-          <li><span class="name">Demo video, README and writeup</span> <time datetime="2026-12-13">Dec 13, 2026</time></li>
-        </ol>
+      <aside class="side">
+        <figure class="chart">
+          <!-- Results chart. Horizontal positions are percentages of the chart's width, so the marks stretch
+               with the column while the text keeps its size: x = 27% + 1.6% per point of difference. -->
+          <svg width="100%" height="282" role="img" aria-labelledby="gaps-title gaps-desc">
+            <title id="gaps-title">Gripper-tracking setup minus the fixed-camera baseline: difference in success rate, in points, in simulation</title>
+            <desc id="gaps-desc">Clear table: plus 12.2, 95% interval 7.0 to 17.2. Clear table, second training seed: plus 24.4, interval 18.6 to 30.0. Clear table, second scene set: plus 17.6, interval 12.4 to 22.8. Clear table, 90 degree lens: plus 20.6, interval 14.8 to 26.6. With occluders, 90 degree lens: minus 5.8, interval minus 10.8 to minus 0.8.</desc>
+            <g class="row">
+              <title>+12.2 points (95% interval +7.0 to +17.2)</title>
+              <text x="0" y="14">Clear table</text>
+              <line class="zero" x1="27%" y1="22" x2="27%" y2="40"/>
+              <line class="span" x1="38.2%" y1="31" x2="54.52%" y2="31"/>
+              <circle cx="46.52%" cy="31" r="5"/>
+              <text x="54.52%" dx="10" y="36">+12.2</text>
+            </g>
+            <g class="row">
+              <title>+24.4 points (95% interval +18.6 to +30.0)</title>
+              <text x="0" y="60">Clear table, second training seed</text>
+              <line class="zero" x1="27%" y1="68" x2="27%" y2="86"/>
+              <line class="span" x1="56.76%" y1="77" x2="75%" y2="77"/>
+              <circle cx="66.04%" cy="77" r="5"/>
+              <text x="75%" dx="10" y="82">+24.4</text>
+            </g>
+            <g class="row">
+              <title>+17.6 points (95% interval +12.4 to +22.8)</title>
+              <text x="0" y="106">Clear table, second scene set</text>
+              <line class="zero" x1="27%" y1="114" x2="27%" y2="132"/>
+              <line class="span" x1="46.84%" y1="123" x2="63.48%" y2="123"/>
+              <circle cx="55.16%" cy="123" r="5"/>
+              <text x="63.48%" dx="10" y="128">+17.6</text>
+            </g>
+            <g class="row">
+              <title>+20.6 points (95% interval +14.8 to +26.6)</title>
+              <text x="0" y="152">Clear table, 90° lens</text>
+              <line class="zero" x1="27%" y1="160" x2="27%" y2="178"/>
+              <line class="span" x1="50.68%" y1="169" x2="69.56%" y2="169"/>
+              <circle cx="59.96%" cy="169" r="5"/>
+              <text x="69.56%" dx="10" y="174">+20.6</text>
+            </g>
+            <g class="row">
+              <title>−5.8 points (95% interval −10.8 to −0.8)</title>
+              <text x="0" y="198">With occluders, 90° lens</text>
+              <line class="zero" x1="27%" y1="206" x2="27%" y2="224"/>
+              <line class="span" x1="9.72%" y1="215" x2="25.72%" y2="215"/>
+              <circle cx="17.72%" cy="215" r="5"/>
+              <text x="27%" dx="8" y="220">−5.8</text>
+            </g>
+            <g class="axis">
+              <line x1="3%" y1="236" x2="83%" y2="236"/>
+              <line x1="11%" y1="236" x2="11%" y2="241"/>
+              <line x1="27%" y1="236" x2="27%" y2="241"/>
+              <line x1="43%" y1="236" x2="43%" y2="241"/>
+              <line x1="59%" y1="236" x2="59%" y2="241"/>
+              <line x1="75%" y1="236" x2="75%" y2="241"/>
+              <text x="11%" y="257" text-anchor="middle">−10</text>
+              <text x="27%" y="257" text-anchor="middle">0</text>
+              <text x="43%" y="257" text-anchor="middle">+10</text>
+              <text x="59%" y="257" text-anchor="middle">+20</text>
+              <text x="75%" y="257" text-anchor="middle">+30</text>
+              <text x="0" y="277">Difference in success rate (points)</text>
+            </g>
+          </svg>
+          <figcaption class="caption">Gripper-tracking setup minus fixed-camera baseline in simulation, with 95% paired bootstrap intervals (N = 500 scenes per row, one training seed per policy). "Second scene set" is the first row's pair tested again on a second set of 500 scenes. The first three rows use a 111° lens.</figcaption>
+        </figure>
       </aside>
+      <figure class="photo">
+        <div class="frame">
+          <video width="1088" height="612" muted loop playsinline preload="none" poster="assets/sim-tracking-poster.jpg" controls aria-describedby="sim-caption">
+            <source src="assets/sim-tracking.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="play" hidden>Play</button>
+        </div>
+        <figcaption id="sim-caption" class="caption">The simulated scene, with the camera arm (blue) and the two task arms (white), in one episode at real speed. The task arms pick up a needle and thread it through a hole in a wall, while the gripper-tracking camera points the camera at the grippers. This episode was chosen because the camera moves a lot in it. The results are the rates over all 500 scenes.</figcaption>
+      </figure>
     </section>
 
     <section class="grid drone" id="drone">
@@ -163,7 +230,7 @@
       <div class="text">
         <p>Coddle is an AI cooking companion app my co-founder and I shipped to a closed beta. It keeps track of your kitchen inventory after an initial input from a photo of your fridge or a receipt, or by typing. It matches your inventory against existing recipes to tell you what you can make, or generates new recipes just for you. Cooking mode walks you through the steps with tips and independent timers, so you can work on several steps at once, and then updates your inventory with what you used. Photographing your inventory was our best feature: it put in 202 of the 211 ingredients our testers added, and of the 202 items the model read off their shelves, they corrected two.</p>
         <p>I built the <b>backend</b> for the app: the <b>database design</b> and 19 of its 23 migrations, the <b>API</b>, <b>authentication</b>, rate limiting, search and the deployment. On the app I own most of the <b>UI/UX</b>, including the inventory, browse, cook and cookbook tabs, the recipe page, cooking mode and the food icons.</p>
-        <p>I also built our <b>PostHog</b> analytics, which we use to monitor usage and features. In our beta I found a validation-cap bug that was blocking a tester through our dashboard, traced it, and wrote the fix with six <b>regression tests</b>. The beta is still up for friends and family, and we hope to develop Coddle further for a larger audience.</p>
+        <p>I also built our <b>PostHog</b> analytics, which we use to monitor usage and features. In our beta I found a validation-cap bug that was blocking a tester through our dashboard, traced it, and wrote the fix with six <b>regression tests</b>. We hope to develop Coddle further for a larger audience.</p>
         <p>Coddle is at <a href="https://www.coddle.app/"><strong>coddle.app</strong></a>.</p>
       </div>
     </section>
