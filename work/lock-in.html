@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lock-In · Eddi Xie</title>
+  <meta name="description" content="Lock-In, Eddi Xie's personal dashboard on Next.js and Supabase with an AI coach that reads live data through tool calls.">
+  <meta property="og:title" content="Lock-In · Eddi Xie">
+  <meta property="og:description" content="Lock-In, Eddi Xie's personal dashboard on Next.js and Supabase with an AI coach that reads live data through tool calls.">
+  <meta property="og:image" content="https://eddi-xie.github.io/assets/teleop-poster.jpg">
+  <meta name="theme-color" content="#F3F4F2">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/B612-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/B612-Bold-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="project-page">
+  <a class="skip" href="#main">Skip navigation</a>
+
+  <nav class="nav" aria-label="Site">
+    <ul>
+      <li><a href="../index.html#top" class="home-link">Eddi Xie</a></li>
+      <li><a href="../index.html#work">Work</a></li>
+      <li><a href="../index.html#skills">Skills</a></li>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+      <li><a href="../resume.pdf">Resume (PDF)</a></li>
+    </ul>
+  </nav>
+
+  <main id="main">
+    <div class="grid crumb"><p><a href="../index.html#lockin">← All work</a></p></div>
+    <article class="grid lockin project" id="lockin">
+      <div class="head">
+        <h1>Lock-In</h1>
+        <p class="small">Personal project, May–July 2026.</p>
+      </div>
+      <div class="text">
+        <p>A dashboard I built for my own habits, goals, budgeting and job search, on <b>Next.js</b> and <b>Supabase</b> with <b>row-level security</b>, hosted on <b>Vercel</b>. Its AI runs on <b>tool calling</b>: a coach reads my live data through eight tools before it answers, and <b>research agents</b> search the web and hand back a structured profile through a submit tool. I wrote the visual system and the design briefs first, then built each tab against them.</p>
+        <!-- Add the GitHub link here once Eddi-Xie/lock-in is public -->
+        <p>Live at <a href="https://lock-in-eddixie.vercel.app"><strong>lock-in-eddixie.vercel.app</strong></a>, behind a sign-in.</p>
+      </div>
+      <figure class="photo">
+        <img src="../assets/lockin-career.jpg" width="1400" height="875" alt="The Lock-In career tab: a list of fifteen tracked robotics companies with fit scores and pipeline statuses, and Figure AI selected, showing its status chips, a short note, a five-part fit rating and the start of its AI research profile." loading="lazy" decoding="async">
+        <figcaption class="caption">The app's career tab, shown with demo data. Each company's profile and its five-part fit score come from a research agent that searches the web and hands everything back in one structured tool call.</figcaption>
+      </figure>
+    </article>
+
+    <nav class="grid pager" aria-label="More projects">
+      <p><span class="caption">Previous</span><br><a href="shutters.html">Motorized shutter prototype</a></p>
+      <p class="next"><span class="caption">Next</span><br><a href="active-vision.html">Active vision for imitation learning</a></p>
+    </nav>
+  </main>
+
+  <footer class="grid contact" id="contact">
+    <div class="text">
+      <p><strong>Eddi Xie</strong></p>
+      <p><a href="mailto:eddi.xie@mail.utoronto.ca">eddi.xie@mail.utoronto.ca</a></p>
+      <p class="links"><a href="../resume.pdf">Resume (PDF)</a><a href="https://github.com/Eddi-Xie">GitHub</a><a href="https://www.linkedin.com/in/eddixie/">LinkedIn</a></p>
+      <p class="small">Toronto. Looking for an 8-month co-op, May–December 2027, or other opportunities.</p>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

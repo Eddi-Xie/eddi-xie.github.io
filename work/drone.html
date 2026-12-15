@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Autonomous object-tracking drone · Eddi Xie</title>
+  <meta name="description" content="Eddi Xie's autonomous object-tracking drone: C++17 flight control, YOLOv8n vision and a React ground station. Bench-tested, not yet flown.">
+  <meta property="og:title" content="Autonomous object-tracking drone · Eddi Xie">
+  <meta property="og:description" content="Eddi Xie's autonomous object-tracking drone: C++17 flight control, YOLOv8n vision and a React ground station. Bench-tested, not yet flown.">
+  <meta property="og:image" content="https://eddi-xie.github.io/assets/teleop-poster.jpg">
+  <meta name="theme-color" content="#F3F4F2">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/B612-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/B612-Bold-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="project-page">
+  <a class="skip" href="#main">Skip navigation</a>
+
+  <nav class="nav" aria-label="Site">
+    <ul>
+      <li><a href="../index.html#top" class="home-link">Eddi Xie</a></li>
+      <li><a href="../index.html#work">Work</a></li>
+      <li><a href="../index.html#skills">Skills</a></li>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+      <li><a href="../resume.pdf">Resume (PDF)</a></li>
+    </ul>
+  </nav>
+
+  <main id="main">
+    <div class="grid crumb"><p><a href="../index.html#drone">← All work</a></p></div>
+    <article class="grid drone project" id="drone">
+      <div class="head">
+        <h1>Autonomous object-tracking drone</h1>
+        <p class="small">UBC MECH410G, Sept–Dec 2025, continued independently until Sept 2026. Flight Control Lead. Bench-tested, not yet flown.</p>
+      </div>
+      <div class="side">
+        <figure>
+          <img src="../assets/drone-hardware.jpg" width="800" height="770" alt="A white quadcopter with four motors and propellers sitting on a workbench, a laptop running configurator software behind it and hand tools on the wall." loading="lazy" decoding="async">
+          <figcaption class="caption">The airframe on the bench, with the flight controller's configurator open behind it.</figcaption>
+        </figure>
+        <div class="stack">
+          <p><a href="https://youtu.be/yqiiV8uiTjg"><strong>Watch the demo on YouTube</strong></a></p>
+          <p class="caption">The vision pipeline and ground station running live on the bench.</p>
+        </div>
+        <p><a href="https://github.com/Eddi-Xie/AOT_DRONE"><strong>AOT_DRONE on GitHub</strong></a></p>
+      </div>
+      <div class="text">
+        <p>On a three-person mechatronics software course team I wrote the <b>C++</b> flight control while my teammates wrote the vision (Python) and a desktop ground station (C#). One of them led the hardware for the drone frame, and I <b>soldered</b> the motors to the ESCs and the UART connections for our tests. He and I carried on after the course, and I rebuilt the entire software stack on my own.</p>
+        <p>The current software stack includes a <b>C++17</b> flight-control system written for the drone's Raspberry Pi 4. It runs a 50 Hz loop with a four-mode <b>state machine</b> (Manual, Takeoff, Tracking, LandSafely) and fail-closed safety gates, commanding the <b>Betaflight</b> firmware over MSP. For vision I wrote a <b>Python</b> pipeline using <b>YOLOv8n</b> detection and <b>OpenCV</b> KCF/CSRT tracking, which feeds the loop through a <b>FastAPI</b> gateway. The ground station UI is <b>React</b> and <b>TypeScript</b>, showing me live video and telemetry. All the inter-process messaging runs as JSON over UDP or TCP.</p>
+        <p>If the drone loses its command link for 0.5 s, the stack drops to the LandSafely state. The whole stack is tested in <b>CI</b> with 9 C++ test binaries, about 190 <b>pytest</b> tests and the web app's vitest suite. I also ran a <b>hardware-in-the-loop (HIL)</b> bench test against the real board, which caught a channel-ordering bug the unit tests had missed.</p>
+      </div>
+      <figure class="photo">
+        <div class="frame">
+          <video width="1302" height="720" muted loop playsinline preload="none" poster="../assets/drone-station.jpg" controls aria-describedby="drone-caption">
+            <source src="../assets/drone-track.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="play" hidden>Play</button>
+        </div>
+        <figcaption id="drone-caption" class="caption">The ground station's vision feed following me around the room. The four mode buttons on the left are the state machine, and status and telemetry are fed through for live monitoring.</figcaption>
+      </figure>
+    </article>
+
+    <nav class="grid pager" aria-label="More projects">
+      <p><span class="caption">Previous</span><br><a href="active-vision.html">Active vision for imitation learning</a></p>
+      <p class="next"><span class="caption">Next</span><br><a href="capstone.html">3D-printed radioactive imaging phantoms</a></p>
+    </nav>
+  </main>
+
+  <footer class="grid contact" id="contact">
+    <div class="text">
+      <p><strong>Eddi Xie</strong></p>
+      <p><a href="mailto:eddi.xie@mail.utoronto.ca">eddi.xie@mail.utoronto.ca</a></p>
+      <p class="links"><a href="../resume.pdf">Resume (PDF)</a><a href="https://github.com/Eddi-Xie">GitHub</a><a href="https://www.linkedin.com/in/eddixie/">LinkedIn</a></p>
+      <p class="small">Toronto. Looking for an 8-month co-op, May–December 2027, or other opportunities.</p>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

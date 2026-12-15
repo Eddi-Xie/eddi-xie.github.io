@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D-printed radioactive imaging phantoms · Eddi Xie</title>
+  <meta name="description" content="Eddi Xie's UBC capstone for Qurit at the BC Cancer Research Centre: gradient 3D printing of radioactive imaging phantoms.">
+  <meta property="og:title" content="3D-printed radioactive imaging phantoms · Eddi Xie">
+  <meta property="og:description" content="Eddi Xie's UBC capstone for Qurit at the BC Cancer Research Centre: gradient 3D printing of radioactive imaging phantoms.">
+  <meta property="og:image" content="https://eddi-xie.github.io/assets/teleop-poster.jpg">
+  <meta name="theme-color" content="#F3F4F2">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/B612-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/B612-Bold-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="project-page">
+  <a class="skip" href="#main">Skip navigation</a>
+
+  <nav class="nav" aria-label="Site">
+    <ul>
+      <li><a href="../index.html#top" class="home-link">Eddi Xie</a></li>
+      <li><a href="../index.html#work">Work</a></li>
+      <li><a href="../index.html#skills">Skills</a></li>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+      <li><a href="../resume.pdf">Resume (PDF)</a></li>
+    </ul>
+  </nav>
+
+  <main id="main">
+    <div class="grid crumb"><p><a href="../index.html#capstone">← All work</a></p></div>
+    <article class="grid capstone project" id="capstone">
+      <div class="head">
+        <h1>3D-printed radioactive imaging phantoms</h1>
+        <p class="small">UBC capstone for Qurit at the BC Cancer Research Centre, Sept 2024–Apr 2025. Technical Manager. Nominated for top Mechanical Engineering capstone.</p>
+      </div>
+      <figure class="still-a">
+        <img src="../assets/capstone-nozzles.jpg" width="1100" height="709" alt="Five small brass nozzles laid out on a white surface, each hand-marked with its bore diameter." loading="lazy" decoding="async">
+        <figcaption class="caption">Nozzle bores we tested against gantry speed. We needed to optimize for speed to limit how much the tracer decays during the print.</figcaption>
+      </figure>
+      <figure class="still-b">
+        <img src="../assets/capstone-printer.jpg" width="700" height="1059" alt="A Rapidia paste-extrusion printer with two steel canisters bolted to its side, teal and pink feed lines arcing into a print chamber lit blue by ultraviolet lamps." loading="lazy" decoding="async">
+        <figcaption class="caption">The client's printer after we converted it. The two pressurised canisters on the left feed a radioactive and a clean resin through separate tubes into our custom Y-nozzle.</figcaption>
+      </figure>
+      <div class="text">
+        <p>We needed to print radioactive phantoms for medical imaging calibration, based on more anatomically realistic organs. The prints had to be water-insoluble, and heat curing was not allowed for radiation safety. We converted the printer (a Rapidia Conflux 1) to print <b>UV-curable resin</b>, with a custom Y-nozzle that allows <b>gradient 3D printing</b>, so the concentration of radioactive tracer can be varied to match the organ model.</p>
+        <p>I was the Technical Manager: I owned the technical documentation and process, and worked with two teammates to translate our stakeholders' requests into measurable <b>requirements</b>. I also owned the software. I adapted the <b>Python</b> pipeline that turns a PET scan into printable bodies for each gradient, and adapted the <b>G-code</b> post-processor to our new UV panel, cutting the curing passes on an eight-gradient print from 90 per layer to 12. I also rewrote the printer's start and end G-code, which took a 30-minute bake off every print.</p>
+        <p>On the hardware side I designed and modelled the Y-nozzle in <b>SolidWorks</b>, iterating through several designs and prototyping them as printed PLA parts. The two input streams had to mix inside the nozzle to come out as one blend, and a simple Y-body proved to do the trick. I <b>waterjet-cut</b> the blanks and <b>machined</b> them into our Y-nozzle on the milling machine.</p>
+        <p>We found out early that our printer was the wrong type of printer for resin, so most of the project was working through problems that kept it from extruding. Cold resin, calibration, and a rotor that kept seizing until we traced it to sealing rings swelling on contact with the resin were the main ones. After I replaced the seals, the machine printed a gradient for the first time on March 30, and the cubes came out before dawn the next morning, after I stayed in the lab overnight.</p>
+        <p>During our tests we used food dye to stand in for the radioisotope and to see our mixture. Our system printed eight concentration-level cubes in 3.5 hours, which the team extrapolated to roughly 14 to 15 hours for a full organ print. We came in 23% under our client's budget. I also co-wrote the requirement set the design was scored against, and wrote the extrusion and software reports, the operating procedure we handed over with the system, and every set of meeting minutes across the seven-month project. Qurit has since printed with live radioisotope on it, and called me for a while after the handover with troubleshooting questions.</p>
+      </div>
+      <aside class="side">
+        <figure>
+          <img src="../assets/capstone-gradients.jpg" width="660" height="1337" alt="Eight printed squares on a steel build plate, shading from teal at the top left through purple to pink at the bottom right." loading="lazy" decoding="async">
+          <figcaption class="caption">Eight tracer concentrations printed in a single run, from none to full strength. Colour stands in for radioactivity, so the result can be measured with a camera instead of a scanner.</figcaption>
+        </figure>
+      </aside>
+      <figure class="photo">
+        <img src="../assets/capstone-team.jpg" width="1100" height="825" alt="Seven people standing behind a draped table at an engineering expo, with the printer on the left and the project poster behind them." loading="lazy" decoding="async">
+        <figcaption class="caption">The team at UBC Design &amp; Innovation Day, April 2025, with the converted printer, our poster and our client. Seven months, five of us, one machine that mostly refused to extrude.</figcaption>
+      </figure>
+    </article>
+
+    <nav class="grid pager" aria-label="More projects">
+      <p><span class="caption">Previous</span><br><a href="drone.html">Autonomous object-tracking drone</a></p>
+      <p class="next"><span class="caption">Next</span><br><a href="coddle.html">Coddle</a></p>
+    </nav>
+  </main>
+
+  <footer class="grid contact" id="contact">
+    <div class="text">
+      <p><strong>Eddi Xie</strong></p>
+      <p><a href="mailto:eddi.xie@mail.utoronto.ca">eddi.xie@mail.utoronto.ca</a></p>
+      <p class="links"><a href="../resume.pdf">Resume (PDF)</a><a href="https://github.com/Eddi-Xie">GitHub</a><a href="https://www.linkedin.com/in/eddixie/">LinkedIn</a></p>
+      <p class="small">Toronto. Looking for an 8-month co-op, May–December 2027, or other opportunities.</p>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

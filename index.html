@@ -21,12 +21,8 @@
 
   <nav class="nav" aria-label="Sections">
     <ul>
-      <li><a href="#rig">Arm rig</a></li>
-      <li><a href="#drone">Drone</a></li>
-      <li><a href="#capstone">Capstone</a></li>
-      <li><a href="#coddle">Coddle</a></li>
-      <li><a href="#shutters">Shutters</a></li>
-      <li><a href="#lockin">Lock-In</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#work">Work</a></li>
       <li><a href="#about">About</a></li>
       <li><a href="#contact">Contact</a></li>
       <li><a href="resume.pdf">Resume (PDF)</a></li>
@@ -53,212 +49,142 @@
   </header>
 
   <main>
-    <section class="grid rig" id="rig">
+    <section class="grid skills" id="skills">
       <div class="head">
-        <h2>Active vision for imitation learning</h2>
-        <p class="small">Perception course project (UofT AER1515), Sept–Dec 2026. Project lead.</p>
+        <h2>What I work with</h2>
+        <p class="small">Pick a skill to see the projects where I used it.</p>
       </div>
-      <figure class="still-a">
-        <img src="assets/rig-camera-arm.jpg" width="1300" height="996" alt="Two small 3D-printed robot arms on a desk. The black arm on the left holds a small camera board on a bracket, pointed across the desk at a white arm with a blue gripper. Between them sit a low white wall with a gap in it and a red cube." loading="lazy" decoding="async">
-        <figcaption class="caption">The SO-101 rig: the camera arm and its camera (left), the task arm (right), and the slot task's wall (40 mm gap) and cube. The two bases are 56 cm apart. The task involved carrying the 30 mm cube through the gap and releasing it on the other side.</figcaption>
-      </figure>
-      <figure class="still-b">
-        <img src="assets/sim-fixed.jpg" width="720" height="540" alt="Simulated view from the fixed camera: two white robot arms reach over a wooden table, one holding a green needle beside a pink wall with a hole in it, with the far edge of the table in view." loading="lazy" decoding="async">
-        <img src="assets/sim-tracking.jpg" width="720" height="540" alt="The same moment from the gripper-tracking camera: closer in, with both grippers, the needle and the wall filling more of the picture." loading="lazy" decoding="async">
-        <figcaption class="caption">The simulated thread-needle task: the same instant seen from the fixed view (top) and from the gripper-tracking camera (bottom).</figcaption>
-      </figure>
-      <div class="text">
-        <p>Policies using <b>imitation learning</b> act based on what their camera sees, and a camera in a static position can have its view blocked by the robot's own arms, the object or clutter. <b>Active vision</b> allows the camera to move to better views to prevent that. For my perception course project I led an independent study of active vision for imitation-learned <b>ACT</b> policies, in <b>MuJoCo</b> simulation and on a real two-arm rig (built with Claude Code). It asks whether a policy trained and run with a moving camera results in more task success compared to a well-placed fixed camera, which aspect of the camera controller is the reason for this gain, and whether these results hold on a low-cost <b>SO-101</b> rig.</p>
-        <p>I designed camera rules whose inputs may only be what a real robot could read during a live run. The <b>uncertainty-driven</b> camera moves towards views where the policy has a lower uncertainty, using five ACT policies trained from different seeds as an <b>ensemble</b>. The <b>gripper-tracking</b> camera points the camera at the grippers, using <b>forward kinematics</b> for the grippers' position and the camera model for each view's optical axis. This does not need camera demonstrations, 3D reconstruction, or CAD models of the scene. I trained and tested 53 simulation and 10 real-robot ACT policies with the <b>LeRobot</b> library, on a laptop over 3 months. For the real robot I built and <b>calibrated</b> a two-arm SO-101 rig with a <b>CAD</b> modelled and 3D printed custom camera bracket, then <b>teleoperated</b> 277 task demonstrations and ran 566 trials by hand.</p>
-        <p>Each camera rule has its own ACT policy, and the setups are compared on the same 500 MuJoCo simulated scenes of <b>AV-ALOHA</b>'s thread-needle task. In simulation on a non-occluded table, both the uncertainty-driven and gripper-tracking camera policies finished more often than the well-placed fixed-camera policy, the tracker by 12–24 points. However, in simulated occluded scenes, the tracker finished less often (−5.8 points). This is likely because the tracker aims using only the joint readings and cannot actually see the occluders. An open-loop replay, the same policy with a camera path recorded in another scene, was not resolved against the original camera controllers, so the camera reacting to the current view was not shown to matter. On the real robot rig, the fixed camera finished 26 of 80 paired trials and the tracking camera 22 (not resolved at 80 pairs). So, this study cannot yet say whether the thread-needle results carry over to hardware.</p>
-        <p><a href="assets/active-vision-report.pdf"><strong>Read the report (PDF)</strong></a></p>
+      <div class="skill-map" data-map>
+        <svg class="spokes" aria-hidden="true" focusable="false"></svg>
+        <div class="row row-top">
+      <div class="branch b-mech" data-branch="mech">
+        <button type="button" class="pill" aria-pressed="false">Mechanical</button>
+        <ul class="chips">
+          <li><button type="button" class="chip" data-skill="cad" data-projects="rig capstone shutters" aria-pressed="false">CAD (SolidWorks)</button></li>
+          <li><button type="button" class="chip" data-skill="print" data-projects="rig capstone" aria-pressed="false">3D printing</button></li>
+          <li><button type="button" class="chip" data-skill="machining" data-projects="capstone" aria-pressed="false">Machining and waterjet</button></li>
+          <li><button type="button" class="chip" data-skill="proto" data-projects="shutters capstone" aria-pressed="false">Prototyping</button></li>
+        </ul>
       </div>
-      <aside class="side">
-        <figure class="chart">
-          <!-- Results chart. Horizontal positions are percentages of the chart's width, so the marks stretch
-               with the column while the text keeps its size: x = 27% + 1.6% per point of difference. -->
-          <svg width="100%" height="282" role="img" aria-labelledby="gaps-title gaps-desc">
-            <title id="gaps-title">Gripper-tracking setup minus the fixed-camera baseline: difference in success rate, in points, in simulation</title>
-            <desc id="gaps-desc">Clear table: plus 12.2, 95% interval 7.0 to 17.2. Clear table, second training seed: plus 24.4, interval 18.6 to 30.0. Clear table, second scene set: plus 17.6, interval 12.4 to 22.8. Clear table, 90 degree lens: plus 20.6, interval 14.8 to 26.6. With occluders, 90 degree lens: minus 5.8, interval minus 10.8 to minus 0.8.</desc>
-            <g class="row">
-              <title>+12.2 points (95% interval +7.0 to +17.2)</title>
-              <text x="0" y="14">Clear table</text>
-              <line class="zero" x1="27%" y1="22" x2="27%" y2="40"/>
-              <line class="span" x1="38.2%" y1="31" x2="54.52%" y2="31"/>
-              <circle cx="46.52%" cy="31" r="5"/>
-              <text x="54.52%" dx="10" y="36">+12.2</text>
-            </g>
-            <g class="row">
-              <title>+24.4 points (95% interval +18.6 to +30.0)</title>
-              <text x="0" y="60">Clear table, second training seed</text>
-              <line class="zero" x1="27%" y1="68" x2="27%" y2="86"/>
-              <line class="span" x1="56.76%" y1="77" x2="75%" y2="77"/>
-              <circle cx="66.04%" cy="77" r="5"/>
-              <text x="75%" dx="10" y="82">+24.4</text>
-            </g>
-            <g class="row">
-              <title>+17.6 points (95% interval +12.4 to +22.8)</title>
-              <text x="0" y="106">Clear table, second scene set</text>
-              <line class="zero" x1="27%" y1="114" x2="27%" y2="132"/>
-              <line class="span" x1="46.84%" y1="123" x2="63.48%" y2="123"/>
-              <circle cx="55.16%" cy="123" r="5"/>
-              <text x="63.48%" dx="10" y="128">+17.6</text>
-            </g>
-            <g class="row">
-              <title>+20.6 points (95% interval +14.8 to +26.6)</title>
-              <text x="0" y="152">Clear table, 90° lens</text>
-              <line class="zero" x1="27%" y1="160" x2="27%" y2="178"/>
-              <line class="span" x1="50.68%" y1="169" x2="69.56%" y2="169"/>
-              <circle cx="59.96%" cy="169" r="5"/>
-              <text x="69.56%" dx="10" y="174">+20.6</text>
-            </g>
-            <g class="row">
-              <title>−5.8 points (95% interval −10.8 to −0.8)</title>
-              <text x="0" y="198">With occluders, 90° lens</text>
-              <line class="zero" x1="27%" y1="206" x2="27%" y2="224"/>
-              <line class="span" x1="9.72%" y1="215" x2="25.72%" y2="215"/>
-              <circle cx="17.72%" cy="215" r="5"/>
-              <text x="27%" dx="8" y="220">−5.8</text>
-            </g>
-            <g class="axis">
-              <line x1="3%" y1="236" x2="83%" y2="236"/>
-              <line x1="11%" y1="236" x2="11%" y2="241"/>
-              <line x1="27%" y1="236" x2="27%" y2="241"/>
-              <line x1="43%" y1="236" x2="43%" y2="241"/>
-              <line x1="59%" y1="236" x2="59%" y2="241"/>
-              <line x1="75%" y1="236" x2="75%" y2="241"/>
-              <text x="11%" y="257" text-anchor="middle">−10</text>
-              <text x="27%" y="257" text-anchor="middle">0</text>
-              <text x="43%" y="257" text-anchor="middle">+10</text>
-              <text x="59%" y="257" text-anchor="middle">+20</text>
-              <text x="75%" y="257" text-anchor="middle">+30</text>
-              <text x="0" y="277">Difference in success rate (points)</text>
-            </g>
-          </svg>
-          <figcaption class="caption">Gripper-tracking setup minus fixed-camera baseline in simulation, with 95% paired bootstrap intervals (N = 500 scenes per row, one training seed per policy). "Second scene set" is the first row's pair tested again on a second set of 500 scenes. The first three rows use a 111° lens.</figcaption>
-        </figure>
-      </aside>
-      <figure class="photo">
-        <div class="frame">
-          <video width="1088" height="612" muted loop playsinline preload="none" poster="assets/sim-tracking-poster.jpg" controls aria-describedby="sim-caption">
-            <source src="assets/sim-tracking.mp4" type="video/mp4">
-          </video>
-          <button type="button" class="play" hidden>Play</button>
+      <div class="branch b-elec" data-branch="elec">
+        <button type="button" class="pill" aria-pressed="false">Electrical</button>
+        <ul class="chips">
+          <li><button type="button" class="chip" data-skill="motors" data-projects="shutters" aria-pressed="false">Motor sizing and control</button></li>
+          <li><button type="button" class="chip" data-skill="solder" data-projects="drone" aria-pressed="false">Soldering and wiring</button></li>
+          <li><button type="button" class="chip" data-skill="rf" data-projects="shutters" aria-pressed="false">RF remote</button></li>
+          <li><button type="button" class="chip" data-skill="servos" data-projects="rig" aria-pressed="false">Servo setup and calibration</button></li>
+        </ul>
+      </div>
+      <div class="branch b-soft" data-branch="soft">
+        <button type="button" class="pill" aria-pressed="false">Software</button>
+        <ul class="chips">
+          <li><button type="button" class="chip" data-skill="cpp" data-projects="drone" aria-pressed="false">C++17</button></li>
+          <li><button type="button" class="chip" data-skill="python" data-projects="rig drone capstone" aria-pressed="false">Python</button></li>
+          <li><button type="button" class="chip" data-skill="react" data-projects="drone lockin" aria-pressed="false">React and TypeScript</button></li>
+          <li><button type="button" class="chip" data-skill="backend" data-projects="coddle lockin" aria-pressed="false">Backend, APIs and databases</button></li>
+          <li><button type="button" class="chip" data-skill="testing" data-projects="drone coddle" aria-pressed="false">CI and testing</button></li>
+          <li><button type="button" class="chip" data-skill="gcode" data-projects="capstone" aria-pressed="false">G-code</button></li>
+        </ul>
+      </div>
         </div>
-        <figcaption id="sim-caption" class="caption">The simulated scene, with the camera arm (blue) and the two task arms (white), in one episode at real speed. The task arms pick up a needle and thread it through a hole in a wall, while the gripper-tracking camera points the camera at the grippers. This episode was chosen because the camera moves a lot in it. The results are the rates over all 500 scenes.</figcaption>
-      </figure>
-    </section>
-
-    <section class="grid drone" id="drone">
-      <div class="head">
-        <h2>Autonomous object-tracking drone</h2>
-        <p class="small">UBC MECH410G, Sept–Dec 2025, continued independently until Sept 2026. Flight Control Lead. Bench-tested, not yet flown.</p>
+        <div class="centre"><span>Eddi</span></div>
+        <div class="row row-bottom">
+      <div class="branch b-prod" data-branch="prod">
+        <button type="button" class="pill" aria-pressed="false">Product and founder</button>
+        <ul class="chips">
+          <li><button type="button" class="chip" data-skill="founding" data-projects="coddle" aria-pressed="false">Co-founding a startup</button></li>
+          <li><button type="button" class="chip" data-skill="uiux" data-projects="coddle lockin" aria-pressed="false">UI/UX design</button></li>
+          <li><button type="button" class="chip" data-skill="analytics" data-projects="coddle" aria-pressed="false">Product analytics (PostHog)</button></li>
+          <li><button type="button" class="chip" data-skill="reqs" data-projects="capstone" aria-pressed="false">Requirements and documentation</button></li>
+          <li><button type="button" class="chip" data-skill="lead" data-projects="rig shutters capstone" aria-pressed="false">Leading projects</button></li>
+        </ul>
       </div>
-      <div class="side">
-        <figure>
-          <img src="assets/drone-hardware.jpg" width="800" height="770" alt="A white quadcopter with four motors and propellers sitting on a workbench, a laptop running configurator software behind it and hand tools on the wall." loading="lazy" decoding="async">
-          <figcaption class="caption">The airframe on the bench, with the flight controller's configurator open behind it.</figcaption>
-        </figure>
-        <div class="stack">
-          <p><a href="https://youtu.be/yqiiV8uiTjg"><strong>Watch the demo on YouTube</strong></a></p>
-          <p class="caption">The vision pipeline and ground station running live on the bench.</p>
+      <div class="branch b-crea" data-branch="crea">
+        <button type="button" class="pill" aria-pressed="false">Creative</button>
+        <ul class="chips">
+          <li><button type="button" class="chip" data-skill="film" data-projects="" aria-pressed="false">Filmmaking and editing</button></li>
+          <li><button type="button" class="chip" data-skill="muaythai" data-projects="" aria-pressed="false">Muay Thai</button></li>
+          <li><button type="button" class="chip" data-skill="cooking" data-projects="" aria-pressed="false">Cooking</button></li>
+          <li><button type="button" class="chip" data-skill="music" data-projects="" aria-pressed="false">Music and art</button></li>
+        </ul>
+      </div>
+      <div class="branch b-robo" data-branch="robo">
+        <button type="button" class="pill" aria-pressed="false">Robotics and ML</button>
+        <ul class="chips">
+          <li><button type="button" class="chip" data-skill="il" data-projects="rig" aria-pressed="false">Imitation learning (ACT)</button></li>
+          <li><button type="button" class="chip" data-skill="sim" data-projects="rig" aria-pressed="false">Simulation (MuJoCo)</button></li>
+          <li><button type="button" class="chip" data-skill="cv" data-projects="drone" aria-pressed="false">Computer vision (YOLO, OpenCV)</button></li>
+          <li><button type="button" class="chip" data-skill="teleop" data-projects="rig" aria-pressed="false">Teleoperation and demonstrations</button></li>
+          <li><button type="button" class="chip" data-skill="control" data-projects="drone" aria-pressed="false">State machines and control loops</button></li>
+          <li><button type="button" class="chip" data-skill="agents" data-projects="lockin" aria-pressed="false">LLM tool calling and agents</button></li>
+        </ul>
+      </div>
         </div>
-        <p><a href="https://github.com/Eddi-Xie/AOT_DRONE"><strong>AOT_DRONE on GitHub</strong></a></p>
       </div>
-      <div class="text">
-        <p>On a three-person mechatronics software course team I wrote the <b>C++</b> flight control while my teammates wrote the vision (Python) and a desktop ground station (C#). One of them led the hardware for the drone frame, and I <b>soldered</b> the motors to the ESCs and the UART connections for our tests. He and I carried on after the course, and I rebuilt the entire software stack on my own.</p>
-        <p>The current software stack includes a <b>C++17</b> flight-control system written for the drone's Raspberry Pi 4. It runs a 50 Hz loop with a four-mode <b>state machine</b> (Manual, Takeoff, Tracking, LandSafely) and fail-closed safety gates, commanding the <b>Betaflight</b> firmware over MSP. For vision I wrote a <b>Python</b> pipeline using <b>YOLOv8n</b> detection and <b>OpenCV</b> KCF/CSRT tracking, which feeds the loop through a <b>FastAPI</b> gateway. The ground station UI is <b>React</b> and <b>TypeScript</b>, showing me live video and telemetry. All the inter-process messaging runs as JSON over UDP or TCP.</p>
-        <p>If the drone loses its command link for 0.5 s, the stack drops to the LandSafely state. The whole stack is tested in <b>CI</b> with 9 C++ test binaries, about 190 <b>pytest</b> tests and the web app's vitest suite. I also ran a <b>hardware-in-the-loop (HIL)</b> bench test against the real board, which caught a channel-ordering bug the unit tests had missed.</p>
-      </div>
-      <figure class="photo">
-        <div class="frame">
-          <video width="1302" height="720" muted loop playsinline preload="none" poster="assets/drone-station.jpg" controls aria-describedby="drone-caption">
-            <source src="assets/drone-track.mp4" type="video/mp4">
-          </video>
-          <button type="button" class="play" hidden>Play</button>
-        </div>
-        <figcaption id="drone-caption" class="caption">The ground station's vision feed following me around the room. The four mode buttons on the left are the state machine, and status and telemetry are fed through for live monitoring.</figcaption>
-      </figure>
+      <p class="map-status small" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="grid capstone" id="capstone">
+    <section class="grid work" id="work">
       <div class="head">
-        <h2>3D-printed radioactive imaging phantoms</h2>
-        <p class="small">UBC capstone for Qurit at the BC Cancer Research Centre, Sept 2024–Apr 2025. Technical Manager. Nominated for top Mechanical Engineering capstone.</p>
+        <h2>Work</h2>
+        <p class="small">Each card opens the full write-up, with photos and clips.</p>
       </div>
-      <figure class="still-a">
-        <img src="assets/capstone-nozzles.jpg" width="1100" height="709" alt="Five small brass nozzles laid out on a white surface, each hand-marked with its bore diameter." loading="lazy" decoding="async">
-        <figcaption class="caption">Nozzle bores we tested against gantry speed. We needed to optimize for speed to limit how much the tracer decays during the print.</figcaption>
-      </figure>
-      <figure class="still-b">
-        <img src="assets/capstone-printer.jpg" width="700" height="1059" alt="A Rapidia paste-extrusion printer with two steel canisters bolted to its side, teal and pink feed lines arcing into a print chamber lit blue by ultraviolet lamps." loading="lazy" decoding="async">
-        <figcaption class="caption">The client's printer after we converted it. The two pressurised canisters on the left feed a radioactive and a clean resin through separate tubes into our custom Y-nozzle.</figcaption>
-      </figure>
-      <div class="text">
-        <p>We needed to print radioactive phantoms for medical imaging calibration, based on more anatomically realistic organs. The prints had to be water-insoluble, and heat curing was not allowed for radiation safety. We converted the printer (a Rapidia Conflux 1) to print <b>UV-curable resin</b>, with a custom Y-nozzle that allows <b>gradient 3D printing</b>, so the concentration of radioactive tracer can be varied to match the organ model.</p>
-        <p>I was the Technical Manager: I owned the technical documentation and process, and worked with two teammates to translate our stakeholders' requests into measurable <b>requirements</b>. I also owned the software. I adapted the <b>Python</b> pipeline that turns a PET scan into printable bodies for each gradient, and adapted the <b>G-code</b> post-processor to our new UV panel, cutting the curing passes on an eight-gradient print from 90 per layer to 12. I also rewrote the printer's start and end G-code, which took a 30-minute bake off every print.</p>
-        <p>On the hardware side I designed and modelled the Y-nozzle in <b>SolidWorks</b>, iterating through several designs and prototyping them as printed PLA parts. The two input streams had to mix inside the nozzle to come out as one blend, and a simple Y-body proved to do the trick. I <b>waterjet-cut</b> the blanks and <b>machined</b> them into our Y-nozzle on the milling machine.</p>
-        <p>We found out early that our printer was the wrong type of printer for resin, so most of the project was working through problems that kept it from extruding. Cold resin, calibration, and a rotor that kept seizing until we traced it to sealing rings swelling on contact with the resin were the main ones. After I replaced the seals, the machine printed a gradient for the first time on March 30, and the cubes came out before dawn the next morning, after I stayed in the lab overnight.</p>
-        <p>During our tests we used food dye to stand in for the radioisotope and to see our mixture. Our system printed eight concentration-level cubes in 3.5 hours, which the team extrapolated to roughly 14 to 15 hours for a full organ print. We came in 23% under our client's budget. I also co-wrote the requirement set the design was scored against, and wrote the extrusion and software reports, the operating procedure we handed over with the system, and every set of meeting minutes across the seven-month project. Qurit has since printed with live radioisotope on it, and called me for a while after the handover with troubleshooting questions.</p>
-      </div>
-      <aside class="side">
-        <figure>
-          <img src="assets/capstone-gradients.jpg" width="660" height="1337" alt="Eight printed squares on a steel build plate, shading from teal at the top left through purple to pink at the bottom right." loading="lazy" decoding="async">
-          <figcaption class="caption">Eight tracer concentrations printed in a single run, from none to full strength. Colour stands in for radioactivity, so the result can be measured with a camera instead of a scanner.</figcaption>
-        </figure>
-      </aside>
-      <figure class="photo">
-        <img src="assets/capstone-team.jpg" width="1100" height="825" alt="Seven people standing behind a draped table at an engineering expo, with the printer on the left and the project poster behind them." loading="lazy" decoding="async">
-        <figcaption class="caption">The team at UBC Design &amp; Innovation Day, April 2025, with the converted printer, our poster and our client. Seven months, five of us, one machine that mostly refused to extrude.</figcaption>
-      </figure>
-    </section>
-
-    <section class="grid coddle" id="coddle">
-      <div class="head">
-        <h2>Coddle</h2>
-        <p class="small">Co-founder and project lead, Aug 2025 to now. Shipped to a TestFlight closed beta in summer 2026.</p>
-      </div>
-      <figure class="shot-figure">
-        <div class="frame">
-          <video width="600" height="1224" muted loop playsinline preload="none" poster="assets/coddle-poster.jpg" controls aria-describedby="coddle-caption">
-            <source src="assets/coddle-demo.mp4" type="video/mp4">
-          </video>
-          <button type="button" class="play" hidden>Play</button>
-        </div>
-        <figcaption id="coddle-caption" class="caption">Stocking the kitchen from a fridge photo, asking for dinner and picking from the three recipes it generates, cooking against three timers at once, then clearing what was used. Cut from three screen recordings, with the waits trimmed.</figcaption>
-      </figure>
-      <div class="text">
-        <p>Coddle is an AI cooking companion app my co-founder and I shipped to a closed beta. It keeps track of your kitchen inventory after an initial input from a photo of your fridge or a receipt, or by typing. It matches your inventory against existing recipes to tell you what you can make, or generates new recipes just for you. Cooking mode walks you through the steps with tips and independent timers, so you can work on several steps at once, and then updates your inventory with what you used. Photographing your inventory was our best feature: it put in 202 of the 211 ingredients our testers added, and of the 202 items the model read off their shelves, they corrected two.</p>
-        <p>I built the <b>backend</b> for the app: the <b>database design</b> and 19 of its 23 migrations, the <b>API</b>, <b>authentication</b>, rate limiting, search and the deployment. On the app I own most of the <b>UI/UX</b>, including the inventory, browse, cook and cookbook tabs, the recipe page, cooking mode and the food icons.</p>
-        <p>I also built our <b>PostHog</b> analytics, which we use to monitor usage and features. In our beta I found a validation-cap bug that was blocking a tester through our dashboard, traced it, and wrote the fix with six <b>regression tests</b>. We hope to develop Coddle further for a larger audience.</p>
-        <p>Coddle is at <a href="https://www.coddle.app/"><strong>coddle.app</strong></a>.</p>
-      </div>
-    </section>
-
-    <section class="grid shutters" id="shutters">
-      <div class="head">
-        <h2>Motorized shutter prototype</h2>
-        <p class="small">MYT Shutters, Zhuhai. Engineering intern, R&amp;D and project lead, May–Aug 2025.</p>
-      </div>
-      <div class="text">
-        <p>Designed and built a proof-of-concept motorized shutter, from <b>CAD</b> and <b>motor sizing</b> to the <b>control electronics</b> and an <b>RF remote</b>. The main question was whether a drive unit could fit inside the existing shutter frame. I ran the R&amp;D solo from concept through sourcing, assembly and tuning, and advised on a CNC machinery purchase with suppliers. The prototype, as an MVP, was handed to third-party manufacturers as the basis for production development.</p>
-      </div>
-    </section>
-
-    <section class="grid lockin" id="lockin">
-      <div class="head">
-        <h2>Lock-In</h2>
-        <p class="small">Personal project, May–July 2026.</p>
-      </div>
-      <div class="text">
-        <p>A dashboard I built for my own habits, goals, budgeting and job search, on <b>Next.js</b> and <b>Supabase</b> with <b>row-level security</b>, hosted on <b>Vercel</b>. Its AI runs on <b>tool calling</b>: a coach reads my live data through eight tools before it answers, and <b>research agents</b> search the web and hand back a structured profile through a submit tool. I wrote the visual system and the design briefs first, then built each tab against them.</p>
-        <!-- Add the GitHub link here once Eddi-Xie/lock-in is public -->
-        <p>Live at <a href="https://lock-in-eddixie.vercel.app"><strong>lock-in-eddixie.vercel.app</strong></a>, behind a sign-in.</p>
-      </div>
-      <figure class="photo">
-        <img src="assets/lockin-career.jpg" width="1400" height="875" alt="The Lock-In career tab: a list of fifteen tracked robotics companies with fit scores and pipeline statuses, and Figure AI selected, showing its status chips, a short note, a five-part fit rating and the start of its AI research profile." loading="lazy" decoding="async">
-        <figcaption class="caption">The app's career tab, shown with demo data. Each company's profile and its five-part fit score come from a research agent that searches the web and hands everything back in one structured tool call.</figcaption>
-      </figure>
+      <ul class="cards">
+      <li class="work-card" id="rig" data-project="rig">
+        <a href="work/active-vision.html">
+          <span class="thumb"><img src="assets/rig-camera-arm.jpg" alt="" loading="lazy" decoding="async"></span>
+          <span class="card-title">Active vision for imitation learning</span>
+        </a>
+        <p class="caption">Course project (AER1515), Sept–Dec 2026. Project lead.</p>
+        <p class="small">Moving and fixed cameras compared for imitation-learned ACT policies, in MuJoCo and on a two-arm SO-101 rig I built.</p>
+        <ul class="tags" aria-label="Areas"><li class="b-robo">Robotics and ML</li><li class="b-mech">Mechanical</li><li class="b-soft">Software</li></ul>
+      </li>
+      <li class="work-card" id="drone" data-project="drone">
+        <a href="work/drone.html">
+          <span class="thumb"><img src="assets/drone-hardware.jpg" alt="" loading="lazy" decoding="async"></span>
+          <span class="card-title">Autonomous object-tracking drone</span>
+        </a>
+        <p class="caption">UBC MECH410G, Sept 2025–Sept 2026. Flight Control Lead.</p>
+        <p class="small">C++17 flight control, YOLOv8n vision and a React ground station for a quadcopter. Bench-tested, not yet flown.</p>
+        <ul class="tags" aria-label="Areas"><li class="b-soft">Software</li><li class="b-robo">Robotics and ML</li><li class="b-elec">Electrical</li></ul>
+      </li>
+      <li class="work-card" id="capstone" data-project="capstone">
+        <a href="work/capstone.html">
+          <span class="thumb"><img src="assets/capstone-gradients.jpg" alt="" loading="lazy" decoding="async"></span>
+          <span class="card-title">3D-printed radioactive imaging phantoms</span>
+        </a>
+        <p class="caption">UBC capstone for Qurit, Sept 2024–Apr 2025. Technical Manager.</p>
+        <p class="small">A converted printer and a custom Y-nozzle that print eight tracer concentrations in one run.</p>
+        <ul class="tags" aria-label="Areas"><li class="b-mech">Mechanical</li><li class="b-soft">Software</li><li class="b-prod">Product and founder</li></ul>
+      </li>
+      <li class="work-card" id="coddle" data-project="coddle">
+        <a href="work/coddle.html">
+          <span class="thumb"><img src="assets/coddle-poster.jpg" alt="" loading="lazy" decoding="async"></span>
+          <span class="card-title">Coddle</span>
+        </a>
+        <p class="caption">Co-founder and project lead, Aug 2025 to now.</p>
+        <p class="small">An AI cooking companion: I built the backend, most of the UI/UX and the analytics. Shipped to a closed beta.</p>
+        <ul class="tags" aria-label="Areas"><li class="b-prod">Product and founder</li><li class="b-soft">Software</li></ul>
+      </li>
+      <li class="work-card" id="shutters" data-project="shutters">
+        <a href="work/shutters.html">
+          <span class="thumb"><span class="placeholder" aria-hidden="true">Motorized shutter prototype</span></span>
+          <span class="card-title">Motorized shutter prototype</span>
+        </a>
+        <p class="caption">MYT Shutters, Zhuhai. Engineering intern, May–Aug 2025.</p>
+        <p class="small">A proof-of-concept motorized shutter, from CAD and motor sizing to control electronics and an RF remote.</p>
+        <ul class="tags" aria-label="Areas"><li class="b-mech">Mechanical</li><li class="b-elec">Electrical</li><li class="b-prod">Product and founder</li></ul>
+      </li>
+      <li class="work-card" id="lockin" data-project="lockin">
+        <a href="work/lock-in.html">
+          <span class="thumb"><img src="assets/lockin-career.jpg" alt="" loading="lazy" decoding="async"></span>
+          <span class="card-title">Lock-In</span>
+        </a>
+        <p class="caption">Personal project, May–July 2026.</p>
+        <p class="small">A personal dashboard on Next.js and Supabase, with an AI coach that reads live data through tool calls.</p>
+        <ul class="tags" aria-label="Areas"><li class="b-soft">Software</li><li class="b-robo">Robotics and ML</li><li class="b-prod">Product and founder</li></ul>
+      </li>
+      </ul>
     </section>
 
     <section class="grid about" id="about">
@@ -281,58 +207,7 @@
     </div>
   </footer>
 
-  <script>
-    // Each clip gets a Play/Pause control, and plays only while it is on screen.
-    // Without JS the native controls stay and nothing moves on its own.
-    const motionWanted = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-
-    document.querySelectorAll('.frame').forEach((frame) => {
-      const video = frame.querySelector('video');
-      const button = frame.querySelector('.play');
-      const setLabel = (text) => { button.textContent = text; };
-
-      // The label follows real playback, so it stays honest if a file fails to load.
-      video.addEventListener('playing', () => setLabel('Pause'));
-      video.addEventListener('pause', () => setLabel('Play'));
-
-      const start = async () => {
-        try {
-          await video.play();
-        } catch {
-          // Refused by reduced motion, low-power mode, a data saver or a missing file.
-          setLabel('Play');
-        }
-      };
-
-      video.removeAttribute('controls');
-      button.hidden = false;
-
-      button.addEventListener('click', () => {
-        if (video.paused) {
-          delete frame.dataset.held;
-          start();
-        } else {
-          // Remember a deliberate pause so scrolling past does not override it.
-          frame.dataset.held = '';
-          video.pause();
-        }
-      });
-    });
-
-    if (motionWanted && 'IntersectionObserver' in window) {
-      const watcher = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          const frame = entry.target;
-          const video = frame.querySelector('video');
-          if (entry.isIntersecting) {
-            if (!('held' in frame.dataset)) video.play().catch(() => {});
-          } else if (!video.paused) {
-            video.pause();
-          }
-        });
-      }, { threshold: 0.4 });
-      document.querySelectorAll('.frame').forEach((frame) => watcher.observe(frame));
-    }
-  </script>
+  <script src="assets/site.js"></script>
+  <script src="assets/skillmap.js"></script>
 </body>
 </html>
