@@ -644,23 +644,39 @@ async function start() {
   eye.position.copy(EYE);
   const feedU = { map: { value: feedTarget.texture }, on: { value: reduced ? 1 : 0 }, size: { value: new Vector2(FW, FH) } };
   const feed = new Mesh(new PlaneGeometry(FW, FH), new ShaderMaterial({ vertexShader: basicVert, fragmentShader: feedFrag, transparent: true, uniforms: feedU }));
-  feed.position.set(EYE.x - 0.24, EYE.y - 0.015, EYE.z - 0.1);
-  feed.rotation.y = 0.22;
+  feed.position.set(0.44, EYE.y - 0.015, EYE.z - 0.12);
+  feed.rotation.y = -0.24;
   scene.add(feed);
   const watched = tip.getWorldPosition(new Vector3());
   const lensPos = new Vector3();
 
   // ---------- View: frames the three screens, and drifts with the pointer ----------
-  const look = new Vector3(0, 0.27, -0.1);
-  const home = new Vector3(0, 0.36, 1.25);
+  const look = new Vector3();
+  const home = new Vector3();
+  // On a phone the scene is a band at the top showing only the arm at work; the three
+  // sections are plain cards under it (see .s-cards in the HTML).
+  const compactQ = window.matchMedia('(max-width: 700px)');
+  let compact = false;
   const resize = () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    compact = compactQ.matches;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Narrow windows step back so all three screens stay in view.
-    const fit = Math.max(1, 1.75 / camera.aspect);
-    home.set(0, 0.36 + (fit - 1) * 0.12, 1.25 * fit);
+    if (compact) {
+      home.set(0.3, 0.3, 1.32);
+      look.set(0.27, 0.13, RAIL_Z);
+    } else {
+      // Narrow windows step back so all three screens stay in view.
+      const fit = Math.max(1, 1.75 / camera.aspect);
+      home.set(0, 0.36 + (fit - 1) * 0.12, 1.25 * fit);
+      look.set(0, 0.27, -0.1);
+    }
+    screens.forEach((m) => { m.visible = !compact; m.userData.refl.visible = !compact; });
+    pads.forEach((p) => { p.mark.visible = !compact; });
+    rig.visible = !compact;
+    feed.visible = !compact;
+    sight.visible = !compact;
     camera.updateProjectionMatrix();
   };
   resize();
@@ -679,13 +695,37 @@ async function start() {
   const overUi = (e) => e.target.closest && e.target.closest('a, button');
   window.addEventListener('pointermove', pick, { passive: true });
   window.addEventListener('pointerdown', pick, { passive: true });
+
+  // Clicking a screen pushes the view into it, then opens the page.
+  let leaving = null;
+  const camFrom = new Vector3();
+  const camTo = new Vector3();
+  const lookNow = new Vector3();
   window.addEventListener('click', (e) => {
-    if (overUi(e)) return;
+    if (overUi(e) || leaving || compact) return;
     mouse.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     ray.setFromCamera(mouse, camera);
     const hit = ray.intersectObjects(screens)[0];
-    if (hit) location.href = hit.object.userData.href;
+    if (!hit) return;
+    const m = hit.object;
+    if (reduced) { location.href = m.userData.href; return; }
+    leaving = { m, t: 0 };
+    camFrom.copy(camera.position);
+    camTo.set(Math.sin(m.rotation.y), 0, Math.cos(m.rotation.y)).multiplyScalar(0.5).add(m.position);
+    document.body.classList.add('scene-leave');
+    setTimeout(() => { location.href = m.userData.href; }, 620);
   });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) { leaving = null; document.body.classList.remove('scene-leave'); }
+  });
+
+  // A small "Open" tag at the corner of the screen under the pointer.
+  const hint = document.createElement('span');
+  hint.className = 's-hint';
+  hint.textContent = 'Open ↗';
+  hint.setAttribute('aria-hidden', 'true');
+  document.body.append(hint);
+  const corner = new Vector3();
 
   const t0 = performance.now();
   let prev = t0;
@@ -704,10 +744,17 @@ async function start() {
 
       eased.lerp(mouse, 1 - Math.exp(-dt * 3.5));
       camera.position.set(home.x + eased.x * 0.2, home.y + eased.y * 0.07, home.z - Math.abs(eased.x) * 0.03 + (1 - intro) * 0.4);
-      camera.lookAt(look.x + eased.x * 0.03, look.y + eased.y * 0.015, look.z);
+      lookNow.set(look.x + eased.x * 0.03, look.y + eased.y * 0.015, look.z);
+      if (leaving) {
+        leaving.t += dt;
+        const k = ease(leaving.t / 0.62);
+        camera.position.lerpVectors(camFrom, camTo, k);
+        lookNow.lerp(leaving.m.position, k);
+      }
+      camera.lookAt(lookNow);
       camera.updateMatrixWorld();
 
-      if (moved) {
+      if (moved && !compact && !leaving) {
         ray.setFromCamera(mouse, camera);
         const hit = ray.intersectObjects(screens)[0];
         const was = hot;
@@ -715,6 +762,12 @@ async function start() {
         if (hot !== was) hotSince = now;
         document.body.style.cursor = hot ? 'pointer' : '';
       }
+      if (hot && !leaving) {
+        corner.set(SW / 2, SH / 2, 0);
+        hot.localToWorld(corner).project(camera);
+        hint.style.transform = `translate(${((corner.x + 1) / 2) * window.innerWidth}px, ${((1 - corner.y) / 2) * window.innerHeight}px) translate(-100%, 0)`;
+      }
+      hint.classList.toggle('on', Boolean(hot) && !leaving);
       // Hovering a screen for a moment asks the arm to bring the cube to it.
       if (hot) {
         lastHot = now;
@@ -761,7 +814,7 @@ async function start() {
       const camOn = reduced ? 1 : ease((t - 1.5) / 0.7);
       sight.material.opacity = 0.22 * camOn;
       feedU.on.value = camOn;
-      if (tick % 2 === 0 || reduced) {
+      if (!compact && (tick % 2 === 0 || reduced)) {
         rig.visible = false; feed.visible = false; sight.visible = false;
         renderer.setRenderTarget(feedTarget);
         renderer.render(scene, eye);
@@ -782,4 +835,29 @@ async function start() {
   document.body.classList.add('scene-ready');
 }
 
-if (canvas) start().catch((err) => { console.warn(err); document.body.classList.add('no-scene'); });
+// Plain cards for the three sections: shown on phones, and wherever WebGL is missing.
+function cards() {
+  const wrap = document.querySelector('.s-cards');
+  if (!wrap || getComputedStyle(wrap).display === 'none' || wrap.dataset.on) return;
+  wrap.dataset.on = '1';
+  wrap.querySelectorAll('video[data-src]').forEach((v) => {
+    if (reduced) return;
+    v.src = v.dataset.src;
+    v.play().catch(() => {});
+  });
+  const c = wrap.querySelector('canvas');
+  if (!c) return;
+  c.width = AW;
+  c.height = AH;
+  const g = c.getContext('2d');
+  const paint = (now) => {
+    g.fillStyle = '#12141A';
+    g.fillRect(0, 0, AW, AH);
+    drawWeb(g, now / 1000);
+    if (!reduced) setTimeout(() => requestAnimationFrame(paint), 60);
+  };
+  requestAnimationFrame(paint);
+}
+window.addEventListener('resize', cards);
+
+if (canvas) start().catch((err) => { console.warn(err); document.body.classList.add('no-scene'); }).finally(cards);

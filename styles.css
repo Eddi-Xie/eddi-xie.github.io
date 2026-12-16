@@ -1,6 +1,6 @@
 /* eddi-xie.github.io
-   Plain HTML, CSS and JS, no build step. Look: Lock-In's (frosted glass on a soft blue
-   glow, a serif display face with blue italics, small mono labels, a pill nav).
+   Plain HTML, CSS and JS, no build step. Look: dark, like the 3D home scene (near-black
+   with a blue glow, a serif display face, small mono labels). Blue, black, a bit of red.
    Fonts are self-hosted Latin subsets under the SIL OFL (assets/fonts2/OFL-NOTE.txt). */
 
 @font-face {
@@ -36,16 +36,20 @@
 }
 
 :root {
-  --bg: #F4F6FA;
-  --ink: #14171C;
-  --ink-2: #4A5260;        /* secondary text */
-  --ink-3: #6B7383;        /* labels */
-  --blue: #2F6BEA;         /* the accent */
-  --blue-soft: #DCE7FD;
-  --glass: rgba(255, 255, 255, 0.62);
-  --glass-strong: rgba(255, 255, 255, 0.82);
-  --line: rgba(20, 23, 28, 0.08);
-  --shadow: 0 1px 2px rgba(20, 30, 60, 0.04), 0 12px 32px rgba(30, 60, 140, 0.08);
+  color-scheme: dark;
+  --bg: #0B0C10;
+  --card: #12141A;
+  --ink: #E9ECF2;
+  --ink-2: #A9B1C0;        /* secondary text */
+  --ink-3: #7F8798;        /* labels */
+  --blue: #6E9BFF;         /* the accent, light enough to read on black */
+  --blue-deep: #2F6BEA;
+  --red: #E0364A;
+  --blue-soft: rgba(76, 130, 255, 0.18);
+  --glass: rgba(255, 255, 255, 0.05);
+  --glass-strong: rgba(255, 255, 255, 0.05);
+  --line: rgba(255, 255, 255, 0.05);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   --radius: 22px;
   --serif: "Instrument Serif", "Times New Roman", serif;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -53,12 +57,12 @@
   --page: min(1180px, 100% - 40px);
 
   /* Skill branches */
-  --mech: #E0752F;
-  --elec: #2E9B5B;
-  --soft: #2F6BEA;
-  --robo: #7A52E0;
-  --prod: #D19A1C;
-  --crea: #E0457B;
+  --mech: #B9CCFF;
+  --elec: #8FB1FF;
+  --soft: #4C82FF;
+  --robo: #E0364A;
+  --prod: #E9ECF2;
+  --crea: #7C8DB5;
 }
 
 * {
@@ -82,9 +86,8 @@ body {
   color: var(--ink);
   font: 400 16px/1.6 var(--sans);
   background:
-    radial-gradient(60vw 50vh at 50% -10%, rgba(120, 165, 255, 0.35), transparent 70%),
-    radial-gradient(40vw 40vh at 100% 30%, rgba(160, 190, 255, 0.22), transparent 70%),
-    radial-gradient(40vw 50vh at 0% 80%, rgba(170, 200, 255, 0.2), transparent 70%),
+    radial-gradient(70vw 50vh at 50% -15%, rgba(47, 107, 234, 0.22), transparent 70%),
+    radial-gradient(40vw 50vh at 0% 100%, rgba(47, 107, 234, 0.08), transparent 70%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -118,7 +121,7 @@ p {
   padding: 10px 16px;
   border-radius: 999px;
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
 }
 
 .skip:focus {
@@ -195,52 +198,6 @@ p {
   text-decoration: none;
 }
 
-.pillnav {
-  display: flex;
-  gap: 2px;
-  padding: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 999px;
-  background: var(--glass);
-  box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-}
-
-.pillnav a {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 15px;
-  border-radius: 999px;
-  color: var(--ink-2);
-  font-size: 14.5px;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background 0.2s, color 0.2s;
-}
-
-.pillnav a svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.pillnav a:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.7);
-}
-
-.pillnav a[aria-current="page"] {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-
 .top-actions {
   display: flex;
   justify-content: flex-end;
@@ -255,7 +212,7 @@ p {
   padding: 0 18px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--blue);
+  background: var(--blue-deep);
   color: #fff;
   font: 500 15px/1 var(--sans);
   text-decoration: none;
@@ -269,7 +226,7 @@ p {
 }
 
 .btn.ghost {
-  border-color: rgba(255, 255, 255, 0.9);
+  border-color: var(--line);
   background: var(--glass);
   color: var(--ink);
   -webkit-backdrop-filter: blur(14px);
@@ -278,39 +235,6 @@ p {
 
 .btn.ghost:hover {
   box-shadow: var(--shadow);
-}
-
-@media (max-width: 860px) {
-  .topbar {
-    grid-template-columns: 1fr auto;
-  }
-
-  .pillnav {
-    position: fixed;
-    left: 50%;
-    bottom: 14px;
-    transform: translateX(-50%);
-    max-width: calc(100% - 20px);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .pillnav a {
-    padding: 9px 12px;
-  }
-
-  .pillnav a span {
-    display: none;
-  }
-
-  .pillnav a svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  body {
-    padding-bottom: 84px;
-  }
 }
 
 /* ---------- Layout ---------- */
@@ -338,7 +262,7 @@ p {
 }
 
 .glass {
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--glass);
   box-shadow: var(--shadow);
@@ -362,7 +286,7 @@ p {
   padding: 3px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.05);
   font: 400 11.5px/1.5 var(--mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -509,10 +433,10 @@ p {
   min-height: 0;
   padding: 20px 22px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, rgba(255, 255, 255, 0.75)), rgba(255, 255, 255, 0.7) 65%);
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--card)), var(--card) 65%);
   box-shadow: var(--shadow);
   color: var(--ink);
   text-decoration: none;
@@ -523,7 +447,7 @@ p {
 .mtile:focus-visible {
   transform: translateY(-3px);
   outline: none;
-  box-shadow: 0 0 0 3px var(--c), 0 22px 44px rgba(30, 60, 140, 0.16);
+  box-shadow: 0 0 0 3px var(--c), 0 22px 44px rgba(0, 0, 0, 0.5);
 }
 
 .t-work { grid-area: work; }
@@ -549,7 +473,7 @@ p {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(180deg, rgba(244, 246, 250, 0) 52%, rgba(244, 246, 250, 0.94) 88%);
+  background: linear-gradient(180deg, rgba(11, 12, 16, 0) 52%, rgba(11, 12, 16, 0.94) 88%);
 }
 
 .mtile > span {
@@ -577,7 +501,7 @@ p {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(180deg, rgba(244, 246, 250, 0) 45%, rgba(244, 246, 250, 0.95) 80%);
+  background: linear-gradient(180deg, rgba(11, 12, 16, 0) 45%, rgba(11, 12, 16, 0.95) 80%);
 }
 
 /* A small web drawn behind the Skills tile. */
@@ -618,7 +542,7 @@ p {
     radial-gradient(60% 90% at 12% 10%, color-mix(in srgb, var(--crea) 30%, transparent), transparent 70%),
     radial-gradient(55% 90% at 55% 100%, color-mix(in srgb, var(--elec) 26%, transparent), transparent 70%),
     radial-gradient(50% 90% at 95% 10%, color-mix(in srgb, var(--mech) 26%, transparent), transparent 70%),
-    rgba(255, 255, 255, 0.7);
+    rgba(255, 255, 255, 0.05);
 }
 
 @media (max-width: 860px) {
@@ -752,14 +676,180 @@ canvas.scene {
   text-decoration: underline;
 }
 
-/* No WebGL: the three sections become plain cards. */
+/* Leaving: the view pushes into the clicked screen and fades to black. */
+.s-top,
+.s-about {
+  transition: opacity 0.35s ease;
+}
+
+.scene-leave canvas.scene {
+  opacity: 0;
+  transition: opacity 0.45s ease-in 0.2s;
+}
+
+.scene-leave .s-top,
+.scene-leave .s-about {
+  opacity: 0;
+}
+
+.s-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  margin: 12px 0 0 -12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(8, 9, 12, 0.72);
+  color: #E9ECF2;
+  font: 400 11.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+
+.s-hint.on {
+  opacity: 1;
+}
+
+/* A thin line across the top while the 3D model loads. */
+.s-load {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: 2px;
+  overflow: hidden;
+}
+
+.s-load::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, #4C82FF, transparent);
+  animation: s-load 1.1s linear infinite;
+}
+
+@keyframes s-load {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+.scene-ready .s-load,
+.no-scene .s-load {
+  display: none;
+}
+
+/* Plain section cards: on phones, and wherever WebGL is missing. */
+.s-cards {
+  display: none;
+}
+
+.s-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #12141A;
+  color: #F4F6FA;
+  text-decoration: none;
+}
+
+.s-card video,
+.s-card canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.s-card canvas {
+  height: auto;
+  transform: translateY(-15.5%);
+}
+
+.s-card::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(180deg, rgba(10, 11, 15, 0), rgba(10, 11, 15, 0.88));
+}
+
+.s-card span {
+  position: absolute;
+  left: 20px;
+  bottom: 14px;
+  z-index: 1;
+  font: 400 44px/1 var(--serif);
+}
+
 .no-scene canvas.scene {
   display: none;
 }
 
-.no-scene .s-top nav a {
-  opacity: 1;
-  text-decoration: underline;
+.no-scene.scene-page {
+  height: auto;
+  min-height: 100svh;
+  overflow: auto;
+}
+
+.no-scene .s-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: min(1100px, 100% - 32px);
+  margin: 0 auto;
+  padding: 110px 0 150px;
+}
+
+@media (max-width: 700px) {
+  .scene-page,
+  .no-scene.scene-page {
+    height: auto;
+    min-height: 100svh;
+    overflow: auto;
+  }
+
+  canvas.scene {
+    position: absolute;
+    height: 46svh;
+  }
+
+  .s-top {
+    position: absolute;
+    padding: 18px 16px;
+  }
+
+  .s-top nav {
+    gap: 20px;
+  }
+
+  .s-cards,
+  .no-scene .s-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 44svh 14px 0;
+  }
+
+  .no-scene .s-cards {
+    padding-top: 80px;
+  }
+
+  .s-about {
+    position: static;
+    width: auto;
+    padding: 24px 16px 34px;
+  }
 }
 
 /* ---------- Wide pages (Work, Skills, Life) ---------- */
@@ -798,7 +888,7 @@ canvas.scene {
 .life-grid .mtile {
   background:
     radial-gradient(90% 60% at 30% 10%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 70%),
-    rgba(255, 255, 255, 0.7);
+    rgba(255, 255, 255, 0.05);
 }
 
 @media (max-width: 860px) {
@@ -837,9 +927,9 @@ canvas.scene {
   justify-content: flex-end;
   width: 100%;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #E9EEF8;
+  background: var(--card);
   box-shadow: var(--shadow);
   color: var(--ink);
   text-decoration: none;
@@ -850,7 +940,7 @@ canvas.scene {
 .pcard:focus-visible {
   transform: translateY(-3px);
   outline: none;
-  box-shadow: 0 0 0 3px var(--blue), 0 22px 44px rgba(30, 60, 140, 0.16);
+  box-shadow: 0 0 0 2px var(--blue), 0 22px 44px rgba(0, 0, 0, 0.5);
 }
 
 .pcard:hover .tile-bg {
@@ -875,9 +965,9 @@ canvas.scene {
 
 .ph-bg {
   background:
-    radial-gradient(70% 60% at 30% 20%, rgba(120, 165, 255, 0.45), transparent 70%),
-    radial-gradient(60% 50% at 80% 60%, rgba(224, 117, 47, 0.22), transparent 70%),
-    #EEF2FA;
+    radial-gradient(70% 60% at 30% 20%, rgba(47, 107, 234, 0.3), transparent 70%),
+    radial-gradient(60% 50% at 80% 60%, rgba(224, 54, 74, 0.14), transparent 70%),
+    var(--card);
 }
 
 .pcard-body {
@@ -887,7 +977,7 @@ canvas.scene {
   flex-direction: column;
   gap: 8px;
   padding: 64px 22px 18px;
-  background: linear-gradient(180deg, rgba(244, 246, 250, 0), rgba(244, 246, 250, 0.9) 60%, rgba(244, 246, 250, 0.97));
+  background: linear-gradient(180deg, rgba(11, 12, 16, 0), rgba(11, 12, 16, 0.9) 60%, rgba(11, 12, 16, 0.97));
 }
 
 .pcard-body .chiprow {
@@ -934,9 +1024,9 @@ canvas.scene {
   font: italic 400 30px/1.1 var(--serif);
   color: var(--ink-2);
   background:
-    radial-gradient(70% 70% at 30% 20%, rgba(120, 165, 255, 0.35), transparent 70%),
-    radial-gradient(60% 60% at 80% 90%, rgba(224, 117, 47, 0.18), transparent 70%),
-    #EEF2FA;
+    radial-gradient(70% 70% at 30% 20%, rgba(47, 107, 234, 0.25), transparent 70%),
+    radial-gradient(60% 60% at 80% 90%, rgba(224, 54, 74, 0.12), transparent 70%),
+    var(--card);
 }
 
 /* ---------- Project pages ---------- */
@@ -987,7 +1077,7 @@ canvas.scene {
   bottom: 14px;
   min-height: 38px;
   padding: 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(20, 23, 28, 0.55);
   color: #fff;
@@ -1110,7 +1200,7 @@ canvas.scene {
 
 .chart circle {
   fill: var(--blue);
-  stroke: #fff;
+  stroke: var(--bg);
   stroke-width: 2;
 }
 
@@ -1152,7 +1242,7 @@ canvas.scene {
   margin: 0 0 14px;
   overflow: hidden;
   border-radius: 18px;
-  background: #E9EEF8;
+  background: var(--card);
   box-shadow: var(--shadow);
 }
 
@@ -1168,7 +1258,7 @@ canvas.scene {
   bottom: 10px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.05);
   font: 400 11px/1.5 var(--mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1181,8 +1271,8 @@ canvas.scene {
   place-items: center;
   border: 1.5px dashed rgba(47, 107, 234, 0.25);
   background:
-    radial-gradient(80% 80% at 20% 10%, rgba(120, 165, 255, 0.28), transparent 70%),
-    rgba(255, 255, 255, 0.5);
+    radial-gradient(80% 80% at 20% 10%, rgba(47, 107, 234, 0.16), transparent 70%),
+    rgba(255, 255, 255, 0.05);
   box-shadow: none;
   color: var(--ink-3);
   font: italic 400 22px/1.2 var(--serif);
@@ -1196,7 +1286,7 @@ canvas.scene {
 
 .filters button {
   padding: 7px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--glass);
   color: var(--ink-2);
@@ -1242,14 +1332,14 @@ canvas.scene {
 }
 
 .web .node circle {
-  fill: #fff;
+  fill: var(--bg);
   stroke: var(--c);
   stroke-width: 2;
   transition: r 0.2s, fill 0.2s;
 }
 
 .web .node.l1 circle {
-  fill: color-mix(in srgb, var(--c) 18%, #fff);
+  fill: color-mix(in srgb, var(--c) 28%, var(--bg));
   stroke-width: 2.5;
 }
 
@@ -1265,7 +1355,7 @@ canvas.scene {
   font: 18px var(--sans);
   fill: var(--ink);
   paint-order: stroke;
-  stroke: rgba(244, 246, 250, 0.9);
+  stroke: rgba(11, 12, 16, 0.9);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
@@ -1280,7 +1370,7 @@ canvas.scene {
 }
 
 .web .node.root circle {
-  fill: #fff;
+  fill: var(--bg);
   stroke: var(--blue);
 }
 
@@ -1345,13 +1435,13 @@ canvas.scene {
   gap: 12px;
   padding: 8px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.05);
   text-decoration: none;
   transition: background 0.2s, transform 0.2s;
 }
 
 .panel .proj:hover {
-  background: #fff;
+  background: rgba(255, 255, 255, 0.1);
   transform: translateX(3px);
 }
 
@@ -1427,7 +1517,7 @@ canvas.scene {
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.05);
   font: 400 11px/1.5 var(--mono);
   letter-spacing: 0.04em;
   color: var(--ink-2);
@@ -1455,10 +1545,10 @@ canvas.scene {
   z-index: 5;
   width: 300px;
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--line);
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 18px 50px rgba(30, 60, 140, 0.18);
+  background: rgba(18, 20, 26, 0.96);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   animation: drop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -1493,13 +1583,13 @@ canvas.scene {
   gap: 12px;
   padding: 7px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.05);
   text-decoration: none;
   transition: background 0.2s, transform 0.2s;
 }
 
 .pop .proj:hover {
-  background: #fff;
+  background: rgba(255, 255, 255, 0.1);
   transform: translateX(3px);
 }
 
@@ -1510,7 +1600,7 @@ canvas.scene {
   height: 40px;
   border-radius: 8px;
   object-fit: cover;
-  background: linear-gradient(135deg, #DCE7FD, #F4E3EC);
+  background: linear-gradient(135deg, #1B2A4D, #12141A);
 }
 
 .pop .proj span {
@@ -1579,8 +1669,8 @@ canvas.scene {
   border: 1px solid var(--line);
   border-radius: 12px;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2314171C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center / 11px,
-    rgba(255, 255, 255, 0.8);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23E9ECF2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center / 11px,
+    var(--card);
   color: var(--ink);
   font: 500 14px/1.4 var(--sans);
   cursor: pointer;
@@ -1634,7 +1724,7 @@ canvas.scene {
   width: 18px;
   height: 6px;
   border-radius: 3px;
-  background: rgba(20, 23, 28, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .bars i.on {
@@ -1642,3 +1732,22 @@ canvas.scene {
 }
 
 
+
+/* ---------- Inner pages: the same top bar as the home scene, in the page flow ---------- */
+
+.s-top--page {
+  position: relative;
+  width: var(--page);
+  margin: 0 auto;
+  padding: 22px 0 14px;
+}
+
+.wide .s-top--page {
+  width: min(1680px, 100% - 28px);
+}
+
+@media (max-width: 700px) {
+  .s-top--page nav {
+    gap: 18px;
+  }
+}
