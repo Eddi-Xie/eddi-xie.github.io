@@ -22,8 +22,8 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SCREENS = [
   { name: 'Work', href: 'work.html', x: -0.47, img: 'assets/teleop-poster.jpg', video: 'assets/teleop.mp4', focus: 0.38, tint: '#2F6BEA' },
-  { name: 'Skills', href: 'skills.html', x: 0, web: true, tint: '#7A52E0' },
-  { name: 'Life', href: 'life.html', x: 0.47, tint: '#E0477A' },
+  { name: 'Skills', href: 'skills.html', x: 0, web: true, tint: '#2F6BEA' },
+  { name: 'Life', href: 'life.html', x: 0.47, img: 'assets/life-muaythai-poster.jpg', video: 'assets/life-muaythai.mp4', focus: 0.5, tint: '#C22A3C' },
 ];
 const SW = 0.3;    // screen width, metres
 const SH = 0.46;   // screen height
@@ -49,34 +49,85 @@ const loadVideo = (src) => new Promise((res) => {
 
 const AW = 640;
 const AH = Math.round((AW * SH) / SW);
-const COLS = ['#7A52E0', '#2F6BEA', '#2E9E63', '#E0752F', '#D19A1F', '#E0477A'];
+// The Skills screen: a live web of my six skill areas. Light pulses run out from the
+// centre along the links, and the whole thing turns slowly.
+const AREAS = ['Robotics & ML', 'Software', 'Electrical', 'Mechanical', 'Product', 'Other'];
+const BLUE = '#4C82FF';
+const PALE = '#C9D8FF';
+const RED = '#E5384B';
 
 function drawWeb(g, t) {
   const cx = AW / 2;
   const cy = AH * 0.4;
-  g.lineWidth = 2;
-  COLS.forEach((col, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 3 + 0.3 + t * 0.12;
-    const x1 = cx + 120 * Math.cos(a);
-    const y1 = cy + 120 * Math.sin(a);
-    g.strokeStyle = col;
+  // Backdrop: a blue glow and a fine dot grid.
+  const glow = g.createRadialGradient(cx, cy, 0, cx, cy, 430);
+  glow.addColorStop(0, 'rgba(47,107,234,0.34)');
+  glow.addColorStop(1, 'rgba(47,107,234,0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, AW, AH);
+  g.fillStyle = 'rgba(160,185,255,0.16)';
+  for (let y = 20; y < AH * 0.8; y += 32) for (let x = 16; x < AW; x += 32) g.fillRect(x, y, 2, 2);
+  [150, 262, 350].forEach((r, i) => {
+    g.strokeStyle = `rgba(140,170,255,${0.16 - i * 0.04})`;
+    g.lineWidth = 1.5;
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+  });
+
+  const pulse = (x1, y1, x2, y2, phase, col) => {
+    const k = (t * 0.45 + phase) % 1;
+    g.globalAlpha = Math.sin(k * Math.PI);
     g.fillStyle = col;
-    g.globalAlpha = 0.55;
+    g.beginPath(); g.arc(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, 4.5, 0, 7); g.fill();
+    g.globalAlpha = 1;
+  };
+  g.textAlign = 'center';
+  AREAS.forEach((name, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 3 + 0.52 + t * 0.05;
+    const x1 = cx + 150 * Math.cos(a);
+    const y1 = cy + 150 * Math.sin(a);
+    const hot = i === 0;             // robotics is the accent
+    const col = hot ? RED : BLUE;
+    g.lineWidth = 2.5;
+    g.strokeStyle = col;
+    g.globalAlpha = 0.7;
     g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.stroke();
-    [-0.45, 0, 0.45].forEach((d, j) => {
-      const r = 205 + ((i * 7 + j * 13) % 5) * 9 + Math.sin(t * 0.9 + i * 1.7 + j * 2.3) * 9;
+    g.globalAlpha = 1;
+    pulse(cx, cy, x1, y1, i * 0.17, '#fff');
+    [-0.5, -0.17, 0.17, 0.5].forEach((d, j) => {
+      const r = 262 + ((i * 7 + j * 13) % 4) * 16 + Math.sin(t * 0.8 + i * 1.7 + j * 2.3) * 7;
       const x2 = cx + r * Math.cos(a + d);
       const y2 = cy + r * Math.sin(a + d);
-      g.globalAlpha = 0.45;
+      g.lineWidth = 1.6;
+      g.strokeStyle = col;
+      g.globalAlpha = 0.5;
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
       g.globalAlpha = 1;
-      g.beginPath(); g.arc(x2, y2, 6 + ((i + j) % 3) * 2, 0, 7); g.fill();
+      pulse(x1, y1, x2, y2, i * 0.23 + j * 0.31, PALE);
+      g.fillStyle = (i + j) % 3 === 0 ? PALE : col;
+      g.beginPath(); g.arc(x2, y2, 5 + ((i + j) % 3) * 2.5, 0, 7); g.fill();
     });
-    g.globalAlpha = 1;
-    g.beginPath(); g.arc(x1, y1, 13, 0, 7); g.fill();
+    g.fillStyle = '#0D1017';
+    g.strokeStyle = col;
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(x1, y1, 15, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = col;
+    g.beginPath(); g.arc(x1, y1, 6, 0, 7); g.fill();
+    g.font = '500 19px "JetBrains Mono", ui-monospace, monospace';
+    g.fillStyle = 'rgba(8,9,12,0.7)';
+    const w = g.measureText(name.toUpperCase()).width + 16;
+    const ly = y1 + (Math.sin(a) < -0.3 ? -30 : 40);
+    g.fillRect(x1 - w / 2, ly - 19, w, 26);
+    g.fillStyle = '#E9ECF2';
+    g.fillText(name.toUpperCase(), x1, ly);
   });
+  g.textAlign = 'left';
+  // Centre node.
+  const ring = 30 + Math.sin(t * 2) * 3;
+  g.strokeStyle = 'rgba(201,216,255,0.5)';
+  g.lineWidth = 2;
+  g.beginPath(); g.arc(cx, cy, ring + 10, 0, 7); g.stroke();
   g.fillStyle = '#F1F3F8';
-  g.beginPath(); g.arc(cx, cy, 22, 0, 7); g.fill();
+  g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.fill();
 }
 
 // Each screen is a canvas (picture, bottom gradient, title). With a video, the canvas is
@@ -208,7 +259,7 @@ const gridFrag = `
     float major = lines(p, 0.25);
     vec2 c = (fract(p / 0.05 - 0.5) - 0.5) * 0.05;
     float dotv = smoothstep(0.0045, 0.002, length(c));
-    vec3 col = vec3(0.62, 0.68, 0.82) * (minor * 0.055 + major * 0.1 + dotv * 0.2) * fade;
+    vec3 col = vec3(0.56, 0.66, 0.9) * (minor * 0.055 + major * 0.1 + dotv * 0.2) * fade;
     // Light spilling from the screens onto the floor.
     for (int i = 0; i < 3; i++) {
       float gd = length((p - glow[i].xz) * vec2(1.0, 0.55));
@@ -219,6 +270,10 @@ const gridFrag = `
   }`;
 
 const ease = (x) => { const k = Math.min(1, Math.max(0, x)); return 1 - (1 - k) ** 3; };
+
+const OZ = 0.024;  // sideways aim so the block lands between the jaws
+const GZ = 0.02;   // how far above the fingertips the jaws hold it
+const JC = 0.32;   // jaw angle when closed on the block
 
 async function start() {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -239,7 +294,7 @@ async function start() {
   const rimA = new PointLight(0x4f7dff, 1.1, 3, 1.6);
   rimA.position.set(-0.3, 0.4, 0.1);
   scene.add(rimA);
-  const rimB = new PointLight(0xff4f9a, 1.4, 3, 1.6);
+  const rimB = new PointLight(0xe9eeff, 1.0, 3, 1.6);
   rimB.position.set(0.85, 0.35, 0.05);
   scene.add(rimB);
 
@@ -264,7 +319,7 @@ async function start() {
     blending: AdditiveBlending,
     uniforms: { on: { value: 0 } },
     vertexShader: basicVert,
-    fragmentShader: 'uniform float on; varying vec2 vUv; void main() { vec2 p = (vUv - vec2(0.5, 0.18)) * vec2(1.0, 1.9); float g = exp(-dot(p, p) * 9.0); gl_FragColor = vec4(vec3(0.16, 0.2, 0.42) * g * 0.55 * on, 1.0); }',
+    fragmentShader: 'uniform float on; varying vec2 vUv; void main() { vec2 p = (vUv - vec2(0.5, 0.18)) * vec2(1.0, 1.9); float g = exp(-dot(p, p) * 9.0); gl_FragColor = vec4(vec3(0.1, 0.17, 0.42) * g * 0.55 * on, 1.0); }',
   }));
   haze.position.set(0, 0.9, -2.2);
   scene.add(haze);
@@ -429,8 +484,12 @@ async function start() {
   };
 
   // ---------- The task ----------
-  const CUBE = 0.04;
-  const cube = new Mesh(new BoxGeometry(CUBE, CUBE, CUBE), new MeshStandardMaterial({ color: 0xd6263c, roughness: 0.35, metalness: 0.05, emissive: 0x3a0610 }));
+  // A block the gripper can actually close on: narrow enough for the jaws, tall enough
+  // that it is held by its upper half with the fingertips clear of the floor.
+  const BW = 0.032;
+  const BH = 0.06;
+  const DROP = 0.018;  // how far the block's middle hangs below the grip point
+  const cube = new Mesh(new BoxGeometry(BW, BH, BW), new MeshStandardMaterial({ color: 0xd6263c, roughness: 0.35, metalness: 0.05, emissive: 0x3a0610 }));
   scene.add(cube);
 
   // Places the cube can sit: two at the arm's home, and one in front of each screen.
@@ -452,7 +511,7 @@ async function start() {
     return { p, base: p.x + 0.2, mark: marker(p, new Color(s.tint)) };
   });
   let cubeAt = homes[0];
-  cube.position.copy(cubeAt.p).y = CUBE / 2;
+  cube.position.copy(cubeAt.p).y = BH / 2;
 
   // Soft contact shadows, so the arm and the cube sit on the floor instead of floating.
   const shadow = (size) => {
@@ -471,9 +530,13 @@ async function start() {
   };
   const armShadow = shadow(0.36);
   armShadow.position.z = RAIL_Z;
-  const cubeShadow = shadow(CUBE * 3.2);
+  const cubeShadow = shadow(BW * 3.4);
 
-  const GRASP = CUBE * 0.62;  // tip height when holding the cube on the floor
+  // Where a held cube sits between the jaws, in the gripper's own frame, and the tip
+  // height that puts that point at the middle of a cube resting on the floor.
+  const palm = linkOf('gripper_link');
+  const ROLL_SIGN = -1;
+  const GRASP = BH / 2 + DROP - GZ * SCALE;
   const HOVER = 0.13;
   const tipPos = new Vector3();
   const target = tip.getWorldPosition(new Vector3());
@@ -490,7 +553,9 @@ async function start() {
   let lastHot = -1e9;
 
   const carryPose = () => goal.set(mount.position.x - 0.17, 0.2, RAIL_Z - 0.05);
-  const above = (spot, h) => () => goal.copy(spot.p).setY(h);
+  // The fingertip frame sits on the fixed jaw, so the tip aims a little to one side and the
+  // block ends up between the two jaws.
+  const above = (spot, h) => () => goal.set(spot.p.x, h, spot.p.z - OZ);
   // One job: fetch the cube from where it is and set it down at `dst`.
   const carry = (dst) => {
     const src = cubeAt;
@@ -498,12 +563,12 @@ async function start() {
       { go: () => { baseGoal = src.base; goalFn = carryPose; jawGoal = 1.0; } },
       { go: () => { goalFn = above(src, HOVER); } },
       { go: () => { goalFn = above(src, GRASP); } },
-      { go: () => { jawGoal = 0.12; wait = 0.4; } },
-      { go: () => { holding = true; held.copy(cube.position).sub(tip.getWorldPosition(tipPos)); goalFn = above(src, HOVER); } },
+      { go: () => { jawGoal = JC; wait = 0.4; } },
+      { go: () => { holding = true; palm.worldToLocal(held.copy(cube.position)); goalFn = above(src, HOVER); } },
       { go: () => { baseGoal = dst.base; goalFn = carryPose; } },
       { go: () => { goalFn = above(dst, HOVER); } },
       { go: () => { goalFn = above(dst, GRASP); } },
-      { go: () => { holding = false; cube.position.set(dst.p.x, CUBE / 2, dst.p.z); cubeAt = dst; jawGoal = 1.0; wait = 0.35; } },
+      { go: () => { holding = false; cube.position.set(dst.p.x, BH / 2, dst.p.z); cubeAt = dst; jawGoal = 1.0; wait = 0.35; } },
       { go: () => { goalFn = above(dst, HOVER); } },
       { go: () => { goalFn = carryPose; wait = 0.25; } },
     ];
@@ -528,15 +593,12 @@ async function start() {
     jaw += (jawGoal - jaw) * (1 - Math.exp(-dt * 9));
     set('gripper', jaw);
     solve(target);
-    if (holding) {
-      cube.position.copy(tip.getWorldPosition(tipPos)).add(held);
-      cube.rotation.y = -J.shoulder_pan.q;
-    } else {
-      cube.rotation.y += (0 - cube.rotation.y) * 0.2;
-    }
+    // The wrist counter-turns the base rotation, so the jaws stay square to the cube.
+    set('wrist_roll', ROLL_SIGN * J.shoulder_pan.q);
+    if (holding) palm.localToWorld(cube.position.copy(held));
     cubeShadow.position.x = cube.position.x;
     cubeShadow.position.z = cube.position.z;
-    cubeShadow.material.uniforms.strength.value = 0.85 / (1 + (cube.position.y - CUBE / 2) * 14);
+    cubeShadow.material.uniforms.strength.value = 0.85 / (1 + (cube.position.y - BH / 2) * 14);
 
     wait -= dt;
     const arrived = target.distanceTo(goal) < 0.005 && Math.abs(baseGoal - mount.position.x) < 0.004;
