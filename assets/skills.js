@@ -1,5 +1,6 @@
 // Skills web: a mind map with me in the middle and three branches on each side.
-// - Sub-skills stay folded until clicked.
+// - Sub-skills stay folded until clicked. Hovering a folded skill previews them, faded.
+// - The whole web tilts a little with the pointer, for depth.
 // - Clicking a skill opens a dropdown with my level and the projects that used it.
 // - The two dropdowns in the header filter it: pick a project to light up the skills it used,
 //   or a level to see everything I rate at that level.
@@ -237,8 +238,83 @@
     paint();
   };
 
+  // ---------- Hover preview: a folded skill's sub-skills fan out, faded ----------
+  const FAN = 34;
+  let peeking = null;
+  let peekAmt = 0;
+  let peekGoal = 0;
+  let peekRaf = 0;
+  let peekTimer = 0;
+  const fanSpot = (n, k, i) => ({
+    x: (n.side === 'left' ? -1 : 1) * X[Math.min(k.depth, X.length - 1)],
+    y: n.py + (i - (n.kids.length - 1) / 2) * FAN,
+  });
+  const peekDraw = () => {
+    const n = peeking;
+    if (!n) return;
+    const e = 1 - (1 - peekAmt) ** 3;
+    const off = (n.side === 'left' ? -1 : 1) * (n.labelW + 28);
+    n.kids.forEach((k, i) => {
+      const to = fanSpot(n, k, i);
+      k.px = n.px + off + (to.x - n.px - off) * e;
+      k.py = n.py + (to.y - n.py) * e;
+      k.el.setAttribute('transform', `translate(${k.px} ${k.py})`);
+      k.el.style.display = '';
+      k.el.style.opacity = String(0.42 * e);
+      k.el.classList.add('ghost');
+      k.link.style.display = '';
+      k.link.style.opacity = String(0.6 * e);
+      k.link.setAttribute('d', curve({ x: n.px + off, y: n.py }, { x: k.px, y: k.py }));
+    });
+  };
+  const peekClear = (n, keep) => {
+    n.kids.forEach((k) => {
+      k.el.classList.remove('ghost');
+      k.el.style.opacity = '';
+      k.link.style.opacity = '';
+      if (!keep) { k.el.style.display = 'none'; k.link.style.display = 'none'; }
+    });
+  };
+  const peekStep = () => {
+    peekAmt += (peekGoal - peekAmt) * 0.22;
+    if (Math.abs(peekGoal - peekAmt) < 0.01) peekAmt = peekGoal;
+    peekDraw();
+    if (peekAmt !== peekGoal) { peekRaf = requestAnimationFrame(peekStep); return; }
+    if (!peekGoal && peeking) { peekClear(peeking); peeking = null; }
+  };
+  const peek = (n) => {
+    clearTimeout(peekTimer);
+    if (peeking && peeking !== n) { peekClear(peeking); peeking = null; peekAmt = 0; }
+    if (!n || n.open || !n.kids.length || n.depth < 2 || reduced) { peekGoal = 0; return; }
+    peeking = n;
+    peekGoal = 1;
+    cancelAnimationFrame(peekRaf);
+    peekRaf = requestAnimationFrame(peekStep);
+  };
+  const unpeek = (n) => {
+    if (peeking !== n) return;
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => {
+      peekGoal = 0;
+      cancelAnimationFrame(peekRaf);
+      peekRaf = requestAnimationFrame(peekStep);
+    }, 90);
+  };
+  // A real expand takes over from the preview: the sub-skills carry on from where they are.
+  const peekCommit = (n) => {
+    clearTimeout(peekTimer);
+    cancelAnimationFrame(peekRaf);
+    if (peeking !== n) { if (peeking) { peekClear(peeking); peeking = null; } peekAmt = 0; return; }
+    peekClear(n, true);
+    n.kids.forEach((k) => { k.hidden = false; });
+    peeking = null;
+    peekAmt = 0;
+    peekGoal = 0;
+  };
+
   const activate = (n) => {
     if (n === root) { select(null); return; }
+    peekCommit(n);
     const again = selected === n;
     if (n.kids.length && n.depth > 1) n.open = again ? !n.open : true;
     draw(true);
@@ -246,6 +322,8 @@
   };
   all.forEach((n) => {
     n.el.addEventListener('click', (e) => { e.stopPropagation(); activate(n); });
+    n.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !filtering()) peek(n); });
+    n.el.addEventListener('pointerleave', () => unpeek(n));
     n.el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(n); }
     });
@@ -266,6 +344,7 @@
   const selLevel = bar.querySelector('[data-f="level"]');
   note.textContent = HINT;
   const applyFilter = () => {
+    if (peeking) { peekClear(peeking); peeking = null; peekAmt = 0; peekGoal = 0; }
     selProject.value = filter.project || '';
     selLevel.value = filter.level || '';
     selProject.classList.toggle('on', Boolean(filter.project));
@@ -323,6 +402,33 @@
       });
       draw(false);
     });
+  }
+
+  // ---------- Depth: the web tilts and slides a little with the pointer ----------
+  if (!reduced && window.matchMedia('(hover: hover)').matches) {
+    const web = document.querySelector('.web');
+    let tx = 0;
+    let ty = 0;
+    let cx = 0;
+    let cy = 0;
+    let moving = false;
+    const tilt = () => {
+      cx += (tx - cx) * 0.08;
+      cy += (ty - cy) * 0.08;
+      web.style.transform = `perspective(1600px) rotateY(${(cx * 5).toFixed(3)}deg) rotateX(${(-cy * 4).toFixed(3)}deg) translate3d(${(-cx * 14).toFixed(2)}px, ${(-cy * 10).toFixed(2)}px, 0)`;
+      // The lines sit a little behind the dots and labels, so the layers slide apart.
+      gLinks.style.transform = `translate(${(cx * 10).toFixed(2)}px, ${(cy * 7).toFixed(2)}px)`;
+      root.el.style.translate = `${(-cx * 8).toFixed(2)}px ${(-cy * 6).toFixed(2)}px`;
+      if (selected) placePop();
+      if (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002) requestAnimationFrame(tilt);
+      else moving = false;
+    };
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      tx = (e.clientX / window.innerWidth) * 2 - 1;
+      ty = (e.clientY / window.innerHeight) * 2 - 1;
+      if (!moving) { moving = true; requestAnimationFrame(tilt); }
+    }, { passive: true });
   }
 
   // Deep link: skills.html?project=drone opens with that filter on.
