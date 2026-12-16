@@ -709,16 +709,6 @@ canvas.scene {
   opacity: 1;
 }
 
-.s-top a[aria-current]::before {
-  content: "[ ";
-  opacity: 0.6;
-}
-
-.s-top a[aria-current]::after {
-  content: " ▪ ]";
-  opacity: 0.6;
-}
-
 .s-about {
   position: fixed;
   left: clamp(18px, 3vw, 44px);
@@ -735,6 +725,13 @@ canvas.scene {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.s-line {
+  margin: 0 0 12px;
+  color: rgba(233, 236, 242, 0.78);
+  font-size: 15.5px;
+  line-height: 1.45;
 }
 
 .s-links {

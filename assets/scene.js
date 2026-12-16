@@ -123,11 +123,9 @@ const screenFrag = `
   float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main() {
     vec3 col = texture2D(map, vUv).rgb * (0.9 + 0.22 * hover);
-    // Rounded corners and a thin light edge, like the bezel of a display.
+    // Rounded corners, no border.
     vec2 p = (vUv - 0.5) * size;
     float d = box(p, size * 0.5, 0.012);
-    float edge = smoothstep(0.003, 0.0, abs(d + 0.002));
-    col += vec3(0.75, 0.82, 1.0) * edge * (0.22 + 0.6 * hover);
     float a = smoothstep(0.0, -0.0015, d);
     // The copy under the floor is a faint reflection that fades with depth.
     a *= mix(1.0, 0.22 * pow(1.0 - vUv.y, 2.5), mirror);
@@ -179,17 +177,17 @@ async function start() {
   // Soft studio reflections, so the plastic and the servos read as real materials.
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.28;
+  scene.environmentIntensity = 0.45;
 
   scene.add(new HemisphereLight(0xcfd8ff, 0x0b0c10, 0.7));
-  const key = new DirectionalLight(0xffffff, 1.25);
+  const key = new DirectionalLight(0xdfe6ff, 2.0);
   key.position.set(-0.5, 1.4, 1.0);
   scene.add(key);
-  const rimA = new PointLight(0x4f7dff, 0.9, 3, 1.6);
-  rimA.position.set(-0.5, 0.35, -0.3);
+  const rimA = new PointLight(0x4f7dff, 1.1, 3, 1.6);
+  rimA.position.set(-0.3, 0.4, 0.1);
   scene.add(rimA);
-  const rimB = new PointLight(0xff4f9a, 0.8, 3, 1.6);
-  rimB.position.set(0.6, 0.4, -0.35);
+  const rimB = new PointLight(0xff4f9a, 1.4, 3, 1.6);
+  rimB.position.set(0.85, 0.35, 0.05);
   scene.add(rimB);
 
   // ---------- Floor ----------
@@ -245,9 +243,9 @@ async function start() {
     fetch(`${base}so101-joints.json`).then((r) => r.json()),
   ]);
   const mats = {
-    printed: new MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.6, metalness: 0.0 }),
-    servo: new MeshStandardMaterial({ color: 0x121418, roughness: 0.38, metalness: 0.3 }),
-    jaw: new MeshStandardMaterial({ color: 0x2f6bea, roughness: 0.5, metalness: 0.0 }),
+    printed: new MeshStandardMaterial({ color: 0x272b34, roughness: 0.48, metalness: 0.15 }),
+    servo: new MeshStandardMaterial({ color: 0x08090b, roughness: 0.32, metalness: 0.4 }),
+    jaw: new MeshStandardMaterial({ color: 0x2f6bea, roughness: 0.45, metalness: 0.05, emissive: 0x0a1a44 }),
   };
   const links = {};
   const linkOf = (name) => (links[name] ||= new Group());
@@ -342,6 +340,27 @@ async function start() {
   };
   spots.forEach(pad);
 
+  // Soft contact shadows, so the arm and the cube sit on the floor instead of floating.
+  const shadowMat = () => new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { strength: { value: 0.85 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float strength; varying vec2 vUv; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.0, 0.0, 0.0, strength * smoothstep(1.0, 0.15, d)); }',
+  });
+  const shadow = (size) => {
+    const m = new Mesh(new PlaneGeometry(size, size), shadowMat());
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.001;
+    m.renderOrder = 2;
+    scene.add(m);
+    return m;
+  };
+  const armShadow = shadow(0.34);
+  armShadow.position.x = mount.position.x;
+  armShadow.position.z = mount.position.z;
+  const cubeShadow = shadow(CUBE * 3.2);
+
   const GRASP = CUBE * 0.62;  // tip height when holding the cube on the floor
   const HOVER = 0.12;
   const target = tip.getWorldPosition(new Vector3());
@@ -378,6 +397,9 @@ async function start() {
     } else {
       cube.rotation.y += (0 - cube.rotation.y) * 0.2;
     }
+    cubeShadow.position.x = cube.position.x;
+    cubeShadow.position.z = cube.position.z;
+    cubeShadow.material.uniforms.strength.value = 0.85 / (1 + (cube.position.y - CUBE / 2) * 14);
     wait -= dt;
     if (target.distanceTo(goal) < 0.004 && wait <= 0) {
       step = (step + 1) % steps.length;
