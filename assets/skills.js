@@ -115,7 +115,8 @@
       const lv = document.createElementNS(NS, 'text');
       lv.setAttribute('class', 'lv');
       lv.setAttribute('text-anchor', left ? 'end' : 'start');
-      lv.setAttribute('dy', '5');
+      lv.setAttribute('dy', '22');   // under the name, clear of any sub-skills beside it
+      lv.setAttribute('dx', left ? -18 : 18);
       lv.textContent = `Lv ${Number.isInteger(n.level) ? n.level : n.level.toFixed(1)} · ${levelName(n.level)}`;
       n.lv = lv;
       g.append(lv);
@@ -131,7 +132,6 @@
   });
   const measure = (n) => {
     n.labelW = n.el.querySelector('text').getComputedTextLength();
-    if (n.lv) n.lv.setAttribute('dx', (n.side === 'left' ? -1 : 1) * (18 + n.labelW + 12));
   };
   all.forEach(measure);
 
