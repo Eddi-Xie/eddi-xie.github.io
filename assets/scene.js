@@ -590,7 +590,7 @@ async function start() {
     // The joints ease toward the solved pose and never turn faster than TURN, so the arm
     // swings into a new pose instead of snapping.
     const most = TURN * dt;
-    const follow = 1 - Math.exp(-dt * 16);
+    const follow = 1 - Math.exp(-dt * 20);
     CHAIN.forEach((n, k) => setArm(n, was[k] + Math.max(-most, Math.min(most, (J[n].q - was[k]) * follow))));
   };
 
@@ -708,7 +708,7 @@ async function start() {
     // Slide along the rail.
     // The sled and the fingertip target both move like damped springs: they ease away
     // from rest and ease into the stop, with no sudden changes of speed.
-    const wb = 3.4 * quick;
+    const wb = 4.4 * quick;
     baseVel += (wb * wb * (baseGoal - mount.position.x) - 2 * wb * baseVel) * dt;
     mount.position.x += baseVel * dt;
     sled.position.set(mount.position.x + 0.02, 0.008, RAIL_Z + 0.02);
@@ -717,7 +717,7 @@ async function start() {
     // The target is kept relative to the sled, so sliding along the rail carries the arm
     // with it instead of dragging the fingertip behind.
     goalFn();
-    const wt = 6.5 * quick;
+    const wt = 8.4 * quick;
     reach.set(goal.x - mount.position.x, goal.y, goal.z);
     reachVel.x += (wt * wt * (reach.x - rel.x) - 2 * wt * reachVel.x) * dt;
     reachVel.y += (wt * wt * (reach.y - rel.y) - 2 * wt * reachVel.y) * dt;
