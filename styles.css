@@ -728,45 +728,26 @@ canvas.scene {
   pointer-events: none;
 }
 
-.s-about::before {
-  content: "";
+.sr-only {
   position: absolute;
-  inset: -60px -120px -60px -80px;
-  z-index: -1;
-  background: radial-gradient(closest-side, rgba(8, 9, 12, 0.82), rgba(8, 9, 12, 0));
-}
-
-.s-about a {
-  pointer-events: auto;
-}
-
-.s-about h1 {
-  font: 400 clamp(26px, 2.7vw, 44px)/1.12 var(--serif);
-  letter-spacing: -0.005em;
-  text-wrap: balance;
-}
-
-.s-about h1 em {
-  color: #7FA6FF;
-}
-
-.s-about p {
-  margin-top: 12px;
-  color: rgba(233, 236, 242, 0.7);
-  font-size: 15.5px;
-  line-height: 1.45;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .s-links {
   display: flex;
   gap: 18px;
-  font: 400 12px/1.4 var(--mono);
+  margin: 0;
+  font: 400 12.5px/1.4 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .s-links a {
-  color: #7FA6FF;
+  color: #9DB9FF;
   text-decoration: none;
 }
 
@@ -782,16 +763,6 @@ canvas.scene {
 .no-scene .s-top nav a {
   opacity: 1;
   text-decoration: underline;
-}
-
-@media (max-width: 700px) {
-  .s-about h1 {
-    font-size: 24px;
-  }
-
-  .s-about p:not(.s-links) {
-    font-size: 14px;
-  }
 }
 
 /* ---------- Wide pages (Work, Skills, Life) ---------- */

@@ -2,14 +2,15 @@
 // - A grid floor that fades into the dark, and a camera that drifts with the pointer.
 // - My SO-101 arm (open-source model, TheRobotStudio/SO-ARM100, Apache-2.0) moving a cube
 //   back and forth between two spots, solved with inverse kinematics every frame.
-// - Three screens behind it (Work, Skills, Life) with a holographic foil finish. Click one to open it.
+// - Three screens standing on the floor behind it (Work, Skills, Life). Click one to open it.
 // Without WebGL the page falls back to the plain links in the HTML.
 
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, BoxGeometry,
   MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, HemisphereLight, DirectionalLight,
   PointLight, Vector3, Vector2, Quaternion, Euler, Raycaster, Color, CanvasTexture,
-  SRGBColorSpace, AdditiveBlending, DoubleSide, GLTFLoader,
+  SRGBColorSpace, AdditiveBlending, DoubleSide, PMREMGenerator, ACESFilmicToneMapping,
+  GLTFLoader, MeshoptDecoder, RoomEnvironment,
 } from './vendor/three-gltf.min.js';
 
 const canvas = document.querySelector('canvas.scene');
@@ -107,47 +108,29 @@ async function artwork(s) {
 }
 
 // ---------- Shaders ----------
-const foilVert = `
+const screenVert = `
   varying vec2 vUv;
-  varying vec3 vN;
-  varying vec3 vView;
   void main() {
     vUv = uv;
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vN = normalize(mat3(modelMatrix) * normal);
-    vView = cameraPosition - wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
-const foilFrag = `
+const screenFrag = `
   uniform sampler2D map;
-  uniform float time;
   uniform float hover;
-  uniform vec2 mouse;
+  uniform float mirror;
   uniform vec2 size;
   varying vec2 vUv;
-  varying vec3 vN;
-  varying vec3 vView;
-  vec3 pal(float t) { return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
   float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main() {
-    vec3 base = texture2D(map, vUv).rgb;
-    vec3 v = normalize(vView);
-    float ndv = abs(dot(normalize(vN), v));
-    // The rainbow shifts with the viewing angle, so it slides as the camera follows the pointer.
-    float t = vUv.x * 0.8 + vUv.y * 1.2 + (1.0 - ndv) * 5.0 + v.x * 2.2 + v.y * 1.4 + time * 0.025;
-    vec3 foil = pal(t);
-    float stripes = 0.5 + 0.5 * sin((vUv.x * 0.62 + vUv.y) * size.y * 1500.0 + v.x * 30.0);
-    float band = fract(vUv.x * 0.55 + vUv.y * 0.45 - v.x * 1.6 - time * 0.03);
-    float glare = smoothstep(0.16, 0.0, abs(band - 0.5));
-    float lum = dot(base, vec3(0.299, 0.587, 0.114));
-    float amt = (0.05 + 0.18 * hover) * (0.7 + 0.3 * stripes) + glare * (0.1 + 0.16 * hover);
-    vec3 col = base * (0.86 + 0.2 * hover) + foil * amt * (1.0 - lum * 0.55);
-    // Rounded corners and a thin foil edge.
+    vec3 col = texture2D(map, vUv).rgb * (0.9 + 0.22 * hover);
+    // Rounded corners and a thin light edge, like the bezel of a display.
     vec2 p = (vUv - 0.5) * size;
-    float d = box(p, size * 0.5, 0.02);
-    float edge = smoothstep(0.0045, 0.0, abs(d + 0.0035));
-    col += foil * edge * (0.4 + 0.6 * hover);
+    float d = box(p, size * 0.5, 0.012);
+    float edge = smoothstep(0.003, 0.0, abs(d + 0.002));
+    col += vec3(0.75, 0.82, 1.0) * edge * (0.22 + 0.6 * hover);
     float a = smoothstep(0.0, -0.0015, d);
+    // The copy under the floor is a faint reflection that fades with depth.
+    a *= mix(1.0, 0.22 * pow(1.0 - vUv.y, 2.5), mirror);
     gl_FragColor = vec4(col, a);
     #include <colorspace_fragment>
   }`;
@@ -180,7 +163,7 @@ const gridFrag = `
     // Light spilling from the screens onto the floor.
     for (int i = 0; i < 3; i++) {
       float gd = length((p - glow[i].xz) * vec2(1.0, 0.55));
-      col += glowCol[i] * exp(-gd * 8.0) * 0.1;
+      col += glowCol[i] * exp(-gd * 8.0) * 0.07;
     }
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
@@ -189,12 +172,17 @@ const gridFrag = `
 async function start() {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.setClearColor(0x0b0c10);
+  renderer.toneMapping = ACESFilmicToneMapping;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, 0.01, 30);
+  // Soft studio reflections, so the plastic and the servos read as real materials.
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.28;
 
   scene.add(new HemisphereLight(0xcfd8ff, 0x0b0c10, 0.7));
-  const key = new DirectionalLight(0xffffff, 1.7);
+  const key = new DirectionalLight(0xffffff, 1.25);
   key.position.set(-0.5, 1.4, 1.0);
   scene.add(key);
   const rimA = new PointLight(0x4f7dff, 0.9, 3, 1.6);
@@ -212,7 +200,7 @@ async function start() {
     transparent: true,
     depthWrite: false,
     uniforms: {
-      glow: { value: SCREENS.map((s) => new Vector3(s.x, 0, -0.5)) },
+      glow: { value: SCREENS.map((s) => new Vector3(s.x, 0, -0.36 + Math.abs(s.x) * 0.22)) },
       glowCol: { value: SCREENS.map((s) => new Color(s.tint)) },
     },
   }));
@@ -221,38 +209,45 @@ async function start() {
 
   // ---------- Screens ----------
   if (document.fonts && document.fonts.load) await document.fonts.load('400 124px "Instrument Serif"').catch(() => {});
-  const screens = await Promise.all(SCREENS.map(async (s, i) => {
-    const mat = new ShaderMaterial({
-      vertexShader: foilVert,
-      fragmentShader: foilFrag,
-      transparent: true,
-      side: DoubleSide,
-      uniforms: {
-        map: { value: await artwork(s) },
-        time: { value: i * 7.3 },
-        hover: { value: 0 },
-        mouse: { value: new Vector2() },
-        size: { value: new Vector2(SW, SH) },
-      },
-    });
+  const screens = await Promise.all(SCREENS.map(async (s) => {
+    const uniforms = {
+      map: { value: await artwork(s) },
+      hover: { value: 0 },
+      mirror: { value: 0 },
+      size: { value: new Vector2(SW, SH) },
+    };
+    const mat = new ShaderMaterial({ vertexShader: screenVert, fragmentShader: screenFrag, transparent: true, side: DoubleSide, uniforms });
     const m = new Mesh(new PlaneGeometry(SW, SH), mat);
-    m.position.set(s.x, SH / 2 + 0.13, -0.5 + Math.abs(s.x) * 0.22);
+    // The screens stand on the floor, in a shallow arc.
+    m.position.set(s.x, SH / 2 + 0.004, -0.42 + Math.abs(s.x) * 0.22);
     m.rotation.y = -s.x * 0.55;
-    m.userData = { ...s, hover: 0, baseY: m.position.y };
+    m.userData = { ...s, hover: 0 };
     scene.add(m);
+    const refl = new Mesh(m.geometry, new ShaderMaterial({
+      vertexShader: screenVert,
+      fragmentShader: screenFrag,
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+      uniforms: { ...uniforms, mirror: { value: 1 } },
+    }));
+    refl.position.copy(m.position).y = -SH / 2 - 0.004;
+    refl.rotation.y = m.rotation.y;
+    refl.scale.y = -1;
+    scene.add(refl);
     return m;
   }));
 
   // ---------- Arm ----------
   const base = './assets/arm/';
   const [gltf, joints] = await Promise.all([
-    new GLTFLoader().loadAsync(`${base}so101.glb`),
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${base}so101.glb`),
     fetch(`${base}so101-joints.json`).then((r) => r.json()),
   ]);
   const mats = {
-    printed: new MeshStandardMaterial({ color: 0xd4d8e2, roughness: 0.55, metalness: 0.05, flatShading: true }),
-    servo: new MeshStandardMaterial({ color: 0x15171c, roughness: 0.4, metalness: 0.25, flatShading: true }),
-    jaw: new MeshStandardMaterial({ color: 0x2f6bea, roughness: 0.45, metalness: 0.05, flatShading: true }),
+    printed: new MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.6, metalness: 0.0 }),
+    servo: new MeshStandardMaterial({ color: 0x121418, roughness: 0.38, metalness: 0.3 }),
+    jaw: new MeshStandardMaterial({ color: 0x2f6bea, roughness: 0.5, metalness: 0.0 }),
   };
   const links = {};
   const linkOf = (name) => (links[name] ||= new Group());
@@ -282,8 +277,8 @@ async function start() {
   robot.rotation.x = -Math.PI / 2; // URDF is z-up
   const mount = new Group();
   mount.rotation.y = -Math.PI;     // zero pose reaches to the left, toward the cube
-  mount.position.set(0.5, 0, 0.42);
-  mount.scale.setScalar(1.5);
+  mount.position.set(0.43, 0, 0.5);
+  mount.scale.setScalar(1.1);
   mount.add(robot);
   scene.add(mount);
 
@@ -334,9 +329,9 @@ async function start() {
   };
 
   // ---------- The task: carry a cube between two spots ----------
-  const CUBE = 0.045;
+  const CUBE = 0.04;
   const cube = new Mesh(new BoxGeometry(CUBE, CUBE, CUBE), new MeshStandardMaterial({ color: 0xd6263c, roughness: 0.35, metalness: 0.05, emissive: 0x3a0610 }));
-  const spots = [new Vector3(0.2, 0, 0.52), new Vector3(0.22, 0, 0.24)];
+  const spots = [new Vector3(0.2, 0, 0.55), new Vector3(0.25, 0, 0.34)];
   cube.position.copy(spots[0]).y = CUBE / 2;
   scene.add(cube);
   const pad = (p) => {
@@ -348,7 +343,7 @@ async function start() {
   spots.forEach(pad);
 
   const GRASP = CUBE * 0.62;  // tip height when holding the cube on the floor
-  const HOVER = 0.16;
+  const HOVER = 0.12;
   const target = tip.getWorldPosition(new Vector3());
   const goal = target.clone();
   const tipPos = new Vector3();
@@ -369,7 +364,7 @@ async function start() {
     () => { at(1 - from, GRASP); },
     () => { holding = false; cube.position.set(spots[1 - from].x, CUBE / 2, spots[1 - from].z); jawGoal = 1.0; wait = 0.4; },
     () => { at(1 - from, HOVER); },
-    () => { goal.set(0.28, 0.24, 0.4); wait = 1.4; from = 1 - from; },
+    () => { goal.set(0.27, 0.2, 0.48); wait = 1.4; from = 1 - from; },
   ];
   steps[0]();
   const task = (dt) => {
@@ -391,7 +386,7 @@ async function start() {
   };
 
   // ---------- Camera: frames the three screens, and drifts with the pointer ----------
-  const look = new Vector3(0, 0.26, -0.1);
+  const look = new Vector3(0, 0.2, -0.1);
   const home = new Vector3(0, 0.3, 1.25);
   const resize = () => {
     const w = window.innerWidth;
@@ -446,9 +441,6 @@ async function start() {
         const u = m.userData;
         u.hover += ((m === hot ? 1 : 0) - u.hover) * (1 - Math.exp(-dt * 9));
         m.material.uniforms.hover.value = u.hover;
-        m.material.uniforms.time.value += dt;
-        m.position.y = u.baseY + u.hover * 0.018 + (reduced ? 0 : Math.sin(now / 1700 + u.x * 4) * 0.004);
-        m.scale.setScalar(1 + u.hover * 0.045);
       });
       if (!reduced) task(dt);
       renderer.render(scene, camera);
