@@ -129,22 +129,93 @@
   const shown = (n) => !n.parent || (n.parent.open && shown(n.parent));
   let tween = null;
   let viewH = 0;
+
+  // ---------- View: zoom and pan ----------
+  // The page never scrolls. The web is drawn at a readable size, and when it is bigger than
+  // the screen you zoom with the wheel or a pinch and pan by resting the pointer near an edge.
+  const WIDE = 1800;       // content width, in drawing units
+  const READABLE = 0.66;   // smallest scale the page picks by itself (screen px per unit)
+  const cam = { x: 0, y: 0, s: 0, tx: 0, ty: 0, ts: 0, h: 560, touched: false, vx: 0, vy: 0 };
+  let camRaf = 0;
+  const pxSize = () => { const r = svg.getBoundingClientRect(); return [Math.max(r.width, 1), Math.max(r.height, 1)]; };
+  const fitScale = () => { const [w, hh] = pxSize(); return Math.min(w / WIDE, hh / (viewH || 560)); };
+  const homeScale = () => Math.min(1.15, Math.max(fitScale(), READABLE));
+  const clampCam = (c, sc, key) => {
+    const [w, hh] = pxSize();
+    const mx = Math.max(0, (WIDE - w / sc) / 2 + 40);
+    const my = Math.max(0, (cam.h - hh / sc) / 2 + 40);
+    c[key + 'x'] = Math.max(-mx, Math.min(mx, c[key + 'x']));
+    c[key + 'y'] = Math.max(-my, Math.min(my, c[key + 'y']));
+  };
+  const camApply = () => {
+    if (!cam.s) { cam.s = cam.ts = homeScale(); }
+    const [w, hh] = pxSize();
+    clampCam(cam, cam.s, '');
+    svg.setAttribute('viewBox', `${cam.x - w / cam.s / 2} ${cam.y - hh / cam.s / 2} ${w / cam.s} ${hh / cam.s}`);
+  };
+  const camStep = () => {
+    camRaf = 0;
+    cam.tx += cam.vx / cam.ts / 60;
+    cam.ty += cam.vy / cam.ts / 60;
+    clampCam(cam, cam.ts, 't');
+    cam.x += (cam.tx - cam.x) * 0.18;
+    cam.y += (cam.ty - cam.y) * 0.18;
+    cam.s += (cam.ts - cam.s) * 0.18;
+    camApply();
+    if (selected) placePop();
+    const moving = cam.vx || cam.vy || Math.abs(cam.tx - cam.x) > 0.3 || Math.abs(cam.ty - cam.y) > 0.3 || Math.abs(cam.ts - cam.s) > 0.0008;
+    if (moving) camRaf = requestAnimationFrame(camStep);
+  };
+  const camWake = () => { if (!camRaf) camRaf = requestAnimationFrame(camStep); };
+  // Zoom about the pointer, so what is under it stays under it.
+  const zoomAt = (clientX, clientY, factor) => {
+    const r = svg.getBoundingClientRect();
+    const ox = clientX - r.left - r.width / 2;
+    const oy = clientY - r.top - r.height / 2;
+    const next = Math.max(Math.min(fitScale(), READABLE), Math.min(2.4, cam.ts * factor));
+    cam.tx += ox / cam.ts - ox / next;
+    cam.ty += oy / cam.ts - oy / next;
+    cam.ts = next;
+    cam.touched = true;
+    camWake();
+  };
+  wrap.addEventListener('wheel', (e) => {
+    if (pop.contains(e.target)) return;
+    e.preventDefault();
+    // A pinch arrives as a wheel event with ctrl held; it moves in smaller steps.
+    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0022)));
+  }, { passive: false });
+  // Resting the pointer near an edge of the web pans that way; the middle is a dead zone.
+  const EDGE = 0.13;
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = wrap.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 4 && e.clientY <= r.bottom;
+    const push = (t) => (t < EDGE ? -((EDGE - t) / EDGE) : t > 1 - EDGE ? (t - (1 - EDGE)) / EDGE : 0);
+    const overUi = e.target.closest && e.target.closest('.pop, select, button, a');
+    cam.vx = inside && !overUi ? push((e.clientX - r.left) / r.width) * 900 : 0;
+    cam.vy = inside && !overUi ? push((e.clientY - r.top) / r.height) * 700 : 0;
+    if (cam.vx || cam.vy) camWake();
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { cam.vx = 0; cam.vy = 0; });
+  window.addEventListener('blur', () => { cam.vx = 0; cam.vy = 0; });
+  window.addEventListener('resize', () => { if (!cam.touched) cam.ts = homeScale(); camWake(); });
   const draw = (animate) => {
     const from = new Map(all.map((n) => [n, { x: n.px ?? n.x, y: n.py ?? n.y }]));
     const h = layout();
-    // The web always fits the screen: the view grows to hold whatever is open, and the
-    // drawing scales down to match. The change of scale is eased along with the nodes.
     const H = Math.max(560, h + 110);
     const H0 = viewH || H;
     viewH = H;
+    if (!cam.touched) cam.ts = homeScale();
+    camWake();
     const start = performance.now();
     const dur = animate && !reduced ? 420 : 0;
     cancelAnimationFrame(tween);
     const step = (t) => {
       const k = dur ? Math.min(1, (t - start) / dur) : 1;
       const e = 1 - (1 - k) ** 3;
-      const hNow = H0 + (H - H0) * e;
-      svg.setAttribute('viewBox', `-900 ${-hNow / 2} 1800 ${hNow}`);
+      cam.h = H0 + (H - H0) * e;
+      camApply();
       all.forEach((n) => {
         const vis = shown(n);
         // New nodes grow out of their parent.
@@ -348,6 +419,18 @@
     }
     draw(true);
     select(again && !n.open ? null : again && !n.kids.length ? null : n);
+    // Bring the skill and whatever it opened into view.
+    const pts = [n, ...(n.open ? n.kids : [])];
+    const [w, hh] = pxSize();
+    const halfW = w / cam.ts / 2 - 240;
+    const halfH = hh / cam.ts / 2 - 60;
+    const x0 = Math.min(...pts.map((p) => p.x));
+    const x1 = Math.max(...pts.map((p) => p.x));
+    const y0 = Math.min(...pts.map((p) => p.y));
+    const y1 = Math.max(...pts.map((p) => p.y));
+    if (halfW > 0) cam.tx = Math.max(x1 - halfW, Math.min(x0 + halfW, cam.tx));
+    if (halfH > 0) cam.ty = Math.max(y1 - halfH, Math.min(y0 + halfH, cam.ty));
+    camWake();
   };
   all.forEach((n) => {
     // Clicking a faded sub-skill opens its group for real.
@@ -363,7 +446,7 @@
   window.addEventListener('resize', placePop);
 
   // ---------- Filters: two dropdowns in the page header ----------
-  const HINT = 'Click a skill for my level and where I used it. Bigger dots mean more experience.';
+  const HINT = 'Click a skill for my level and where I used it. Scroll to zoom, move to an edge to pan.';
   bar.innerHTML = `
     <label class="fsel"><span class="label">Project</span><select data-f="project"><option value="">All projects</option>${window.FILTER_PROJECTS.map((id) => `<option value="${id}">${PROJ[id].title}</option>`).join('')}</select></label>
     <label class="fsel"><span class="label">Level</span><select data-f="level"><option value="">Any level</option>${[5, 4, 3, 2, 1].map((lv) => `<option value="${lv}">Lv ${lv} · ${LEVELS[lv].name}</option>`).join('')}</select></label>
@@ -392,6 +475,9 @@
       all.forEach((n) => { if (n.depth > 1) n.open = false; });
       note.textContent = HINT;
     }
+    cam.touched = false;
+    cam.tx = 0;
+    cam.ty = 0;
     draw(true);
     paint();
   };

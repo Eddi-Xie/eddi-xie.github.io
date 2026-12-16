@@ -1808,12 +1808,20 @@ canvas.scene {
     min-height: 0;
   }
 
+  /* The web is cut off at the edges of its area and fades out there, which is also where
+     resting the pointer pans the view. */
   .skills .web {
     height: 100%;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+    mask-composite: intersect;
   }
 
   .skills .web svg {
     width: 100%;
     height: 100%;
+    overflow: hidden;
   }
 }
