@@ -1,7 +1,7 @@
 // Skills web: a mind map with me in the middle and three branches on each side.
 // - Sub-skills stay folded until clicked.
 // - Clicking a skill opens a dropdown with my level and the projects that used it.
-// - The chips above the web filter it: pick a project to light up the skills it used,
+// - The two dropdowns in the header filter it: pick a project to light up the skills it used,
 //   or a level to see everything I rate at that level.
 // On phones the same data becomes a folding list. Data: assets/skills-data.js.
 (() => {
@@ -254,17 +254,22 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); });
   window.addEventListener('resize', placePop);
 
-  // ---------- Filter chips ----------
-  const dotSize = (lv) => 2 * (4 + 1.7 * lv) * 0.62;
+  // ---------- Filters: two dropdowns in the page header ----------
+  const HINT = 'Click a skill for my level and where I used it. Bigger dots mean more experience.';
   bar.innerHTML = `
-    <div class="frow"><span class="label">Projects</span>${window.FILTER_PROJECTS.map((id) => `<button type="button" class="fchip" data-project="${id}" aria-pressed="false">${PROJ[id].title}</button>`).join('')}</div>
-    <div class="frow"><span class="label">Level</span>${[1, 2, 3, 4, 5].map((lv) => `<button type="button" class="fchip lv" data-level="${lv}" aria-pressed="false" title="${LEVELS[lv].what}"><i style="width:${dotSize(lv)}px;height:${dotSize(lv)}px"></i>Lv ${lv} · ${LEVELS[lv].name}</button>`).join('')}<button type="button" class="fchip clear" hidden>Clear</button></div>
-    <p class="fnote muted small" role="status" aria-live="polite">Dot size shows my level. Pick a project or a level to light up its skills.</p>`;
-  const note = bar.querySelector('.fnote');
-  const clearBtn = bar.querySelector('.clear');
+    <label class="fsel"><span class="label">Project</span><select data-f="project"><option value="">All projects</option>${window.FILTER_PROJECTS.map((id) => `<option value="${id}">${PROJ[id].title}</option>`).join('')}</select></label>
+    <label class="fsel"><span class="label">Level</span><select data-f="level"><option value="">Any level</option>${[5, 4, 3, 2, 1].map((lv) => `<option value="${lv}">Lv ${lv} · ${LEVELS[lv].name}</option>`).join('')}</select></label>
+    <button type="button" class="fclear" hidden>Clear</button>`;
+  const note = document.querySelector('.fnote');
+  const clearBtn = bar.querySelector('.fclear');
+  const selProject = bar.querySelector('[data-f="project"]');
+  const selLevel = bar.querySelector('[data-f="level"]');
+  note.textContent = HINT;
   const applyFilter = () => {
-    bar.querySelectorAll('[data-project]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.project === filter.project)));
-    bar.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.level) === filter.level)));
+    selProject.value = filter.project || '';
+    selLevel.value = filter.level || '';
+    selProject.classList.toggle('on', Boolean(filter.project));
+    selLevel.classList.toggle('on', Boolean(filter.level));
     clearBtn.hidden = !filtering();
     selected = null;
     pop.hidden = true;
@@ -273,22 +278,17 @@
       const keep = new Set(hit.flatMap(lineage));
       all.forEach((n) => { if (n.depth > 1 && n.kids.length) n.open = keep.has(n); });
       const what = [filter.project && PROJ[filter.project].title, filter.level && `Lv ${filter.level} · ${LEVELS[filter.level].name}`].filter(Boolean).join(', ');
-      note.textContent = hit.length ? `${hit.length} skills: ${what}.` : `No skills match ${what}.`;
+      note.textContent = hit.length ? `${hit.length} skills lit up: ${what}.` : `No skills match ${what}.`;
     } else {
       all.forEach((n) => { if (n.depth > 1) n.open = false; });
-      note.textContent = 'Dot size shows my level. Pick a project or a level to light up its skills.';
+      note.textContent = HINT;
     }
     draw(true);
     paint();
   };
-  bar.addEventListener('click', (e) => {
-    const b = e.target.closest('.fchip');
-    if (!b) return;
-    if (b.dataset.project) filter.project = filter.project === b.dataset.project ? null : b.dataset.project;
-    else if (b.dataset.level) filter.level = filter.level === Number(b.dataset.level) ? null : Number(b.dataset.level);
-    else { filter.project = null; filter.level = null; }
-    applyFilter();
-  });
+  selProject.addEventListener('change', () => { filter.project = selProject.value || null; applyFilter(); });
+  selLevel.addEventListener('change', () => { filter.level = Number(selLevel.value) || null; applyFilter(); });
+  clearBtn.addEventListener('click', () => { filter.project = null; filter.level = null; applyFilter(); });
 
   // ---------- Phone list ----------
   const build = (n) => {

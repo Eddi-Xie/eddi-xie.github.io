@@ -14,7 +14,7 @@
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="wide">
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand label" href="index.html"><span class="blue">Eddi Xie</span> · Robotics</a>
@@ -22,69 +22,40 @@
       <a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
       <a href="work.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Work</span></a>
       <a href="skills.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="18.5" r="1.8"/><path d="M10 10.8 6 7m8 3.8L18 7m-8 6.4L6.4 17.7m7.6-4.3 3.6 4"/></svg><span>Skills</span></a>
-      <a href="creative.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Creative</span></a>
-      <a href="cooking.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h13a0 0 0 0 1 0 0v1a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6v-1zM17 12h3M8 4c0 1.5 1 1.5 1 3M12 4c0 1.5 1 1.5 1 3"/></svg><span>Cooking</span></a>
-      <a href="sport.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Sport</span></a>
+      <a href="life.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.1 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg><span>Life</span></a>
     </nav>
     <div class="top-actions"><a class="btn ghost" href="resume.pdf">Resume</a></div>
   </header>
 
   <main id="main" class="page">
-    <div class="section-head" style="margin-top:40px">
-      <div>
-        <p class="label">Selected work · 2024–2026</p>
-        <h1 class="title">Things I've <em>built</em></h1>
-      </div>
-      <a class="btn ghost" href="skills.html">See the skills behind them →</a>
+    <div class="section-head tight">
+      <h1 class="title">Things I've <em>built</em></h1>
+      <a class="btn ghost" href="skills.html">Skills behind them →</a>
     </div>
     <ul class="work-grid">
-      <li class="reveal"><a class="pcard" href="work/active-vision.html">
+      <li><a class="pcard" href="work/active-vision.html">
         <img class="tile-bg" src="assets/sim-tracking-poster.jpg" alt="" loading="lazy" decoding="async">
-        <span class="pcard-body">
-          <span class="chiprow"><span class="tag b-robo"><i></i>Robotics & ML</span><span class="tag b-mech"><i></i>Mechanical</span><span class="tag b-soft"><i></i>Software</span></span>
-          <span class="pcard-title">Active vision for imitation learning</span>
-          <span class="pcard-line">Moving vs fixed cameras for imitation-learned robot policies, in simulation and on a robot rig I built.</span>
-        </span>
+        <span class="pcard-body"><span class="pcard-title">Active vision for imitation learning</span></span>
       </a></li>
-      <li class="reveal"><a class="pcard" href="work/drone.html">
+      <li><a class="pcard" href="work/drone.html">
         <img class="tile-bg" src="assets/drone-hardware.jpg" alt="" loading="lazy" decoding="async">
-        <span class="pcard-body">
-          <span class="chiprow"><span class="tag b-soft"><i></i>Software</span><span class="tag b-robo"><i></i>Robotics & ML</span><span class="tag b-elec"><i></i>Electrical</span></span>
-          <span class="pcard-title">Autonomous object-tracking drone</span>
-          <span class="pcard-line">C++17 flight control, YOLO vision and a React ground station for a quadcopter. Bench-tested, not yet flown.</span>
-        </span>
+        <span class="pcard-body"><span class="pcard-title">Autonomous object-tracking drone</span></span>
       </a></li>
-      <li class="reveal"><a class="pcard" href="work/capstone.html">
+      <li><a class="pcard" href="work/capstone.html">
         <img class="tile-bg" src="assets/capstone-gradients.jpg" alt="" loading="lazy" decoding="async">
-        <span class="pcard-body">
-          <span class="chiprow"><span class="tag b-mech"><i></i>Mechanical</span><span class="tag b-soft"><i></i>Software</span><span class="tag b-prod"><i></i>Product</span></span>
-          <span class="pcard-title">3D-printed radioactive imaging phantoms</span>
-          <span class="pcard-line">A converted printer and a custom Y-nozzle that print gradients of tracer for medical imaging calibration.</span>
-        </span>
+        <span class="pcard-body"><span class="pcard-title">3D-printed radioactive imaging phantoms</span></span>
       </a></li>
-      <li class="reveal"><a class="pcard" href="work/coddle.html">
+      <li><a class="pcard" href="work/coddle.html">
         <img class="tile-bg" style="object-position:top" src="assets/coddle-poster.jpg" alt="" loading="lazy" decoding="async">
-        <span class="pcard-body">
-          <span class="chiprow"><span class="tag b-prod"><i></i>Product</span><span class="tag b-soft"><i></i>Software</span></span>
-          <span class="pcard-title">Coddle</span>
-          <span class="pcard-line">An AI cooking companion I co-founded. I built the backend, most of the UI/UX and the analytics.</span>
-        </span>
+        <span class="pcard-body"><span class="pcard-title">Coddle</span></span>
       </a></li>
-      <li class="reveal"><a class="pcard" href="work/shutters.html">
+      <li><a class="pcard" href="work/shutters.html">
         <span class="tile-bg ph-bg"></span>
-        <span class="pcard-body">
-          <span class="chiprow"><span class="tag b-mech"><i></i>Mechanical</span><span class="tag b-elec"><i></i>Electrical</span><span class="tag b-prod"><i></i>Product</span></span>
-          <span class="pcard-title">Motorized shutter prototype</span>
-          <span class="pcard-line">A proof-of-concept motorized shutter, from CAD and motor sizing to control electronics and an RF remote.</span>
-        </span>
+        <span class="pcard-body"><span class="pcard-title">Motorized shutter prototype</span></span>
       </a></li>
-      <li class="reveal"><a class="pcard" href="work/lock-in.html">
+      <li><a class="pcard" href="work/lock-in.html">
         <img class="tile-bg" src="assets/lockin-career.jpg" alt="" loading="lazy" decoding="async">
-        <span class="pcard-body">
-          <span class="chiprow"><span class="tag b-soft"><i></i>Software</span><span class="tag b-robo"><i></i>Robotics & ML</span><span class="tag b-prod"><i></i>Product</span></span>
-          <span class="pcard-title">Lock-In</span>
-          <span class="pcard-line">My personal dashboard on Next.js and Supabase, with an AI coach that reads live data through tool calls.</span>
-        </span>
+        <span class="pcard-body"><span class="pcard-title">Lock-In</span></span>
       </a></li>
     </ul>
   </main>

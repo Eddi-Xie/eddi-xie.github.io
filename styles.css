@@ -433,115 +433,52 @@ p {
 
 /* ---------- Home ---------- */
 
-.hero {
-  padding-top: clamp(28px, 6vh, 72px);
-  text-align: center;
-}
-
-.hero > * + * {
-  margin-top: 14px;
-}
-
-.hero .lead {
-  margin-inline: auto;
-  font-size: 17px;
-}
-
-.hero .actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 26px;
-}
-
-/* The section menu fills the screen: tiles sized by importance, like a game's move menu,
-   with the about-me block top centre, fading into the arm below it. */
+/* About-me sits top centre; under it the section tiles fill the rest of the screen,
+   sized by importance like a game's move menu. A small rover drives over all of it. */
 .home .topbar {
   padding: 12px 0;
 }
 
 .menu {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(150px, 0.62fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr);
   grid-template-areas:
-    "work work work work me me me me skills skills skills skills"
-    "work work work work me me me me skills skills skills skills"
-    "work work work work creative creative creative creative sport sport cooking cooking";
-  gap: 12px;
+    "me me"
+    "work skills"
+    "work life";
+  gap: 10px;
   height: calc(100vh - 82px);
   height: calc(100svh - 82px);
-  min-height: 620px;
+  min-height: 600px;
   max-height: 1100px;
 }
 
 .me {
   grid-area: me;
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(220, 231, 253, 0.55), rgba(255, 255, 255, 0.5));
+  padding: 2px 16px 14px;
   text-align: center;
 }
 
-.me canvas.arm {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 64%;
-  z-index: 1;
-}
-
-.me .floor {
-  position: absolute;
-  left: 28%;
-  right: 28%;
-  bottom: 5%;
-  height: 9%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(40, 70, 140, 0.2), transparent);
-}
-
-.me-text {
-  position: relative;
-  z-index: 2;
-  padding: 22px 22px 56px;
-  background: linear-gradient(180deg, rgba(236, 242, 254, 0.96) 55%, rgba(236, 242, 254, 0));
-  pointer-events: none;
-}
-
-.me-text a {
-  pointer-events: auto;
-}
-
-.me-text > * + * {
+.me > * + * {
   margin-top: 8px;
 }
 
 .me .display {
-  font-size: clamp(40px, 4.6vw, 68px);
-}
-
-.me .tagline {
-  font-size: clamp(18px, 1.7vw, 24px);
+  font-size: clamp(44px, 5.4vw, 80px);
 }
 
 .me-line {
-  max-width: 38ch;
   margin-inline: auto;
   color: var(--ink-2);
-  font-size: 14.5px;
+  font-size: 15.5px;
   line-height: 1.45;
 }
 
 .me-links {
   display: flex;
   justify-content: center;
-  gap: 16px;
+  gap: 18px;
   font: 400 12px/1.4 var(--mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -557,7 +494,7 @@ p {
 }
 
 @media (max-height: 760px) and (min-width: 861px) {
-  .me-line {
+  .me > .label {
     display: none;
   }
 }
@@ -570,23 +507,20 @@ p {
   justify-content: flex-end;
   gap: 6px;
   min-height: 0;
-  padding: 18px 20px;
+  padding: 20px 22px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: var(--radius);
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--c) 14%, rgba(255, 255, 255, 0.75)), rgba(255, 255, 255, 0.7) 60%);
-  box-shadow: var(--shadow), inset 0 -3px 0 color-mix(in srgb, var(--c) 35%, transparent);
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, rgba(255, 255, 255, 0.75)), rgba(255, 255, 255, 0.7) 65%);
+  box-shadow: var(--shadow);
   color: var(--ink);
   text-decoration: none;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
   transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.2s;
 }
 
 .mtile:hover,
-.mtile:focus-visible,
-.mtile.on {
+.mtile:focus-visible {
   transform: translateY(-3px);
   outline: none;
   box-shadow: 0 0 0 3px var(--c), 0 22px 44px rgba(30, 60, 140, 0.16);
@@ -594,9 +528,7 @@ p {
 
 .t-work { grid-area: work; }
 .t-skills { grid-area: skills; }
-.t-creative { grid-area: creative; }
-.t-sport { grid-area: sport; }
-.t-cooking { grid-area: cooking; }
+.t-life { grid-area: life; }
 
 .tile-bg {
   position: absolute;
@@ -604,20 +536,20 @@ p {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.9;
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .mtile:hover .tile-bg {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
-.t-work::before {
+/* Photo tiles get a soft light gradient at the bottom for the text to sit on. */
+.mtile:has(.tile-bg)::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(180deg, rgba(244, 246, 250, 0) 30%, rgba(244, 246, 250, 0.92) 78%);
+  background: linear-gradient(180deg, rgba(244, 246, 250, 0) 52%, rgba(244, 246, 250, 0.94) 88%);
 }
 
 .mtile > span {
@@ -625,146 +557,198 @@ p {
   z-index: 2;
 }
 
-.mtile-top {
-  position: absolute !important;
-  top: 16px;
-  left: 18px;
-  right: 18px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.type {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  font: 400 11px/1.4 var(--mono);
-  letter-spacing: 0.08em;
-  color: var(--ink-2);
-}
-
-.type i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--c);
-}
-
-.count {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  font: 400 11px/1.4 var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
-
 .mtile-name {
-  font: 400 clamp(30px, 3.2vw, 44px)/1 var(--serif);
+  font: 400 clamp(34px, 3.6vw, 52px)/1 var(--serif);
 }
 
 .t-work .mtile-name {
-  font-size: clamp(44px, 5vw, 72px);
-}
-
-.t-skills .mtile-name {
-  font-size: clamp(36px, 4vw, 56px);
+  font-size: clamp(48px, 5.4vw, 84px);
 }
 
 .mtile-line {
-  max-width: 34ch;
+  max-width: 40ch;
   color: var(--ink-2);
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.4;
 }
 
-.t-sport .mtile-line,
-.t-cooking .mtile-line,
-.t-sport .count,
-.t-cooking .count,
-.t-creative .count {
-  display: none;
-}
-
-/* A faint web drawn behind the Skills tile. */
-.t-skills::after {
+.t-skills::before {
   content: "";
   position: absolute;
-  right: -40px;
-  top: -40px;
-  width: 260px;
-  height: 260px;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(244, 246, 250, 0) 45%, rgba(244, 246, 250, 0.95) 80%);
+}
+
+/* A small web drawn behind the Skills tile. */
+.tile-web {
+  position: absolute;
+  right: -6%;
+  top: 34%;
+  height: 120%;
+  transform: translateY(-50%);
+  opacity: 0.9;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.mtile:hover .tile-web {
+  transform: translateY(-50%) rotate(8deg);
+}
+
+.tile-web path {
+  fill: none;
+  stroke-width: 1.4;
+  opacity: 0.45;
+}
+
+.tile-web .hub {
+  fill: var(--ink);
+}
+
+.s-robo { stroke: var(--robo); } .f-robo { fill: var(--robo); }
+.s-soft { stroke: var(--soft); } .f-soft { fill: var(--soft); }
+.s-elec { stroke: var(--elec); } .f-elec { fill: var(--elec); }
+.s-mech { stroke: var(--mech); } .f-mech { fill: var(--mech); }
+.s-prod { stroke: var(--prod); } .f-prod { fill: var(--prod); }
+.s-crea { stroke: var(--crea); } .f-crea { fill: var(--crea); }
+
+/* Until Eddi's own photos are in, the Life tiles carry a soft colour wash. */
+.t-life {
   background:
-    radial-gradient(circle at 50% 50%, var(--robo) 0 5px, transparent 6px),
-    radial-gradient(circle at 20% 30%, var(--soft) 0 4px, transparent 5px),
-    radial-gradient(circle at 80% 25%, var(--mech) 0 4px, transparent 5px),
-    radial-gradient(circle at 75% 80%, var(--elec) 0 4px, transparent 5px),
-    radial-gradient(circle at 25% 75%, var(--crea) 0 4px, transparent 5px),
-    repeating-radial-gradient(circle at 50% 50%, transparent 0 38px, rgba(122, 82, 224, 0.12) 39px 40px);
-  opacity: 0.8;
+    radial-gradient(60% 90% at 12% 10%, color-mix(in srgb, var(--crea) 30%, transparent), transparent 70%),
+    radial-gradient(55% 90% at 55% 100%, color-mix(in srgb, var(--elec) 26%, transparent), transparent 70%),
+    radial-gradient(50% 90% at 95% 10%, color-mix(in srgb, var(--mech) 26%, transparent), transparent 70%),
+    rgba(255, 255, 255, 0.7);
 }
 
 @media (max-width: 860px) {
   .menu {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 520px 300px 220px 170px 150px;
-    grid-template-areas:
-      "me me"
-      "work work"
-      "skills skills"
-      "creative creative"
-      "sport cooking";
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 340px 230px 190px;
+    grid-template-areas: "me" "work" "skills" "life";
     height: auto;
     max-height: none;
   }
 
-  .me canvas.arm {
-    height: 55%;
+  .me {
+    padding-bottom: 20px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mtile,
-  .tile-bg {
+  .tile-bg,
+  .tile-web {
     transition: none;
   }
 
-  .mtile:hover,
-  .mtile.on {
+  .mtile:hover {
     transform: none;
   }
 }
 
-.now {
+/* The rover (assets/rover.js). */
+.rover-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.rover-layer canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.rover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  filter: drop-shadow(0 7px 9px rgba(20, 40, 100, 0.3));
+}
+
+.rover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rv-tracks rect { fill: #1B2330; }
+.tread { stroke: #586377; stroke-width: 12; stroke-dasharray: 3 6; }
+.rv-chassis { fill: #fff; stroke: #CFD8EA; stroke-width: 1.5; }
+.rv-panel { fill: #1F2C47; }
+.rv-grid { fill: none; stroke: #4C6190; stroke-width: 1; }
+.rv-light { fill: var(--blue); }
+.rv-neck { fill: #E4EAF6; stroke: #C5CFE3; stroke-width: 1.5; }
+.rv-skull { fill: #fff; stroke: #C5CFE3; stroke-width: 1.5; }
+.rv-eye { fill: #14171C; }
+.rv-glint { fill: #7FAAFF; }
+.rv-ant { fill: none; stroke: #1B2330; stroke-width: 2; stroke-linecap: round; }
+.rv-tip { fill: var(--mech); }
+
+/* ---------- Wide pages (Work, Skills, Life) ---------- */
+
+.home .page, .home .topbar, .home .footer,
+.wide .page, .wide .topbar, .wide .footer {
+  width: min(1680px, 100% - 28px);
+}
+
+.wide .topbar {
+  padding: 12px 0;
+}
+
+.section-head.tight {
+  align-items: center;
+  margin: 6px 0 14px;
+}
+
+.section-head.tight .title {
+  font-size: clamp(34px, 3.4vw, 48px);
+}
+
+.life-grid {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 10px;
+  height: calc(100svh - 170px);
+  min-height: 460px;
+  max-height: 1000px;
 }
 
-.now .glass {
-  padding: 22px 24px;
+.life-grid .mtile:nth-child(1) { --tint: var(--crea); }
+.life-grid .mtile:nth-child(2) { --tint: var(--elec); }
+.life-grid .mtile:nth-child(3) { --tint: var(--mech); }
+
+.life-grid .mtile {
+  background:
+    radial-gradient(90% 60% at 30% 10%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 70%),
+    rgba(255, 255, 255, 0.7);
 }
 
-.now .glass > * + * {
-  margin-top: 8px;
-}
-
-.now .big {
-  font: 400 30px/1.1 var(--serif);
+@media (max-width: 860px) {
+  .life-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, 200px);
+    height: auto;
+  }
 }
 
 /* ---------- Work grid ---------- */
 
+/* Six photo cards fill the screen, three by two. Only the title sits on each photo. */
 .work-grid {
   display: grid;
-  gap: 22px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  height: calc(100svh - 170px);
+  min-height: 520px;
+  max-height: 1100px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -772,16 +756,15 @@ p {
 
 .work-grid > li {
   display: flex;
+  min-height: 0;
 }
 
-/* Photo cards: the picture fills the card, with the title and text on a gradient at the bottom. */
 .pcard {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   width: 100%;
-  aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: var(--radius);
@@ -794,13 +777,29 @@ p {
 
 .pcard:hover,
 .pcard:focus-visible {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   outline: none;
   box-shadow: 0 0 0 3px var(--blue), 0 22px 44px rgba(30, 60, 140, 0.16);
 }
 
 .pcard:hover .tile-bg {
-  transform: scale(1.04);
+  transform: scale(1.03);
+}
+
+@media (max-width: 1000px) {
+  .work-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 260px;
+    height: auto;
+    max-height: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .work-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 230px;
+  }
 }
 
 .ph-bg {
@@ -816,8 +815,8 @@ p {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 72px 20px 20px;
-  background: linear-gradient(180deg, rgba(244, 246, 250, 0), rgba(244, 246, 250, 0.94) 42%, rgba(244, 246, 250, 0.98));
+  padding: 64px 22px 18px;
+  background: linear-gradient(180deg, rgba(244, 246, 250, 0), rgba(244, 246, 250, 0.9) 60%, rgba(244, 246, 250, 0.97));
 }
 
 .pcard-body .chiprow {
@@ -825,7 +824,7 @@ p {
 }
 
 .pcard-title {
-  font: 400 30px/1.05 var(--serif);
+  font: 400 clamp(26px, 2.3vw, 36px)/1.05 var(--serif);
 }
 
 .pcard-line {
@@ -835,7 +834,6 @@ p {
 }
 
 .pcard.small {
-  aspect-ratio: auto;
   min-height: 190px;
 }
 
@@ -1149,8 +1147,7 @@ p {
 }
 
 .web {
-  padding: 8px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .web svg {
@@ -1464,75 +1461,87 @@ p {
   margin-top: 28px;
 }
 
-.home .page,
-.home .topbar,
-.home .footer {
-  width: min(1560px, 100% - 32px);
-}
-
-/* Skills: filter chips and level meter */
+/* Skills: the filters sit in the page header as two plain dropdowns. */
 .web-filters {
-  margin-bottom: 14px;
-  padding: 16px 20px;
-}
-
-.frow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
 
-.frow + .frow {
-  margin-top: 10px;
-}
-
-.frow > .label {
-  width: 78px;
-}
-
-.fchip {
+.fsel {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 13px;
+  gap: 8px;
+}
+
+.fsel .label {
+  margin: 0;
+}
+
+.section-head > .web-filters > * {
+  margin-top: 0;
+}
+
+@media (max-width: 860px) {
+  .web-filters,
+  .fsel {
+    width: 100%;
+  }
+
+  .fsel .label {
+    width: 64px;
+  }
+
+  .fsel select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.fsel select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 190px;
+  height: 40px;
+  padding: 0 36px 0 14px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
+  border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2314171C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center / 11px,
+    rgba(255, 255, 255, 0.8);
   color: var(--ink);
-  font: 500 13.5px/1.4 var(--sans);
+  font: 500 14px/1.4 var(--sans);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
 }
 
-.fchip:hover {
-  background: #fff;
+.fsel select:hover,
+.fsel select:focus-visible {
   border-color: var(--blue);
+  outline: none;
 }
 
-.fchip[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
+.fsel select.on {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(47, 107, 234, 0.16);
 }
 
-.fchip.lv i {
-  border-radius: 50%;
-  background: var(--ink-3);
-}
-
-.fchip.lv[aria-pressed="true"] i {
-  background: #fff;
-}
-
-.fchip.clear {
+.fclear {
+  padding: 8px 4px;
+  border: 0;
   background: none;
-  border-style: dashed;
   color: var(--blue);
+  font: 500 14px/1.4 var(--sans);
+  cursor: pointer;
+}
+
+.fclear[hidden] {
+  display: none;
 }
 
 .fnote {
-  margin-top: 10px;
+  margin-top: 4px;
+  min-height: 1.5em;
 }
 
 .small {
@@ -1561,12 +1570,4 @@ p {
   background: var(--blue);
 }
 
-@media (max-width: 860px) {
-  .frow > .label {
-    width: 100%;
-  }
-}
 
-.fchip[hidden] {
-  display: none;
-}

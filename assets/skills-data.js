@@ -62,7 +62,7 @@ window.SKILLS = [
     ] },
   ] },
   { n: 'Software', b: 'soft', side: 'right', k: [
-    { n: 'Programming languages', k: [
+    { n: 'Languages', k: [
       { n: 'C++17', r: 3, use: ['drone'] },
       { n: 'Python', r: 4, use: ['rig', 'drone', 'capstone'] },
       { n: 'TypeScript', r: 3, use: ['drone', 'coddle', 'lockin'] },

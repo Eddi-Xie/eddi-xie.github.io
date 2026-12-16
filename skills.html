@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Skills · Eddi Xie</title>
-  <meta name="description" content="A map of what Eddi Xie works with: robotics and ML, software, electrical, mechanical, product and creative skills, each linked to the projects that used them.">
+  <meta name="description" content="A map of what Eddi Xie works with: robotics and ML, software, electrical, mechanical and product skills, each with a level and the projects that used it.">
   <meta property="og:title" content="Skills · Eddi Xie">
-  <meta property="og:description" content="A map of what Eddi Xie works with: robotics and ML, software, electrical, mechanical, product and creative skills, each linked to the projects that used them.">
+  <meta property="og:description" content="A map of what Eddi Xie works with: robotics and ML, software, electrical, mechanical and product skills, each with a level and the projects that used it.">
   <meta property="og:image" content="https://eddi-xie.github.io/assets/teleop-poster.jpg">
   <meta name="theme-color" content="#F4F6FA">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="wide skills">
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand label" href="index.html"><span class="blue">Eddi Xie</span> · Robotics</a>
@@ -22,25 +22,21 @@
       <a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
       <a href="work.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Work</span></a>
       <a href="skills.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="18.5" r="1.8"/><path d="M10 10.8 6 7m8 3.8L18 7m-8 6.4L6.4 17.7m7.6-4.3 3.6 4"/></svg><span>Skills</span></a>
-      <a href="creative.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Creative</span></a>
-      <a href="cooking.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h13a0 0 0 0 1 0 0v1a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6v-1zM17 12h3M8 4c0 1.5 1 1.5 1 3M12 4c0 1.5 1 1.5 1 3"/></svg><span>Cooking</span></a>
-      <a href="sport.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Sport</span></a>
+      <a href="life.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.5 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.1 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg><span>Life</span></a>
     </nav>
     <div class="top-actions"><a class="btn ghost" href="resume.pdf">Resume</a></div>
   </header>
 
   <main id="main" class="page">
-    <div class="section-head" style="margin-top:40px">
+    <div class="section-head tight web-head">
       <div>
-        <p class="label">Skills</p>
         <h1 class="title">The <em>web</em></h1>
-        <p class="lead">Click a skill to see my level and where I used it. Skills with a <b>+</b> unfold into the tools underneath.</p>
+        <p class="fnote muted small" role="status" aria-live="polite"></p>
       </div>
-      <a class="btn ghost" href="work.html">All projects →</a>
+      <div class="web-filters"></div>
     </div>
-    <div class="web-filters glass"></div>
     <div class="web-wrap">
-      <div class="web glass"><svg role="group" aria-label="Skills web"></svg></div>
+      <div class="web"><svg role="group" aria-label="Skills web"></svg></div>
       <div class="pop" hidden></div>
       <div class="web-list"></div>
     </div>
