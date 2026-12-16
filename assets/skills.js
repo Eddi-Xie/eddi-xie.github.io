@@ -310,7 +310,14 @@
   }, { passive: true });
   document.addEventListener('pointerleave', () => { cam.vx = 0; cam.vy = 0; });
   window.addEventListener('blur', () => { cam.vx = 0; cam.vy = 0; });
-  window.addEventListener('resize', () => { if (!cam.touched) cam.ts = homeScale(); camWake(); });
+  // Until the visitor has done something, the view sits at its target with no glide, so the
+  // page does not drift into place while fonts and layout settle.
+  let used = false;
+  const snap = () => { cam.s = cam.ts; clampCam(cam, cam.ts, 't'); cam.x = cam.tx; cam.y = cam.ty; camApply(); };
+  ['pointerdown', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { used = true; }, { passive: true, capture: true }));
+  const refit = () => { if (!cam.touched) cam.ts = homeScale(); if (!used) snap(); camWake(); };
+  window.addEventListener('resize', refit);
+  if (window.ResizeObserver) new ResizeObserver(refit).observe(wrap);
   const draw = (animate, ms) => {
     const from = new Map(all.map((n) => [n, { x: n.px ?? n.x, y: n.py ?? n.y }]));
     const h = layout();
@@ -318,6 +325,7 @@
     const H0 = viewH || H;
     viewH = H;
     if (!cam.touched) cam.ts = homeScale();
+    if (!used) { cam.s = cam.ts; cam.x = cam.tx; cam.y = cam.ty; }
     camWake();
     const start = performance.now();
     const dur = animate && !reduced ? ms || 420 : 0;
@@ -453,9 +461,11 @@
     let mid = n.py;
     const taken = all.filter((o) => o.depth > 1 && o.open && o.kids.length && o.side === n.side && o !== n && shown(o))
       .map((o) => [Math.min(...o.kids.map((k) => k.y)) - 22, Math.max(...o.kids.map((k) => k.y)) + 22, o.y]);
-    taken.forEach(([a, b, at]) => {
-      if (mid + half > a && mid - half < b) mid = n.py < at ? a - half : b + half;
-    });
+    // Try the skill's own height, then just above and just below each open group, and take
+    // the closest spot that is clear of all of them.
+    const clear = (m) => taken.every(([a, b]) => m + half <= a + 0.5 || m - half >= b - 0.5);
+    const spots = [mid, ...taken.flatMap(([a, b]) => [a - half, b + half])].filter(clear);
+    if (spots.length) mid = spots.reduce((best, m) => (Math.abs(m - n.py) < Math.abs(best - n.py) ? m : best));
     fanMid = mid;
   };
   const fanSpot = (n, k, i) => ({
@@ -559,8 +569,12 @@
     }
   };
   all.forEach((n) => {
-    // Clicking a faded sub-skill opens its group for real.
-    n.el.addEventListener('click', (e) => { e.stopPropagation(); activate(n.el.classList.contains('ghost') ? n.parent : n); });
+    n.el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      // A faded sub-skill: its group opens for real and the card is for the sub-skill itself.
+      if (n.el.classList.contains('ghost')) { peekCommit(n.parent); n.parent.open = true; }
+      activate(n);
+    });
     n.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !filtering()) peek(n); });
     n.el.addEventListener('pointerleave', () => unpeek(n));
     n.el.addEventListener('keydown', (e) => {
