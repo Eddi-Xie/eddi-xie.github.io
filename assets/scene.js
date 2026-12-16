@@ -272,9 +272,9 @@ const gridFrag = `
 
 const ease = (x) => { const k = Math.min(1, Math.max(0, x)); return 1 - (1 - k) ** 3; };
 
-const OZ = 0.024;  // sideways aim so the block lands between the jaws
+const GX = 0.0132;  // from the fixed fingertip to the middle of the gap between the jaws
 const GZ = 0.02;   // how far above the fingertips the jaws hold it
-const JC = 0.32;   // jaw angle when closed on the block
+const JC = 0.13;   // jaw angle when closed on the block
 
 async function start() {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -451,36 +451,145 @@ async function start() {
   scene.updateMatrixWorld(true);
   const toolLen = tip.getWorldPosition(new Vector3()).distanceTo(wrist.getWorldPosition(new Vector3()));
 
-  // Cyclic coordinate descent: turn each joint a little so `effector` moves toward `goal`.
-  const jp = new Vector3();
+  // Inverse kinematics. Every frame starts from a closed-form answer for the arm's side
+  // view (two links reaching to a wrist held straight above the target, elbow up), then a
+  // few least-squares steps remove what that leaves out (the fingertip sits off-centre).
+  // The pose depends only on where the target is, never on earlier poses, so it cannot
+  // drift or fold over however long the arm keeps working.
+  const ROLL_SIGN = 1;
+  const CHAIN = ['shoulder_pan', 'shoulder_lift', 'elbow_flex', 'wrist_flex'];
+  const DIRW = 0.05;   // how much pointing down counts, next to position (metres per unit)
+  const TURN = 3.2;    // fastest a joint may turn, radians per second
   const ep = new Vector3();
-  const axis = new Vector3();
-  const va = new Vector3();
-  const vb = new Vector3();
-  const q = new Quaternion();
-  const ccd = (chain, effector, goal, gain) => {
-    chain.forEach((name) => {
-      const j = J[name];
-      mount.updateMatrixWorld(true);
-      j.turn.getWorldPosition(jp);
-      effector.getWorldPosition(ep);
-      j.turn.getWorldQuaternion(q);
-      axis.set(0, 0, 1).applyQuaternion(q).normalize();
-      va.subVectors(ep, jp).projectOnPlane(axis);
-      vb.subVectors(goal, jp).projectOnPlane(axis);
-      if (va.lengthSq() < 1e-8 || vb.lengthSq() < 1e-8) return;
-      const sign = Math.sign(axis.dot(va.clone().cross(vb)));
-      set(name, j.q + Math.min(va.angleTo(vb), 0.3) * sign * gain);
-    });
+  const jp = new Vector3();
+  const dir = new Vector3();
+  const f0 = new Float64Array(6);
+  const f1 = new Float64Array(6);
+  const jac = CHAIN.map(() => new Float64Array(6));
+  const res = new Float64Array(6);
+  const was = new Float64Array(4);
+  const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  const measure = (out) => {
+    tip.getWorldPosition(ep);
+    wrist.getWorldPosition(jp);
+    dir.subVectors(ep, jp).normalize();
+    out[0] = ep.x; out[1] = ep.y; out[2] = ep.z;
+    out[3] = dir.x * DIRW; out[4] = dir.y * DIRW; out[5] = dir.z * DIRW;
   };
-  const wristGoal = new Vector3();
-  const solve = (target) => {
-    // Put the wrist straight above the target, then point the gripper down at it.
-    wristGoal.copy(target).y += toolLen;
-    for (let i = 0; i < 3; i += 1) {
-      ccd(['elbow_flex', 'shoulder_lift', 'shoulder_pan'], wrist, wristGoal, 0.6);
-      ccd(['wrist_flex'], tip, target, 0.8);
+  // The wrist counter-turns the base rotation, so the jaws stay square to the cube.
+  const setArm = (name, q) => {
+    set(name, q);
+    if (name === 'shoulder_pan') set('wrist_roll', ROLL_SIGN * J.shoulder_pan.q);
+  };
+
+  // Measure the arm's side-view geometry from the model itself, once, at the zero pose.
+  const geo = (() => {
+    CHAIN.forEach((n) => setArm(n, 0));
+    const P = new Vector3();
+    const u = new Vector3();
+    const v = new Vector3();
+    const pos = (o) => o.getWorldPosition(new Vector3());
+    const side = (o) => { v.copy(pos(o)).sub(P); return [v.x * u.x + v.z * u.z, v.y]; };
+    const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const bearing = () => { v.copy(pos(wrist)).sub(pos(J.shoulder_pan.turn)); return Math.atan2(v.z, v.x); };
+    const read = () => {
+      const S = side(J.shoulder_lift.turn);
+      const E = side(J.elbow_flex.turn);
+      const W = side(wrist);
+      const T = side(tip);
+      return { S, E, W, T, a1: ang(S, E), a2: ang(E, W), a3: ang(W, T) };
+    };
+    P.copy(pos(J.shoulder_pan.turn));
+    u.copy(pos(wrist)).sub(P).setY(0).normalize();
+    const z = read();
+    const b0 = bearing();
+    const d = 0.1;
+    setArm('shoulder_pan', d); const sp = Math.sign(wrap(bearing() - b0)); setArm('shoulder_pan', 0);
+    setArm('shoulder_lift', d); const s1 = Math.sign(wrap(read().a1 - z.a1)); setArm('shoulder_lift', 0);
+    setArm('elbow_flex', d); const s2 = Math.sign(wrap(read().a2 - z.a2)); setArm('elbow_flex', 0);
+    setArm('wrist_flex', d); const s3 = Math.sign(wrap(read().a3 - z.a3)); setArm('wrist_flex', 0);
+    return {
+      b0, sp, s1, s2, s3,
+      sr: z.S[0], sy: z.S[1],
+      L1: Math.hypot(z.E[0] - z.S[0], z.E[1] - z.S[1]),
+      L2: Math.hypot(z.W[0] - z.E[0], z.W[1] - z.E[1]),
+      L3: Math.hypot(z.T[0] - z.W[0], z.T[1] - z.W[1]),
+      a1: z.a1, a21: z.a2 - z.a1, a32: z.a3 - z.a2,
+    };
+  })();
+  // Back to the folded start pose; the entrance unfolds it.
+  set('shoulder_lift', -1.6);
+  set('elbow_flex', 1.6);
+  set('wrist_flex', 1.0);
+  const seed = (target) => {
+    J.shoulder_pan.turn.getWorldPosition(jp);
+    const dx = target.x - jp.x;
+    const dz = target.z - jp.z;
+    const wr = Math.hypot(dx, dz) - geo.sr;
+    const wy = target.y + geo.L3 - jp.y - geo.sy;
+    const far = Math.hypot(wr, wy);
+    const D = Math.min(far, (geo.L1 + geo.L2) * 0.999);
+    const phi = Math.atan2(wy, wr);
+    const alpha = Math.acos(Math.max(-1, Math.min(1, (geo.L1 ** 2 + D ** 2 - geo.L2 ** 2) / (2 * geo.L1 * D))));
+    const a1 = phi + alpha;
+    const a2 = Math.atan2(D * Math.sin(phi) - geo.L1 * Math.sin(a1), D * Math.cos(phi) - geo.L1 * Math.cos(a1));
+    setArm('shoulder_pan', geo.sp * wrap(Math.atan2(dz, dx) - geo.b0));
+    setArm('shoulder_lift', geo.s1 * wrap(a1 - geo.a1));
+    setArm('elbow_flex', geo.s2 * wrap(a2 - a1 - geo.a21));
+    setArm('wrist_flex', geo.s3 * wrap(-Math.PI / 2 - a2 - geo.a32));
+  };
+  const refine = (target, steps) => {
+    const n = CHAIN.length;
+    for (let it = 0; it < steps; it += 1) {
+      measure(f0);
+      res[0] = target.x - f0[0]; res[1] = target.y - f0[1]; res[2] = target.z - f0[2];
+      res[3] = -f0[3]; res[4] = -DIRW - f0[4]; res[5] = -f0[5];
+      for (let k = 0; k < n; k += 1) {
+        const q0 = J[CHAIN[k]].q;
+        const h = q0 + 1e-3 > J[CHAIN[k]].upper ? -1e-3 : 1e-3;
+        setArm(CHAIN[k], q0 + h);
+        measure(f1);
+        for (let r = 0; r < 6; r += 1) jac[k][r] = (f1[r] - f0[r]) / h;
+        setArm(CHAIN[k], q0);
+      }
+      // Solve (JtJ + damping) dq = Jt r.
+      const A = [];
+      for (let i = 0; i < n; i += 1) {
+        const row = new Float64Array(n + 1);
+        for (let j = 0; j < n; j += 1) {
+          let sum = 0;
+          for (let r = 0; r < 6; r += 1) sum += jac[i][r] * jac[j][r];
+          row[j] = sum;
+        }
+        row[i] += 1e-6;
+        for (let r = 0; r < 6; r += 1) row[n] += jac[i][r] * res[r];
+        A.push(row);
+      }
+      for (let i = 0; i < n; i += 1) {
+        let piv = i;
+        for (let j = i + 1; j < n; j += 1) if (Math.abs(A[j][i]) > Math.abs(A[piv][i])) piv = j;
+        [A[i], A[piv]] = [A[piv], A[i]];
+        for (let j = i + 1; j < n; j += 1) {
+          const f = A[j][i] / A[i][i];
+          for (let c = i; c <= n; c += 1) A[j][c] -= f * A[i][c];
+        }
+      }
+      const dq = new Float64Array(n);
+      for (let i = n - 1; i >= 0; i -= 1) {
+        let sum = A[i][n];
+        for (let j = i + 1; j < n; j += 1) sum -= A[i][j] * dq[j];
+        dq[i] = sum / A[i][i];
+      }
+      for (let k = 0; k < n; k += 1) setArm(CHAIN[k], J[CHAIN[k]].q + Math.max(-0.1, Math.min(0.1, dq[k])));
     }
+  };
+  const solve = (target, dt) => {
+    CHAIN.forEach((n, k) => { was[k] = J[n].q; });
+    seed(target);
+    refine(target, 3);
+    // Joints turn at a limited speed, so the arm swings into a new pose instead of snapping.
+    const most = TURN * dt;
+    CHAIN.forEach((n, k) => setArm(n, was[k] + Math.max(-most, Math.min(most, J[n].q - was[k]))));
   };
 
   // ---------- The task ----------
@@ -503,12 +612,12 @@ async function start() {
   };
   const homes = [
     { p: new Vector3(HOME_X - 0.22, 0, RAIL_Z + 0.08), base: HOME_X },
-    { p: new Vector3(HOME_X - 0.17, 0, RAIL_Z - 0.17), base: HOME_X },
+    { p: new Vector3(HOME_X - 0.21, 0, RAIL_Z - 0.17), base: HOME_X },
   ];
   homes.forEach((h) => { h.mark = marker(h.p, 0xd6263c); });
   const pads = SCREENS.map((s) => {
     const p = new Vector3(s.x * 0.64, 0, RAIL_Z - 0.16);
-    return { p, base: p.x + 0.2, mark: marker(p, new Color(s.tint)) };
+    return { p, base: p.x + 0.23, mark: marker(p, new Color(s.tint)) };
   });
   let cubeAt = homes[0];
   cube.position.copy(cubeAt.p).y = BH / 2;
@@ -535,9 +644,13 @@ async function start() {
   // Where a held cube sits between the jaws, in the gripper's own frame, and the tip
   // height that puts that point at the middle of a cube resting on the floor.
   const palm = linkOf('gripper_link');
-  const ROLL_SIGN = -1;
+  const grip = new Group();
+  palm.add(grip);
+  grip.position.copy(palm.worldToLocal(tip.getWorldPosition(new Vector3())));
+  grip.position.x += GX;
+  const gripPos = new Vector3();
   const GRASP = BH / 2 + DROP - GZ * SCALE;
-  const HOVER = 0.13;
+  const HOVER = 0.115;
   const tipPos = new Vector3();
   const target = tip.getWorldPosition(new Vector3());
   const goal = new Vector3();
@@ -549,13 +662,17 @@ async function start() {
   let holding = false;
   let queue = [];
   let wait = 0;
+  let stuck = 0;
   let wantPad = null;   // the pad of the screen being hovered
   let lastHot = -1e9;
 
-  const carryPose = () => goal.set(mount.position.x - 0.17, 0.2, RAIL_Z - 0.05);
-  // The fingertip frame sits on the fixed jaw, so the tip aims a little to one side and the
-  // block ends up between the two jaws.
-  const above = (spot, h) => () => goal.set(spot.p.x, h, spot.p.z - OZ);
+  const carryPose = () => goal.set(mount.position.x - 0.24, 0.12, RAIL_Z - 0.03);
+  // The fingertip frame sits on the fixed jaw. `grip` marks the middle of the gap between
+  // the jaws, and the tip aims off to the side by that much so the block ends up there.
+  const above = (spot, h) => () => {
+    grip.getWorldPosition(gripPos).sub(tip.getWorldPosition(tipPos));
+    goal.set(spot.p.x - gripPos.x, h, spot.p.z - gripPos.z);
+  };
   // One job: fetch the cube from where it is and set it down at `dst`.
   const carry = (dst) => {
     const src = cubeAt;
@@ -592,17 +709,20 @@ async function start() {
     target.lerp(goal, 1 - Math.exp(-dt * 4.6 * quick));
     jaw += (jawGoal - jaw) * (1 - Math.exp(-dt * 9));
     set('gripper', jaw);
-    solve(target);
-    // The wrist counter-turns the base rotation, so the jaws stay square to the cube.
-    set('wrist_roll', ROLL_SIGN * J.shoulder_pan.q);
+    solve(target, dt);
     if (holding) palm.localToWorld(cube.position.copy(held));
     cubeShadow.position.x = cube.position.x;
     cubeShadow.position.z = cube.position.z;
     cubeShadow.material.uniforms.strength.value = 0.85 / (1 + (cube.position.y - BH / 2) * 14);
 
     wait -= dt;
-    const arrived = target.distanceTo(goal) < 0.005 && Math.abs(baseGoal - mount.position.x) < 0.004;
+    // A step counts as reached only when the real fingertip is there, not just the target
+    // it is chasing (the carry pose between moves can be rough). If it cannot get there, move on after a few seconds rather than stall.
+    stuck += dt;
+    const off = tip.getWorldPosition(tipPos).distanceTo(goal);
+    const arrived = (off < (goalFn === carryPose ? 0.04 : 0.005) || stuck > 4) && Math.abs(baseGoal - mount.position.x) < 0.004;
     if (arrived && wait <= 0) {
+      stuck = 0;
       if (!queue.length) queue = plan(now);
       const step = queue.shift();
       if (step) step.go();
