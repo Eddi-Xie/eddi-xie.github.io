@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lock-In · Eddi Xie</title>
+  <meta name="description" content="My personal dashboard on Next.js and Supabase, with an AI coach that reads live data through tool calls.">
+  <meta property="og:title" content="Lock-In · Eddi Xie">
+  <meta property="og:description" content="My personal dashboard on Next.js and Supabase, with an AI coach that reads live data through tool calls.">
+  <meta property="og:image" content="https://eddi-xie.github.io/assets/teleop-poster.jpg">
+  <meta name="theme-color" content="#F4F6FA">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand label" href="../index.html"><span class="blue">Eddi Xie</span> · Robotics</a>
+    <nav class="pillnav" aria-label="Site">
+      <a href="../index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+      <a href="../work.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Work</span></a>
+      <a href="../skills.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="18.5" r="1.8"/><path d="M10 10.8 6 7m8 3.8L18 7m-8 6.4L6.4 17.7m7.6-4.3 3.6 4"/></svg><span>Skills</span></a>
+      <a href="../creative.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Creative</span></a>
+      <a href="../cooking.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h13a0 0 0 0 1 0 0v1a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6v-1zM17 12h3M8 4c0 1.5 1 1.5 1 3M12 4c0 1.5 1 1.5 1 3"/></svg><span>Cooking</span></a>
+      <a href="../sport.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Sport</span></a>
+    </nav>
+    <div class="top-actions"><a class="btn ghost" href="../resume.pdf">Resume</a></div>
+  </header>
+
+  <main id="main" class="page">
+    <a class="crumb label" href="../work.html">← All work</a>
+    <div class="p-hero">
+      <ul class="chiprow"><li class="tag b-soft"><i></i>Software</li><li class="tag b-robo"><i></i>Robotics & ML</li><li class="tag b-prod"><i></i>Product</li></ul>
+      <h1 class="title"><em>Lock-In</em></h1>
+      <p class="lead">My personal dashboard on Next.js and Supabase, with an AI coach that reads live data through tool calls.</p>
+      <div class="facts"><div><p class="label">Role</p><p>Personal project</p></div><div><p class="label">When</p><p>May–July 2026</p></div><div><p class="label">Stack</p><p>Next.js · Supabase · Vercel</p></div></div>
+      <div class="links-row"><a class="btn" href="https://lock-in-eddixie.vercel.app">lock-in-eddixie.vercel.app (sign-in)</a></div>
+    </div>
+    <figure class="p-media glass reveal" style="margin-inline:0">
+      <img src="../assets/lockin-career.jpg" width="1400" height="875" alt="The career tab, shown with demo data." loading="lazy" decoding="async">
+      <figcaption class="muted" style="padding:10px 6px 2px;font-size:14px">The career tab, shown with demo data.</figcaption>
+    </figure>
+    <ul class="points"><li class="glass reveal"><span class="num">8</span><p>tools the AI coach uses to read my live data before it answers.</p></li><li class="glass reveal"><span class="num">Agents</span><p>research agents search the web and hand back a structured company profile through a submit tool.</p></li><li class="glass reveal"><span class="num">Design first</span><p>I wrote the visual system and a design brief per tab, then built each tab against them.</p></li></ul>
+    
+    <details class="more glass">
+      <summary>Read the full write-up</summary>
+      <div class="prose">
+        <p>A dashboard I built for my own habits, goals, budgeting and job search, on <b>Next.js</b> and <b>Supabase</b> with <b>row-level security</b>, hosted on <b>Vercel</b>. Its AI runs on <b>tool calling</b>: a coach reads my live data through eight tools before it answers, and <b>research agents</b> search the web and hand back a structured profile through a submit tool. I wrote the visual system and the design briefs first, then built each tab against them.</p>
+      </div>
+    </details>
+    <nav class="pager" aria-label="More projects">
+      <a class="glass" href="shutters.html"><p class="label">Previous</p><p class="t">Motorized shutter prototype</p></a>
+      <a class="glass next" href="active-vision.html"><p class="label">Next</p><p class="t">Active vision for imitation learning</p></a>
+    </nav>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <p class="label"><span class="blue">Eddi Xie</span> · Toronto</p>
+      <p class="muted" style="margin-top:6px">Looking for an 8-month co-op, May–December 2027, or other opportunities.</p>
+    </div>
+    <div class="links">
+      <a href="mailto:eddi.xie@mail.utoronto.ca">eddi.xie@mail.utoronto.ca</a>
+      <a href="https://www.linkedin.com/in/eddixie/">LinkedIn</a>
+      <a href="https://github.com/Eddi-Xie">GitHub</a>
+      <a href="../resume.pdf">Resume (PDF)</a>
+    </div>
+  </footer>
+  <script src="../assets/site.js"></script>
+
+</body>
+</html>
