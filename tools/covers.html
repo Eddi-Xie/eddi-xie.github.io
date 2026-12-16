@@ -1,0 +1,92 @@
+<!-- Renders the Work page cover pictures. Serve the repo, open tools/covers.html?m=arm (drone, printer, shutter, phone, laptop) and save a 900x1040 screenshot to assets/covers/. -->
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0}body{width:900px;height:1040px;background:radial-gradient(120% 90% at 50% 38%,#F6F8FD 0%,#E6ECF9 55%,#D5E0F6 100%)}canvas{display:block}</style><canvas></canvas>
+<script type="module">
+import { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, CanvasTexture, SRGBColorSpace, PMREMGenerator, ACESFilmicToneMapping, GLTFLoader, MeshoptDecoder, RoomEnvironment, Euler } from '../assets/vendor/three-gltf.min.js';
+const W = 900, H = 1040, which = new URLSearchParams(location.search).get('m');
+const renderer = new WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
+const scene = new Scene();
+scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new HemisphereLight(0xffffff, 0xc9d6f2, 0.9));
+const sun = new DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
+const cam = new PerspectiveCamera(26, W / H, 0.05, 50);
+const M = (color, o = {}) => new MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, ...o });
+const WHITE = M(0xd3d9e6), DARK = M(0x0d0e12, { roughness: 0.35, metalness: 0.3 }), BLUE = M(0x2f6bea, { roughness: 0.45 }), GREY = M(0xaab4c8), RED = M(0xd6263c);
+const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new Mesh(new BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
+const cyl = (r, h, m, x = 0, y = 0, z = 0, r2 = r) => { const o = new Mesh(new CylinderGeometry(r2, r, h, 40), m); o.position.set(x, y, z); return o; };
+const shadow = (rx, rz, y = 0, a = 0.3) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, `rgba(40,60,120,${a})`); gr.addColorStop(1, 'rgba(40,60,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const p = new Mesh(new PlaneGeometry(rx * 2, rz * 2), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false })); p.rotation.x = -Math.PI / 2; p.position.y = y; return p; };
+const pic = (src, pos = 0) => new Promise((res) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * im._r); const g = c.getContext('2d'); const sw = im.width, sh = Math.min(im.height, im.width * im._r); g.drawImage(im, 0, (im.height - sh) * pos, sw, sh, 0, 0, c.width, c.height); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; res(t); }; im._r = 1; res.im = im; im.src = src; });
+const screenTex = (src, ratio, pos = 0) => new Promise((res) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * ratio); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); const s = Math.max(c.width / im.width, c.height / im.height); const dw = im.width * s, dh = im.height * s; g.drawImage(im, (c.width - dw) / 2, (c.height - dh) * pos, dw, dh); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; res(t); }; im.src = src; });
+const g = new Group(); scene.add(g);
+let eye = [2.6, 1.7, 3.2], look = [0, 0.3, 0];
+const build = {
+  async drone() {
+    [45, -45].forEach((a) => { const arm = box(1.5, 0.045, 0.085, WHITE, 0, 0.42, 0); arm.rotation.y = (a * Math.PI) / 180; g.add(arm); });
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz], i) => {
+      const x = sx * 0.53, z = sz * 0.53;
+      g.add(cyl(0.075, 0.11, DARK, x, 0.49, z), cyl(0.02, 0.05, GREY, x, 0.565, z));
+      g.add(cyl(0.3, 0.006, new MeshStandardMaterial({ color: 0x2f6bea, transparent: true, opacity: 0.16, roughness: 0.3 }), x, 0.59, z));
+      const blade = box(0.58, 0.008, 0.05, i % 2 ? WHITE : BLUE, x, 0.592, z); blade.rotation.y = 0.5 + i; g.add(blade);
+      const leg = cyl(0.014, 0.42, GREY, sx * 0.24, 0.2, sz * 0.2); leg.rotation.z = -sx * 0.25; g.add(leg);
+    });
+    g.add(box(0.5, 0.11, 0.3, WHITE, 0, 0.42, 0), box(0.36, 0.03, 0.22, DARK, 0, 0.49, 0), box(0.24, 0.07, 0.13, BLUE, -0.02, 0.54, 0));
+    g.add(box(0.07, 0.03, 0.6, GREY, 0.29, 0.015, 0), box(0.07, 0.03, 0.6, GREY, -0.29, 0.015, 0));
+    g.add(box(0.1, 0.1, 0.12, DARK, 0.3, 0.37, 0)); const lens = cyl(0.035, 0.05, BLUE, 0.37, 0.37, 0); lens.rotation.z = Math.PI / 2; g.add(lens);
+    g.add(shadow(1.2, 1.2)); eye = [3.3, 2.3, 3.9]; look = [0, 0.3, 0];
+  },
+  async printer() {
+    const P = 0.05;
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => g.add(box(P, 1.3, P, WHITE, sx * 0.6, 0.65, sz * 0.5)));
+    [1, -1].forEach((s) => { g.add(box(1.25, P, P, WHITE, 0, 1.3, s * 0.5), box(P, P, 1.05, WHITE, s * 0.6, 1.3, 0), box(1.25, P, P, WHITE, 0, 0.03, s * 0.5), box(P, P, 1.05, WHITE, s * 0.6, 0.03, 0)); });
+    g.add(box(0.95, 0.03, 0.8, DARK, 0, 0.2, 0), box(0.85, 0.012, 0.7, GREY, 0, 0.222, 0));
+    g.add(box(1.2, 0.045, 0.06, GREY, 0, 0.98, 0.05));
+    g.add(box(0.2, 0.16, 0.12, DARK, 0.05, 0.9, 0.05));
+    [-1, 1].forEach((s) => { const syr = cyl(0.035, 0.36, s < 0 ? BLUE : WHITE, 0.05 + s * 0.085, 0.86, 0.14); syr.rotation.z = s * 0.38; g.add(syr); });
+    g.add(cyl(0.012, 0.16, GREY, 0.05, 0.62, 0.14, 0.03));
+    // the printed phantom: layers that fade from white to blue
+    for (let i = 0; i < 9; i += 1) { const k = i / 8; const col = (Math.round(230 - 183 * k) << 16) | (Math.round(234 - 127 * k) << 8) | Math.round(243 - 9 * k); g.add(cyl(0.17 - i * 0.006, 0.03, M(col), 0.05, 0.245 + i * 0.03, 0.14)); }
+    // UV lamp
+    g.add(box(0.3, 0.05, 0.12, DARK, -0.35, 1.2, 0), box(0.26, 0.012, 0.09, M(0x8fb1ff, { emissive: 0x2f6bea, emissiveIntensity: 0.8 }), -0.35, 1.172, 0));
+    g.add(shadow(1.25, 1.1)); eye = [3.6, 2.4, 4.6]; look = [0, 0.62, 0];
+  },
+  async shutter() {
+    const w = 1.1, h = 1.5, t = 0.07;
+    g.add(box(t, h, 0.1, WHITE, -w / 2, h / 2, 0), box(t, h, 0.1, WHITE, w / 2, h / 2, 0), box(w + t, t, 0.1, WHITE, 0, h, 0), box(w + t, t, 0.1, WHITE, 0, 0.035, 0));
+    for (let i = 0; i < 10; i += 1) { const l = box(w - t - 0.02, 0.012, 0.13, WHITE, 0, 0.16 + i * 0.137, 0); l.rotation.x = -0.75; g.add(l); }
+    g.add(box(0.018, h - 0.25, 0.018, GREY, 0.28, h / 2, 0.075));
+    const motor = cyl(0.04, 0.26, BLUE, w / 2, 0.36, 0.0); g.add(motor, box(0.1, 0.1, 0.11, DARK, w / 2, 0.55, 0));
+    g.add(shadow(1.1, 0.7)); eye = [2.3, 1.5, 4.3]; look = [0, 0.76, 0];
+  },
+  async phone() {
+    const tex = await screenTex('../assets/coddle-poster.jpg', 2.05, 0);
+    const p = new Group();
+    p.add(box(0.62, 1.3, 0.06, DARK), box(0.56, 1.22, 0.004, new MeshBasicMaterial({ map: tex, toneMapped: false }), 0, 0, 0.032));
+    p.position.y = 0.72; p.rotation.set(-0.16, -0.38, 0.05); g.add(p);
+    g.add(shadow(0.75, 0.45, 0, 0.26)); eye = [0.9, 1.05, 3.9]; look = [0, 0.7, 0];
+  },
+  async laptop() {
+    const tex = await screenTex('../assets/lockin-career.jpg', 0.63, 0);
+    g.add(box(1.5, 0.045, 1.0, WHITE, 0, 0.022, 0), box(1.3, 0.004, 0.5, DARK, 0, 0.047, -0.14), box(0.46, 0.004, 0.26, GREY, 0, 0.047, 0.32));
+    const lid = new Group(); lid.position.set(0, 0.045, -0.5); lid.rotation.x = -0.28;
+    lid.add(box(1.5, 0.98, 0.03, WHITE, 0, 0.49, 0), box(1.4, 0.88, 0.004, new MeshBasicMaterial({ map: tex, toneMapped: false }), 0, 0.5, 0.017));
+    g.add(lid, shadow(1.3, 1.0)); eye = [2.6, 1.9, 4.6]; look = [0, 0.42, -0.1];
+  },
+  async arm() {
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('../assets/arm/so101.glb');
+    const joints = await fetch('../assets/arm/so101-joints.json').then((r) => r.json());
+    const links = {}; const linkOf = (n) => (links[n] ||= new Group());
+    gltf.scene.updateMatrixWorld(true); const parts = [];
+    gltf.scene.traverse((o) => { if (o.name.includes('__')) parts.push(o); });
+    parts.forEach((node) => { const [lname, kind] = node.name.split('__'); node.matrixWorld.decompose(node.position, node.quaternion, node.scale); const mat = lname.startsWith('moving_jaw') ? BLUE : kind === 'servo' ? DARK : WHITE; node.traverse((o) => { if (o.isMesh) o.material = mat; }); linkOf(lname).add(node); });
+    const J = {};
+    joints.forEach((j) => { const origin = new Group(); origin.position.fromArray(j.xyz); origin.quaternion.setFromEuler(new Euler(j.rpy[0], j.rpy[1], j.rpy[2], 'ZYX')); const turn = new Group(); origin.add(turn); turn.add(linkOf(j.child)); linkOf(j.parent).add(origin); J[j.name] = turn; });
+    const q = Object.fromEntries((new URLSearchParams(location.search).get('q') || '0.4,-0.6,0.9,0.6,0,0.5').split(',').map((v, i) => [['shoulder_pan', 'shoulder_lift', 'elbow_flex', 'wrist_flex', 'wrist_roll', 'gripper'][i], Number(v)]));
+    Object.entries(q).forEach(([k, v]) => { if (J[k]) J[k].rotation.z = v; });
+    const robot = new Group(); robot.add(linkOf('base_link')); robot.rotation.x = -Math.PI / 2; robot.scale.setScalar(4); g.add(robot);
+    g.add(shadow(1.1, 1.0)); eye = [2.1, 1.25, 2.8]; look = [0.28, 0.42, 0];
+  },
+};
+await build[which]();
+cam.position.set(...eye); cam.lookAt(...look);
+renderer.render(scene, cam); document.title = 'ready';
+</script>

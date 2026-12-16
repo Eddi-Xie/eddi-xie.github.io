@@ -1996,3 +1996,83 @@ canvas.scene {
     min-width: 0;
   }
 }
+
+/* Work: three tall cards a row. Each shows a simple model of the project; the real photo
+   fades in under the pointer. */
+.wk-title {
+  margin: 6px 0 22px;
+  font-size: clamp(34px, 3.4vw, 48px);
+}
+
+.wk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px 14px;
+  margin: 0;
+  padding: 0 0 60px;
+  list-style: none;
+}
+
+.wk {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.wk-pic {
+  position: relative;
+  display: block;
+  aspect-ratio: 9 / 10;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #E3EAF8;
+}
+
+.wk-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.45s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.wk-pic .wk-real {
+  opacity: 0;
+}
+
+.wk:hover .wk-real,
+.wk:focus-visible .wk-real {
+  opacity: 1;
+}
+
+.wk:hover .wk-pic img,
+.wk:focus-visible .wk-pic img {
+  transform: scale(1.025);
+}
+
+.wk-name {
+  display: block;
+  margin-top: 12px;
+  font: 500 17px/1.3 var(--sans);
+}
+
+.wk-role {
+  display: block;
+  margin-top: 3px;
+  color: #6B7486;
+  font: 400 15px/1.3 var(--sans);
+}
+
+@media (max-width: 860px) {
+  .wk-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+}
+
+@media (hover: none) {
+  .wk-pic .wk-real {
+    display: none;
+  }
+}
