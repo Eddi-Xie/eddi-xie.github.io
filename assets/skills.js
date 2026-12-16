@@ -110,6 +110,16 @@
       t.setAttribute('dy', '6');
     }
     g.append(c, t);
+    // Its level, shown beside the name while the pointer is on it.
+    if (n.depth > 1 && n.level) {
+      const lv = document.createElementNS(NS, 'text');
+      lv.setAttribute('class', 'lv');
+      lv.setAttribute('text-anchor', left ? 'end' : 'start');
+      lv.setAttribute('dy', '5');
+      lv.textContent = `Lv ${Number.isInteger(n.level) ? n.level : n.level.toFixed(1)} · ${levelName(n.level)}`;
+      n.lv = lv;
+      g.append(lv);
+    }
     n.el = g;
     gNodes.append(g);
     if (n.parent) {
@@ -119,7 +129,11 @@
       gLinks.append(p);
     }
   });
-  all.forEach((n) => { n.labelW = n.el.querySelector('text').getComputedTextLength(); });
+  const measure = (n) => {
+    n.labelW = n.el.querySelector('text').getComputedTextLength();
+    if (n.lv) n.lv.setAttribute('dx', (n.side === 'left' ? -1 : 1) * (18 + n.labelW + 12));
+  };
+  all.forEach(measure);
 
   // ---------- Drawing ----------
   const curve = (a, b) => {
@@ -364,11 +378,13 @@
 
   // ---------- State: one selected skill, or a filter ----------
   let selected = null;
-  const filter = { project: null, level: null };
-  const filtering = () => filter.project || filter.level;
+  const filter = { project: null, level: null, q: '' };
+  const filtering = () => filter.project || filter.level || filter.q;
   const matches = (n) => !n.kids.length
     && (!filter.project || (n.d.use || []).includes(filter.project))
-    && (!filter.level || n.d.r === filter.level);
+    && (!filter.level || n.d.r === filter.level)
+    // A search matches a skill by its own name or by the name of the group it sits in.
+    && (!filter.q || lineage(n).some((p) => p.depth > 1 && p.d.n.toLowerCase().includes(filter.q)));
 
   const paint = () => {
     let lit = null;
@@ -416,7 +432,8 @@
 
   const projectLinks = (n) => usesOf(n).map((u) => {
     const p = PROJ[u];
-    return `<li><a class="proj" href="${p.href}">${p.img ? `<img src="${p.img}" alt="">` : '<i class="noimg"></i>'}<span>${p.title}</span></a></li>`;
+    const did = n.d.note && n.d.note[u];
+    return `<li><a class="proj" href="${p.href}">${p.img ? `<img src="${p.img}" alt="">` : '<i class="noimg"></i>'}<span>${p.title}${did ? `<small>${did}</small>` : ''}</span></a></li>`;
   }).join('');
 
   const openPop = (n) => {
@@ -562,6 +579,7 @@
     if (peeking) { peekClear(peeking); peeking = null; peekAmt = 0; peekGoal = 0; }
     filter.project = null;
     filter.level = null;
+    filter.q = '';
     applyFilter();
     if (atHome) {
       groups.forEach((n) => { n.open = true; });
@@ -586,8 +604,12 @@
   window.addEventListener('resize', placePop);
 
   // ---------- Filters: two dropdowns in the page header ----------
-  const HINT = 'Click a skill for my level and where I used it. Two fingers or a screen edge to move, pinch to zoom. Click Eddi to reset.';
+  // Phones get the folding list, so the hint there is about tapping, not the web's gestures.
+  const HINT = window.matchMedia('(max-width: 860px)').matches
+    ? 'Tap an area to open it. Each skill shows my level and where I used it.'
+    : 'Click a skill for my level and where I used it. Bigger dot, higher level. Two fingers or a screen edge to move, pinch to zoom. Click Eddi to reset.';
   bar.innerHTML = `
+    <label class="fsel ffind"><span class="label">Find</span><input type="search" placeholder="Search skills" autocomplete="off" spellcheck="false"></label>
     <label class="fsel"><span class="label">Project</span><select data-f="project"><option value="">All projects</option>${window.FILTER_PROJECTS.map((id) => `<option value="${id}">${PROJ[id].title}</option>`).join('')}</select></label>
     <label class="fsel"><span class="label">Level</span><select data-f="level"><option value="">Any level</option>${[5, 4, 3, 2, 1].map((lv) => `<option value="${lv}">Lv ${lv} · ${LEVELS[lv].name}</option>`).join('')}</select></label>
     <button type="button" class="fclear" hidden>Clear</button>`;
@@ -595,11 +617,14 @@
   const clearBtn = bar.querySelector('.fclear');
   const selProject = bar.querySelector('[data-f="project"]');
   const selLevel = bar.querySelector('[data-f="level"]');
+  const find = bar.querySelector('input');
   note.textContent = HINT;
   const applyFilter = () => {
     if (peeking) { peekClear(peeking); peeking = null; peekAmt = 0; peekGoal = 0; }
     selProject.value = filter.project || '';
     selLevel.value = filter.level || '';
+    if (find.value.trim().toLowerCase() !== filter.q) find.value = filter.q;
+    find.classList.toggle('on', Boolean(filter.q));
     selProject.classList.toggle('on', Boolean(filter.project));
     selLevel.classList.toggle('on', Boolean(filter.level));
     clearBtn.hidden = !filtering();
@@ -609,8 +634,8 @@
       const hit = all.filter(matches);
       const keep = new Set(hit.flatMap(lineage));
       all.forEach((n) => { if (n.depth > 1 && n.kids.length) n.open = keep.has(n); });
-      const what = [filter.project && PROJ[filter.project].title, filter.level && `Lv ${filter.level} · ${LEVELS[filter.level].name}`].filter(Boolean).join(', ');
-      note.textContent = hit.length ? `${hit.length} skills lit up: ${what}.` : `No skills match ${what}.`;
+      const what = [filter.q && `“${find.value.trim()}”`, filter.project && PROJ[filter.project].title, filter.level && `Lv ${filter.level} · ${LEVELS[filter.level].name}`].filter(Boolean).join(', ');
+      note.textContent = hit.length ? `${hit.length} ${hit.length === 1 ? 'skill' : 'skills'} lit up: ${what}.` : `No skills match ${what}.`;
     } else {
       all.forEach((n) => { if (n.depth > 1) n.open = false; });
       note.textContent = HINT;
@@ -624,7 +649,13 @@
   };
   selProject.addEventListener('change', () => { filter.project = selProject.value || null; applyFilter(); });
   selLevel.addEventListener('change', () => { filter.level = Number(selLevel.value) || null; applyFilter(); });
-  clearBtn.addEventListener('click', () => { filter.project = null; filter.level = null; applyFilter(); });
+  clearBtn.addEventListener('click', () => { filter.project = null; filter.level = null; filter.q = ''; applyFilter(); });
+  let findTimer = 0;
+  find.addEventListener('input', () => {
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => { filter.q = find.value.trim().toLowerCase(); applyFilter(); }, 160);
+  });
+  find.addEventListener('keydown', (e) => { e.stopPropagation(); });
 
   // ---------- Phone list ----------
   const build = (n) => {
@@ -638,7 +669,7 @@
     } else {
       el = document.createElement('div');
       el.className = 'leaf';
-      const uses = usesOf(n).map((u) => `<a href="${PROJ[u].href}">${PROJ[u].title}</a>`).join('');
+      const uses = usesOf(n).map((u) => `<a href="${PROJ[u].href}">${PROJ[u].title}</a>${n.d.note && n.d.note[u] ? `<small>${n.d.note[u]}</small>` : ''}`).join('');
       el.innerHTML = `<span>${n.d.n}${n.d.r ? ` <span class="lv-tag">Lv ${n.d.r} · ${levelName(n.d.r)}</span>` : ''}</span>${uses ? `<div class="uses">${uses}</div>` : ''}`;
     }
     n.li = el;
@@ -654,7 +685,7 @@
       all.forEach((n) => {
         const was = n.el.style.display;
         n.el.style.display = '';
-        n.labelW = n.el.querySelector('text').getComputedTextLength();
+        measure(n);
         n.el.style.display = was;
       });
       draw(false);

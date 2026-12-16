@@ -1875,6 +1875,7 @@ canvas.scene {
 .from-home .web-head .fnote { animation-delay: 0.66s; }
 .from-home .web-filters > :nth-child(1) { animation-delay: 0.74s; }
 .from-home .web-filters > :nth-child(2) { animation-delay: 0.82s; }
+.from-home .web-filters > :nth-child(3) { animation-delay: 0.88s; }
 .from-home .s-links--page > :nth-child(1) { animation-delay: 0.92s; }
 .from-home .s-links--page > :nth-child(2) { animation-delay: 0.98s; }
 .from-home .s-links--page > :nth-child(3) { animation-delay: 1.04s; }
@@ -1923,6 +1924,75 @@ canvas.scene {
 
   .skills .fsel select {
     width: 210px;
+    min-width: 0;
+  }
+}
+
+/* Skills: level beside a name on hover, search box, a line per project on the cards. */
+.web .node .lv {
+  font: 500 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: var(--blue);
+  stroke: rgba(244, 246, 250, 0.9);
+  stroke-width: 4px;
+  paint-order: stroke;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.web .node:hover .lv,
+.web .node:focus-visible .lv {
+  opacity: 1;
+}
+
+.web .node.ghost .lv,
+.web .node.sel .lv {
+  opacity: 0;
+}
+
+.fsel input {
+  box-sizing: border-box;
+  width: 170px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font: 500 14px/1.4 var(--sans);
+}
+
+.fsel input:hover,
+.fsel input:focus-visible {
+  border-color: var(--blue);
+  outline: none;
+}
+
+.fsel input.on {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(47, 107, 234, 0.16);
+}
+
+.pop .proj small,
+.web-list .uses small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted, #5B6474);
+  font: 400 12.5px/1.4 var(--sans);
+}
+
+@media (min-width: 861px) {
+  .skills .fsel select {
+    width: 180px;
+  }
+}
+
+@media (max-width: 860px) {
+  .fsel input {
+    flex: 1;
+    width: auto;
     min-width: 0;
   }
 }
