@@ -197,8 +197,9 @@ const screenFrag = `
   float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main() {
     vec4 art = texture2D(map, vUv);
-    vec3 film = texture2D(clip, vec2(clipFit.x + (vUv.x - 0.5) * clipFit.y, vUv.y)).rgb;
-    vec3 col = mix(art.rgb, mix(film * 0.82, art.rgb, art.a), hasClip);
+    // Video frames arrive sRGB-encoded; decode them here so they are not brightened twice.
+    vec3 film = pow(texture2D(clip, vec2(clipFit.x + (vUv.x - 0.5) * clipFit.y, vUv.y)).rgb, vec3(2.2));
+    vec3 col = mix(art.rgb, mix(film, art.rgb, art.a), hasClip);
     col *= (0.9 + 0.22 * hover) * on;
     vec2 p = (vUv - 0.5) * size;
     float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * on;
@@ -349,7 +350,6 @@ async function start() {
     let fit = new Vector2(0.5, 1);
     if (video) {
       clip = new VideoTexture(video);
-      clip.colorSpace = SRGBColorSpace;
       fit = new Vector2(s.focus, (SW / SH) / (video.videoWidth / video.videoHeight));
     }
     const uniforms = {
@@ -610,7 +610,7 @@ async function start() {
   };
 
   // ---------- The tracking camera ----------
-  const EYE = new Vector3(-0.1, 0.575, 0.0);
+  const EYE = new Vector3(-0.2, 0.575, 0.0);
   const rig = new Group();
   rig.position.copy(EYE);
   const pole = new Mesh(new CylinderGeometry(0.005, 0.005, 0.6), metal);
@@ -644,7 +644,7 @@ async function start() {
   eye.position.copy(EYE);
   const feedU = { map: { value: feedTarget.texture }, on: { value: reduced ? 1 : 0 }, size: { value: new Vector2(FW, FH) } };
   const feed = new Mesh(new PlaneGeometry(FW, FH), new ShaderMaterial({ vertexShader: basicVert, fragmentShader: feedFrag, transparent: true, uniforms: feedU }));
-  feed.position.set(0.44, EYE.y - 0.015, EYE.z - 0.12);
+  feed.position.set(0.36, EYE.y + 0.012, EYE.z - 0.12);
   feed.rotation.y = -0.24;
   scene.add(feed);
   const watched = tip.getWorldPosition(new Vector3());
