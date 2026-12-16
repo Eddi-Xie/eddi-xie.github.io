@@ -50,8 +50,8 @@
 
   // ---------- Layout ----------
   const X = [0, 190, 380, 660];
-  const ROW = 42;
-  const GAP = 26;
+  const ROW = 38;
+  const GAP = 22;
   const visibleKids = (n) => (n.open ? n.kids : []);
   const layout = () => {
     let maxH = 0;
@@ -128,17 +128,23 @@
   };
   const shown = (n) => !n.parent || (n.parent.open && shown(n.parent));
   let tween = null;
+  let viewH = 0;
   const draw = (animate) => {
     const from = new Map(all.map((n) => [n, { x: n.px ?? n.x, y: n.py ?? n.y }]));
     const h = layout();
-    const H = Math.max(560, h + 140);
-    svg.setAttribute('viewBox', `-880 ${-H / 2} 1760 ${H}`);
+    // The web always fits the screen: the view grows to hold whatever is open, and the
+    // drawing scales down to match. The change of scale is eased along with the nodes.
+    const H = Math.max(560, h + 110);
+    const H0 = viewH || H;
+    viewH = H;
     const start = performance.now();
     const dur = animate && !reduced ? 420 : 0;
     cancelAnimationFrame(tween);
     const step = (t) => {
       const k = dur ? Math.min(1, (t - start) / dur) : 1;
       const e = 1 - (1 - k) ** 3;
+      const hNow = H0 + (H - H0) * e;
+      svg.setAttribute('viewBox', `-900 ${-hNow / 2} 1800 ${hNow}`);
       all.forEach((n) => {
         const vis = shown(n);
         // New nodes grow out of their parent.
@@ -245,9 +251,22 @@
   let peekGoal = 0;
   let peekRaf = 0;
   let peekTimer = 0;
+  let fanMid = 0;
+  // The preview fans out beside its skill. If an open group already sits in that column,
+  // the fan slides up or down to the nearest clear space instead of covering it.
+  const fanPlace = (n) => {
+    const half = ((n.kids.length - 1) * FAN) / 2 + 22;
+    let mid = n.py;
+    const taken = all.filter((o) => o.depth > 1 && o.open && o.kids.length && o.side === n.side && o !== n && shown(o))
+      .map((o) => [Math.min(...o.kids.map((k) => k.y)) - 22, Math.max(...o.kids.map((k) => k.y)) + 22, o.y]);
+    taken.forEach(([a, b, at]) => {
+      if (mid + half > a && mid - half < b) mid = n.py < at ? a - half : b + half;
+    });
+    fanMid = mid;
+  };
   const fanSpot = (n, k, i) => ({
     x: (n.side === 'left' ? -1 : 1) * X[Math.min(k.depth, X.length - 1)],
-    y: n.py + (i - (n.kids.length - 1) / 2) * FAN,
+    y: fanMid + (i - (n.kids.length - 1) / 2) * FAN,
   });
   const peekDraw = () => {
     const n = peeking;
@@ -284,21 +303,27 @@
   };
   const peek = (n) => {
     clearTimeout(peekTimer);
+    // Moving onto one of the faded sub-skills keeps the preview open.
+    if (peeking && n && n.parent === peeking) { peekGoal = 1; return; }
+    if (peeking === n && n) { peekGoal = 1; cancelAnimationFrame(peekRaf); peekRaf = requestAnimationFrame(peekStep); return; }
     if (peeking && peeking !== n) { peekClear(peeking); peeking = null; peekAmt = 0; }
     if (!n || n.open || !n.kids.length || n.depth < 2 || reduced) { peekGoal = 0; return; }
     peeking = n;
+    peekAmt = 0;
     peekGoal = 1;
+    fanPlace(n);
+    peekDraw();
     cancelAnimationFrame(peekRaf);
     peekRaf = requestAnimationFrame(peekStep);
   };
   const unpeek = (n) => {
-    if (peeking !== n) return;
+    if (peeking !== n && !(peeking && n.parent === peeking)) return;
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
       peekGoal = 0;
       cancelAnimationFrame(peekRaf);
       peekRaf = requestAnimationFrame(peekStep);
-    }, 90);
+    }, 280);
   };
   // A real expand takes over from the preview: the sub-skills carry on from where they are.
   const peekCommit = (n) => {
@@ -316,12 +341,17 @@
     if (n === root) { select(null); return; }
     peekCommit(n);
     const again = selected === n;
-    if (n.kids.length && n.depth > 1) n.open = again ? !n.open : true;
+    if (n.kids.length && n.depth > 1) {
+      n.open = again ? !n.open : true;
+      // One open group per side, so the web stays readable at screen size.
+      if (n.open) all.forEach((o) => { if (o !== n && o.depth > 1 && o.kids.length && o.side === n.side) o.open = false; });
+    }
     draw(true);
     select(again && !n.open ? null : again && !n.kids.length ? null : n);
   };
   all.forEach((n) => {
-    n.el.addEventListener('click', (e) => { e.stopPropagation(); activate(n); });
+    // Clicking a faded sub-skill opens its group for real.
+    n.el.addEventListener('click', (e) => { e.stopPropagation(); activate(n.el.classList.contains('ghost') ? n.parent : n); });
     n.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !filtering()) peek(n); });
     n.el.addEventListener('pointerleave', () => unpeek(n));
     n.el.addEventListener('keydown', (e) => {
