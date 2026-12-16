@@ -1,5 +1,5 @@
-// Home page: a dark 3D sandbox.
-// - A grid floor that fades into the dark, drifting dots, and a view that moves with the pointer.
+// Home page: a light 3D sandbox.
+// - A grid floor that fades into the haze, drifting dots, and a view that moves with the pointer.
 // - My SO-101 arm (open-source model, TheRobotStudio/SO-ARM100, Apache-2.0) on a floor rail,
 //   carrying a cube. Left alone it shuffles the cube between two spots; hover a screen and it
 //   brings the cube to that screen. The motion is inverse kinematics, solved every frame.
@@ -12,7 +12,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry,
   MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, HemisphereLight, DirectionalLight,
   PointLight, Vector3, Vector2, Quaternion, Euler, Raycaster, Color, CanvasTexture, VideoTexture,
-  SRGBColorSpace, AdditiveBlending, DoubleSide, PMREMGenerator, ACESFilmicToneMapping,
+  SRGBColorSpace, DoubleSide, PMREMGenerator, ACESFilmicToneMapping,
   WebGLRenderTarget, BufferGeometry, BufferAttribute, Points, PointsMaterial, Line, LineBasicMaterial,
   GLTFLoader, MeshoptDecoder, RoomEnvironment,
 } from './vendor/three-gltf.min.js';
@@ -52,23 +52,25 @@ const AH = Math.round((AW * SH) / SW);
 // The Skills screen: a live web of my six skill areas. Light pulses run out from the
 // centre along the links, and the whole thing turns slowly.
 const AREAS = ['Robotics & ML', 'Software', 'Electrical', 'Mechanical', 'Product', 'Other'];
-const BLUE = '#4C82FF';
-const PALE = '#C9D8FF';
-const RED = '#E5384B';
+const BLUE = '#2F6BEA';
+const PALE = '#8FB1FF';
+const RED = '#D6263C';
+const INK = '#14171C';
+const PAPER = '#F7F9FD';
 
 function drawWeb(g, t) {
   const cx = AW / 2;
   const cy = AH * 0.4;
   // Backdrop: a blue glow and a fine dot grid.
   const glow = g.createRadialGradient(cx, cy, 0, cx, cy, 430);
-  glow.addColorStop(0, 'rgba(47,107,234,0.34)');
+  glow.addColorStop(0, 'rgba(47,107,234,0.16)');
   glow.addColorStop(1, 'rgba(47,107,234,0)');
   g.fillStyle = glow;
   g.fillRect(0, 0, AW, AH);
-  g.fillStyle = 'rgba(160,185,255,0.16)';
+  g.fillStyle = 'rgba(47,107,234,0.14)';
   for (let y = 20; y < AH * 0.8; y += 32) for (let x = 16; x < AW; x += 32) g.fillRect(x, y, 2, 2);
   [150, 262, 350].forEach((r, i) => {
-    g.strokeStyle = `rgba(140,170,255,${0.16 - i * 0.04})`;
+    g.strokeStyle = `rgba(47,107,234,${0.2 - i * 0.05})`;
     g.lineWidth = 1.5;
     g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
   });
@@ -87,46 +89,46 @@ function drawWeb(g, t) {
     const y1 = cy + 150 * Math.sin(a);
     const hot = i === 0;             // robotics is the accent
     const col = hot ? RED : BLUE;
-    g.lineWidth = 2.5;
+    g.lineWidth = 3.5;
     g.strokeStyle = col;
-    g.globalAlpha = 0.7;
+    g.globalAlpha = 0.85;
     g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.stroke();
     g.globalAlpha = 1;
-    pulse(cx, cy, x1, y1, i * 0.17, '#fff');
+    pulse(cx, cy, x1, y1, i * 0.17, INK);
     [-0.5, -0.17, 0.17, 0.5].forEach((d, j) => {
       const r = 262 + ((i * 7 + j * 13) % 4) * 16 + Math.sin(t * 0.8 + i * 1.7 + j * 2.3) * 7;
       const x2 = cx + r * Math.cos(a + d);
       const y2 = cy + r * Math.sin(a + d);
-      g.lineWidth = 1.6;
+      g.lineWidth = 2.4;
       g.strokeStyle = col;
-      g.globalAlpha = 0.5;
+      g.globalAlpha = 0.6;
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
       g.globalAlpha = 1;
       pulse(x1, y1, x2, y2, i * 0.23 + j * 0.31, PALE);
       g.fillStyle = (i + j) % 3 === 0 ? PALE : col;
       g.beginPath(); g.arc(x2, y2, 5 + ((i + j) % 3) * 2.5, 0, 7); g.fill();
     });
-    g.fillStyle = '#0D1017';
+    g.fillStyle = '#fff';
     g.strokeStyle = col;
     g.lineWidth = 3;
     g.beginPath(); g.arc(x1, y1, 15, 0, 7); g.fill(); g.stroke();
     g.fillStyle = col;
     g.beginPath(); g.arc(x1, y1, 6, 0, 7); g.fill();
-    g.font = '500 19px "JetBrains Mono", ui-monospace, monospace';
-    g.fillStyle = 'rgba(8,9,12,0.7)';
+    g.font = '500 20px "JetBrains Mono", ui-monospace, monospace';
+    g.fillStyle = 'rgba(255,255,255,0.86)';
     const w = g.measureText(name.toUpperCase()).width + 16;
     const ly = y1 + (Math.sin(a) < -0.3 ? -30 : 40);
     g.fillRect(x1 - w / 2, ly - 19, w, 26);
-    g.fillStyle = '#E9ECF2';
+    g.fillStyle = INK;
     g.fillText(name.toUpperCase(), x1, ly);
   });
   g.textAlign = 'left';
   // Centre node.
   const ring = 30 + Math.sin(t * 2) * 3;
-  g.strokeStyle = 'rgba(201,216,255,0.5)';
+  g.strokeStyle = 'rgba(47,107,234,0.4)';
   g.lineWidth = 2;
   g.beginPath(); g.arc(cx, cy, ring + 10, 0, 7); g.stroke();
-  g.fillStyle = '#F1F3F8';
+  g.fillStyle = BLUE;
   g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.fill();
 }
 
@@ -145,7 +147,7 @@ async function artwork(s, video) {
   const draw = (time) => {
     g.clearRect(0, 0, AW, AH);
     if (!video) {
-      g.fillStyle = '#12141A';
+      g.fillStyle = PAPER;
       g.fillRect(0, 0, AW, AH);
     }
     if (im) {
@@ -164,11 +166,11 @@ async function artwork(s, video) {
       });
     }
     const fade = g.createLinearGradient(0, AH * 0.5, 0, AH);
-    fade.addColorStop(0, 'rgba(10,11,15,0)');
-    fade.addColorStop(0.75, 'rgba(10,11,15,0.88)');
+    fade.addColorStop(0, 'rgba(247,249,253,0)');
+    fade.addColorStop(0.72, 'rgba(247,249,253,0.94)');
     g.fillStyle = fade;
     g.fillRect(0, 0, AW, AH);
-    g.fillStyle = '#F4F6FA';
+    g.fillStyle = INK;
     g.font = '400 124px "Instrument Serif", Georgia, serif';
     g.fillText(s.name, 44, AH - 58);
     t.needsUpdate = true;
@@ -217,7 +219,7 @@ const feedFrag = `
   varying vec2 vUv;
   float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main() {
-    vec3 col = texture2D(map, vUv).rgb * 1.15 + 0.02;
+    vec3 col = texture2D(map, vUv).rgb;
     vec2 p = (vUv - 0.5) * size;
     vec2 q = abs(p);
     // Corner brackets around the tracked target.
@@ -226,7 +228,7 @@ const feedFrag = `
     float bracket = step(abs(q.x - b.x), w) * step(b.y - 0.012, q.y) * step(q.y, b.y + w)
                   + step(abs(q.y - b.y), w) * step(b.x - 0.012, q.x) * step(q.x, b.x + w);
     float cross = step(q.x, w * 0.8) * step(q.y, 0.006) + step(q.y, w * 0.8) * step(q.x, 0.006);
-    col = mix(col, vec3(0.55, 0.72, 1.0), clamp(bracket + cross, 0.0, 1.0) * 0.9);
+    col = mix(col, vec3(0.03, 0.14, 0.82), clamp(bracket + cross, 0.0, 1.0) * 0.9);
     col *= 0.94 + 0.06 * sin(vUv.y * 420.0);
     float a = smoothstep(0.0, -0.0012, box(p, size * 0.5, 0.008)) * on;
     gl_FragColor = vec4(col * on, a);
@@ -260,13 +262,18 @@ const gridFrag = `
     float major = lines(p, 0.25);
     vec2 c = (fract(p / 0.05 - 0.5) - 0.5) * 0.05;
     float dotv = smoothstep(0.0045, 0.002, length(c));
-    vec3 col = vec3(0.56, 0.66, 0.9) * (minor * 0.055 + major * 0.1 + dotv * 0.2) * fade;
-    // Light spilling from the screens onto the floor.
+    // Blue lines on the light floor, drawn as ink with their own transparency.
+    float ink = (minor * 0.2 + major * 0.38 + dotv * 0.5) * fade;
+    vec3 col = vec3(0.03, 0.14, 0.82) * ink;
+    float alpha = ink;
+    // Colour spilling from the screens onto the floor.
     for (int i = 0; i < 3; i++) {
       float gd = length((p - glow[i].xz) * vec2(1.0, 0.55));
-      col += glowCol[i] * exp(-gd * 8.0) * 0.07 * glowAmt[i];
+      float ga = exp(-gd * 8.0) * 0.16 * glowAmt[i];
+      col += glowCol[i] * ga;
+      alpha += ga;
     }
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col / max(alpha, 0.0001), min(alpha, 1.0));
     #include <colorspace_fragment>
   }`;
 
@@ -278,7 +285,7 @@ const JC = 0.13;   // jaw angle when closed on the block
 
 async function start() {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
-  renderer.setClearColor(0x0b0c10);
+  renderer.setClearColor(0xe3eaf8);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new Scene();
@@ -288,7 +295,7 @@ async function start() {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.45;
 
-  scene.add(new HemisphereLight(0xcfd8ff, 0x0b0c10, 0.7));
+  scene.add(new HemisphereLight(0xffffff, 0xc9d6f2, 1.1));
   const key = new DirectionalLight(0xdfe6ff, 2.0);
   key.position.set(-0.5, 1.4, 1.0);
   scene.add(key);
@@ -308,7 +315,7 @@ async function start() {
     reveal: { value: reduced ? 9 : 0 },
   };
   const floor = new Mesh(new PlaneGeometry(14, 14), new ShaderMaterial({
-    vertexShader: gridVert, fragmentShader: gridFrag, blending: AdditiveBlending, transparent: true, depthWrite: false, uniforms: floorU,
+    vertexShader: gridVert, fragmentShader: gridFrag, transparent: true, depthWrite: false, uniforms: floorU,
   }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
@@ -317,10 +324,9 @@ async function start() {
   const haze = new Mesh(new PlaneGeometry(6, 2.6), new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
     uniforms: { on: { value: 0 } },
     vertexShader: basicVert,
-    fragmentShader: 'uniform float on; varying vec2 vUv; void main() { vec2 p = (vUv - vec2(0.5, 0.18)) * vec2(1.0, 1.9); float g = exp(-dot(p, p) * 9.0); gl_FragColor = vec4(vec3(0.1, 0.17, 0.42) * g * 0.55 * on, 1.0); }',
+    fragmentShader: 'uniform float on; varying vec2 vUv; void main() { vec2 p = (vUv - vec2(0.5, 0.18)) * vec2(1.0, 1.9); float g = exp(-dot(p, p) * 9.0); gl_FragColor = vec4(1.0, 1.0, 1.0, g * 0.85 * on); }',
   }));
   haze.position.set(0, 0.9, -2.2);
   scene.add(haze);
@@ -337,7 +343,7 @@ async function start() {
   }
   const dotGeo = new BufferGeometry();
   dotGeo.setAttribute('position', new BufferAttribute(dotPos, 3));
-  const dots = new Points(dotGeo, new PointsMaterial({ color: 0x9fb4ff, size: 0.006, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+  const dots = new Points(dotGeo, new PointsMaterial({ color: 0x5b84e6, size: 0.006, transparent: true, opacity: 0, depthWrite: false }));
   scene.add(dots);
 
   // ---------- Screens ----------
@@ -428,12 +434,13 @@ async function start() {
   mount.add(robot);
   scene.add(mount);
   const metal = new MeshStandardMaterial({ color: 0x14161b, roughness: 0.4, metalness: 0.6 });
+  const railMat = new MeshStandardMaterial({ color: 0x8e9bb8, roughness: 0.45, metalness: 0.5 });
   [-0.035, 0.035].forEach((dz) => {
-    const bar = new Mesh(new BoxGeometry(1.25, 0.005, 0.006), metal);
+    const bar = new Mesh(new BoxGeometry(1.25, 0.005, 0.006), railMat);
     bar.position.set(0.12, 0.0025, RAIL_Z + dz + 0.02);
     scene.add(bar);
   });
-  const sled = new Mesh(new BoxGeometry(0.17, 0.008, 0.15), metal);
+  const sled = new Mesh(new BoxGeometry(0.17, 0.008, 0.15), railMat);
   scene.add(sled);
 
   const tip = linkOf('gripper_frame_link');
@@ -606,7 +613,7 @@ async function start() {
   // Places the cube can sit: two at the arm's home, and one in front of each screen.
   // `base` is where the arm parks on the rail to reach it.
   const marker = (p, color) => {
-    const m = new Mesh(new PlaneGeometry(0.075, 0.075), new MeshBasicMaterial({ color, transparent: true, opacity: 0.14, blending: AdditiveBlending, depthWrite: false }));
+    const m = new Mesh(new PlaneGeometry(0.075, 0.075), new MeshBasicMaterial({ color, transparent: true, opacity: 0.14, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
     m.position.set(p.x, 0.0006, p.z);
     scene.add(m);
@@ -629,9 +636,9 @@ async function start() {
     const m = new Mesh(new PlaneGeometry(size, size), new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { strength: { value: 0.85 } },
+      uniforms: { strength: { value: 0.55 } },
       vertexShader: basicVert,
-      fragmentShader: 'uniform float strength; varying vec2 vUv; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.0, 0.0, 0.0, strength * smoothstep(1.0, 0.15, d)); }',
+      fragmentShader: 'uniform float strength; varying vec2 vUv; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.05, 0.09, 0.22, strength * smoothstep(1.0, 0.15, d)); }',
     }));
     m.rotation.x = -Math.PI / 2;
     m.position.y = 0.001;
@@ -730,7 +737,7 @@ async function start() {
     if (holding) palm.localToWorld(cube.position.copy(held));
     cubeShadow.position.x = cube.position.x;
     cubeShadow.position.z = cube.position.z;
-    cubeShadow.material.uniforms.strength.value = 0.85 / (1 + (cube.position.y - BH / 2) * 14);
+    cubeShadow.material.uniforms.strength.value = 0.55 / (1 + (cube.position.y - BH / 2) * 14);
 
     wait -= dt;
     // A step counts as reached only when the real fingertip is there, not just the target
@@ -770,7 +777,7 @@ async function start() {
 
   const sightGeo = new BufferGeometry();
   sightGeo.setAttribute('position', new BufferAttribute(new Float32Array(6), 3));
-  const sight = new Line(sightGeo, new LineBasicMaterial({ color: 0x6f95ff, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+  const sight = new Line(sightGeo, new LineBasicMaterial({ color: 0x2f6bea, transparent: true, opacity: 0, depthWrite: false }));
   sight.frustumCulled = false;
   scene.add(sight);
 
@@ -988,7 +995,7 @@ function cards() {
   c.height = AH;
   const g = c.getContext('2d');
   const paint = (now) => {
-    g.fillStyle = '#12141A';
+    g.fillStyle = PAPER;
     g.fillRect(0, 0, AW, AH);
     drawWeb(g, now / 1000);
     if (!reduced) setTimeout(() => requestAnimationFrame(paint), 60);
