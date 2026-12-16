@@ -49,96 +49,100 @@ const loadVideo = (src) => new Promise((res) => {
 
 const AW = 640;
 const AH = Math.round((AW * SH) / SW);
-// The Skills screen: a live web of my six skill areas. Light pulses run out from the
-// centre along the links, and the whole thing turns slowly.
-const AREAS = ['Robotics & ML', 'Software', 'Electrical', 'Mechanical', 'Product', 'Other'];
 const BLUE = '#2F6BEA';
-const PALE = '#8FB1FF';
-const RED = '#D6263C';
 const INK = '#14171C';
 const PAPER = '#F7F9FD';
 
+// The Skills screen: a small copy of the Skills page itself, drawn in layers that slide
+// against each other with the pointer, so the web looks like it sits behind the glass.
+const BRANCHES = [
+  ['Robotics & ML', '#D6263C', 1, -1, 4], ['Software', '#2F6BEA', 1, 0, 5], ['Electrical', '#93AEEA', 1, 1, 3],
+  ['Mechanical', '#6D8FE0', -1, -1, 4], ['Product', '#14171C', -1, 0, 4], ['Other', '#8A93A6', -1, 1, 5],
+];
+const tilt = { x: 0, y: 0 };   // eased pointer, -1..1, set by the scene every frame
+const bez = (g, x1, y1, x2, y2) => {
+  const mx = (x1 + x2) / 2;
+  g.beginPath(); g.moveTo(x1, y1); g.bezierCurveTo(mx, y1, mx, y2, x2, y2); g.stroke();
+};
+const bezAt = (x1, y1, x2, y2, k) => {
+  const mx = (x1 + x2) / 2;
+  const u = 1 - k;
+  return [u * u * u * x1 + 3 * u * u * k * mx + 3 * u * k * k * mx + k * k * k * x2, u * u * u * y1 + 3 * u * u * k * y1 + 3 * u * k * k * y2 + k * k * k * y2];
+};
 function drawWeb(g, t) {
-  const cx = AW / 2;
-  const cy = AH * 0.4;
-  // Backdrop: a blue glow and a fine dot grid.
-  const glow = g.createRadialGradient(cx, cy, 0, cx, cy, 430);
-  glow.addColorStop(0, 'rgba(47,107,234,0.16)');
+  const cx0 = AW / 2;
+  const cy0 = AH * 0.4;
+  const at = (depth) => [cx0 - tilt.x * depth, cy0 + tilt.y * depth * 0.7];
+  // Far layer: a blue glow and a fine dot grid.
+  const [bx, by] = at(-10);
+  const glow = g.createRadialGradient(bx, by, 0, bx, by, 430);
+  glow.addColorStop(0, 'rgba(47,107,234,0.15)');
   glow.addColorStop(1, 'rgba(47,107,234,0)');
   g.fillStyle = glow;
   g.fillRect(0, 0, AW, AH);
-  g.fillStyle = 'rgba(47,107,234,0.14)';
-  for (let y = 20; y < AH * 0.8; y += 32) for (let x = 16; x < AW; x += 32) g.fillRect(x, y, 2, 2);
-  [150, 262, 350].forEach((r, i) => {
-    g.strokeStyle = `rgba(47,107,234,${0.2 - i * 0.05})`;
-    g.lineWidth = 1.5;
-    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
-  });
+  g.fillStyle = 'rgba(47,107,234,0.13)';
+  for (let y = 20; y < AH * 0.8; y += 32) for (let x = 16; x < AW; x += 32) g.fillRect(x + bx - cx0, y + by - cy0, 2, 2);
 
-  const pulse = (x1, y1, x2, y2, phase, col) => {
-    const k = (t * 0.45 + phase) % 1;
+  const [mx, my] = at(12);    // links and sub-skills
+  const [nx, ny] = at(22);    // branch names
+  const [ex, ey] = at(32);    // the centre
+  g.textAlign = 'center';
+  BRANCHES.forEach(([name, col, side, row, kids], i) => {
+    const sway = Math.sin(t * 0.7 + i * 1.9) * 3;
+    const x1 = nx + side * 150;
+    const y1 = ny + row * 128 + sway;
+    g.lineWidth = 2.6;
+    g.strokeStyle = col;
+    g.globalAlpha = 0.55;
+    bez(g, ex, ey, x1, y1);
+    for (let j = 0; j < kids; j += 1) {
+      const x2 = mx + side * 262;
+      const y2 = my + row * 128 + (j - (kids - 1) / 2) * 26 + sway * 0.5;
+      g.lineWidth = 1.6;
+      g.globalAlpha = 0.4;
+      bez(g, x1 + side * 12, y1, x2, y2);
+      g.globalAlpha = 0.85;
+      g.fillStyle = col;
+      g.beginPath(); g.arc(x2, y2, 5.5, 0, 7); g.fill();
+      g.globalAlpha = 0.16;
+      g.fillRect(side > 0 ? x2 + 12 : x2 - 12 - 34 - ((i + j) % 3) * 10, y2 - 3, 34 + ((i + j) % 3) * 10, 6);
+    }
+    // A light runs out from the centre along each link.
+    const k = (t * 0.4 + i * 0.17) % 1;
+    const [qx, qy] = bezAt(ex, ey, x1, y1, k);
     g.globalAlpha = Math.sin(k * Math.PI);
     g.fillStyle = col;
-    g.beginPath(); g.arc(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, 4.5, 0, 7); g.fill();
+    g.beginPath(); g.arc(qx, qy, 4, 0, 7); g.fill();
     g.globalAlpha = 1;
-  };
-  g.textAlign = 'center';
-  AREAS.forEach((name, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 3 + 0.52 + t * 0.05;
-    const x1 = cx + 150 * Math.cos(a);
-    const y1 = cy + 150 * Math.sin(a);
-    const hot = i === 0;             // robotics is the accent
-    const col = hot ? RED : BLUE;
-    g.lineWidth = 3.5;
+    g.fillStyle = PAPER;
     g.strokeStyle = col;
-    g.globalAlpha = 0.85;
-    g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.stroke();
-    g.globalAlpha = 1;
-    pulse(cx, cy, x1, y1, i * 0.17, INK);
-    [-0.5, -0.17, 0.17, 0.5].forEach((d, j) => {
-      const r = 262 + ((i * 7 + j * 13) % 4) * 16 + Math.sin(t * 0.8 + i * 1.7 + j * 2.3) * 7;
-      const x2 = cx + r * Math.cos(a + d);
-      const y2 = cy + r * Math.sin(a + d);
-      g.lineWidth = 2.4;
-      g.strokeStyle = col;
-      g.globalAlpha = 0.6;
-      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-      g.globalAlpha = 1;
-      pulse(x1, y1, x2, y2, i * 0.23 + j * 0.31, PALE);
-      g.fillStyle = (i + j) % 3 === 0 ? PALE : col;
-      g.beginPath(); g.arc(x2, y2, 5 + ((i + j) % 3) * 2.5, 0, 7); g.fill();
-    });
-    g.fillStyle = '#fff';
-    g.strokeStyle = col;
-    g.lineWidth = 3;
-    g.beginPath(); g.arc(x1, y1, 15, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = col;
-    g.beginPath(); g.arc(x1, y1, 6, 0, 7); g.fill();
-    g.font = '500 20px "JetBrains Mono", ui-monospace, monospace';
-    g.fillStyle = 'rgba(255,255,255,0.86)';
-    const w = g.measureText(name.toUpperCase()).width + 16;
-    const ly = y1 + (Math.sin(a) < -0.3 ? -30 : 40);
-    g.fillRect(x1 - w / 2, ly - 19, w, 26);
+    g.lineWidth = 2.6;
+    g.beginPath(); g.arc(x1, y1, 10, 0, 7); g.fill(); g.stroke();
+    g.font = '400 30px "Instrument Serif", Georgia, serif';
     g.fillStyle = INK;
-    g.fillText(name.toUpperCase(), x1, ly);
+    g.fillText(name, x1, y1 - 22);
   });
-  g.textAlign = 'left';
-  // Centre node.
-  const ring = 30 + Math.sin(t * 2) * 3;
-  g.strokeStyle = 'rgba(47,107,234,0.4)';
-  g.lineWidth = 2;
-  g.beginPath(); g.arc(cx, cy, ring + 10, 0, 7); g.stroke();
+  // Centre node, as on the Skills page.
+  g.fillStyle = '#fff';
+  g.strokeStyle = BLUE;
+  g.lineWidth = 2.6;
+  g.beginPath(); g.arc(ex, ey, 50, 0, 7); g.fill(); g.stroke();
   g.fillStyle = BLUE;
-  g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.fill();
+  g.font = 'italic 400 40px "Instrument Serif", Georgia, serif';
+  g.fillText('Eddi', ex, ey + 13);
+  g.textAlign = 'left';
 }
 
 // Each screen is a canvas (picture, bottom gradient, title). With a video, the canvas is
 // see-through above the gradient and the clip plays behind it.
 async function artwork(s, video) {
   const c = document.createElement('canvas');
-  c.width = AW;
-  c.height = AH;
+  // The web is drawn at twice the size, so it stays sharp when the view steps into it.
+  const px = s.web ? 2 : 1;
+  c.width = AW * px;
+  c.height = AH * px;
   const g = c.getContext('2d');
+  g.scale(px, px);
   const im = s.img && !video ? await loadImage(s.img) : null;
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
@@ -856,6 +860,15 @@ async function start() {
   const camFrom = new Vector3();
   const camTo = new Vector3();
   const lookNow = new Vector3();
+  const lookFrom = new Vector3();
+  const lookTo = new Vector3();
+  const LEAVE = 1.05;   // seconds to step into a screen
+  const inOut = (x) => { const k = Math.min(1, Math.max(0, x)); return k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2; };
+  // Browsers that cannot blend one page into the next get a sheet in the next page's colour.
+  const veil = document.createElement('div');
+  veil.className = 's-veil';
+  document.body.append(veil);
+  const blends = 'CSSViewTransitionRule' in window;
   window.addEventListener('click', (e) => {
     if (overUi(e) || leaving || compact) return;
     mouse.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
@@ -864,14 +877,15 @@ async function start() {
     if (!hit) return;
     const m = hit.object;
     if (reduced) { location.href = m.userData.href; return; }
-    leaving = { m, t: 0 };
+    leaving = { m, t: 0, gone: false };
     camFrom.copy(camera.position);
-    camTo.set(Math.sin(m.rotation.y), 0, Math.cos(m.rotation.y)).multiplyScalar(0.5).add(m.position);
+    lookFrom.copy(lookNow);
     document.body.classList.add('scene-leave');
-    setTimeout(() => { location.href = m.userData.href; }, 620);
+    // The next page picks this up and carries the motion on.
+    try { sessionStorage.setItem('from-home', '1'); } catch (err) { /* private mode */ }
   });
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) { leaving = null; document.body.classList.remove('scene-leave'); }
+    if (e.persisted) { leaving = null; veil.style.opacity = '0'; document.body.classList.remove('scene-leave'); }
   });
 
   // A small "Open" tag at the corner of the screen under the pointer.
@@ -902,11 +916,23 @@ async function start() {
       camera.position.set(home.x + eased.x * 0.2, home.y + eased.y * 0.07, home.z - Math.abs(eased.x) * 0.03 + (1 - intro) * 0.4);
       lookNow.set(look.x + eased.x * 0.03, look.y + eased.y * 0.015, look.z);
       if (leaving) {
+        // Step into the screen: end square-on, with the screen filling the window edge to edge
+        // and its web's centre where the Skills page has it.
         leaving.t += dt;
-        const k = ease(leaving.t / 0.62);
+        const k = inOut(leaving.t / LEAVE);
+        const m = leaving.m;
+        const half = Math.tan((camera.fov * Math.PI) / 360);
+        const d = (SW / (2 * half * Math.max(camera.aspect, SW / SH))) * 0.96;
+        lookTo.copy(m.position);
+        lookTo.y += SH * 0.1 + 0.06 * 2 * d * half;
+        camTo.set(Math.sin(m.rotation.y), 0, Math.cos(m.rotation.y)).multiplyScalar(d).add(lookTo);
         camera.position.lerpVectors(camFrom, camTo, k);
-        lookNow.lerp(leaving.m.position, k);
+        lookNow.lerpVectors(lookFrom, lookTo, k);
+        if (!blends) veil.style.opacity = String(Math.max(0, (leaving.t / LEAVE - 0.72) / 0.28));
+        if (leaving.t >= LEAVE && !leaving.gone) { leaving.gone = true; location.href = m.userData.href; }
       }
+      tilt.x = eased.x;
+      tilt.y = eased.y;
       camera.lookAt(lookNow);
       camera.updateMatrixWorld();
 
@@ -934,7 +960,8 @@ async function start() {
 
       screens.forEach((m) => {
         const u = m.userData;
-        u.hover += ((m === hot ? 1 : 0) - u.hover) * (1 - Math.exp(-dt * 9));
+        // While stepping in, the screen settles at its true brightness.
+        u.hover += ((leaving && leaving.m === m ? 0.455 : m === hot ? 1 : 0) - u.hover) * (1 - Math.exp(-dt * 9));
         const on = reduced ? 1 : ease((t - 0.5 - u.i * 0.28) / 0.6);
         // A flicker as each one switches on.
         u.uniforms.on.value = on * (on < 1 && on > 0 && Math.sin(t * 70 + u.i) > 0.6 ? 0.55 : 1);
@@ -944,7 +971,7 @@ async function start() {
         u.refl.position.set(m.position.x, -m.position.y, m.position.z);
         floorU.glowAmt.value[u.i] = on * (1 + u.hover * 1.6);
         pads[u.i].mark.material.opacity = (0.1 + u.hover * 0.32) * on;
-        if (u.art.draw && !reduced && tick % 3 === 0) u.art.draw(t);
+        if (u.art.draw && !reduced && (tick % 2 === 0 || leaving)) u.art.draw(t);
       });
 
       if (!reduced) {

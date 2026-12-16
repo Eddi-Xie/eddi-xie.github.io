@@ -208,6 +208,7 @@
       if (fit >= sc) break;
       sc = Math.max(0.3, fit * 0.98);
     }
+    anchor = null;
     cam.ts = sc;
     cam.focus = n;
     const r = focusRange(n, sc);
@@ -221,18 +222,40 @@
     clampCam(cam, cam.s, '');
     svg.setAttribute('viewBox', `${cam.x - w / cam.s / 2} ${cam.y - hh / cam.s / 2} ${w / cam.s} ${hh / cam.s}`);
   };
-  const camStep = () => {
+  // The view has weight: input only moves a target, and the view glides after it and
+  // coasts to a stop (the feel of the Lenis smooth-scroll library).
+  const GLIDE = 6.5;     // how quickly the view catches its target, per second
+  let camLast = 0;
+  let evx = 0;
+  let evy = 0;
+  let anchor = null;     // while zooming: the point under the pointer stays under it
+  const camStep = (now) => {
     camRaf = 0;
-    cam.tx += cam.vx / cam.ts / 60;
-    cam.ty += cam.vy / cam.ts / 60;
+    const dt = Math.min(0.05, camLast ? (now - camLast) / 1000 : 1 / 60);
+    camLast = now;
+    // Edge panning picks up speed and lets go of it gradually.
+    const ke = 1 - Math.exp(-dt * 5);
+    evx += (cam.vx - evx) * ke;
+    evy += (cam.vy - evy) * ke;
+    if (Math.abs(evx) < 0.5 && !cam.vx) evx = 0;
+    if (Math.abs(evy) < 0.5 && !cam.vy) evy = 0;
+    cam.tx += (evx / cam.ts) * dt;
+    cam.ty += (evy / cam.ts) * dt;
     clampCam(cam, cam.ts, 't');
-    cam.x += (cam.tx - cam.x) * 0.18;
-    cam.y += (cam.ty - cam.y) * 0.18;
-    cam.s += (cam.ts - cam.s) * 0.18;
+    const k = reduced ? 1 : 1 - Math.exp(-dt * GLIDE);
+    cam.s += (cam.ts - cam.s) * k;
+    if (anchor) {
+      cam.x = anchor.wx - anchor.ox / cam.s;
+      cam.y = anchor.wy - anchor.oy / cam.s;
+    } else {
+      cam.x += (cam.tx - cam.x) * k;
+      cam.y += (cam.ty - cam.y) * k;
+    }
     camApply();
     if (selected) placePop();
-    const moving = cam.vx || cam.vy || Math.abs(cam.tx - cam.x) > 0.3 || Math.abs(cam.ty - cam.y) > 0.3 || Math.abs(cam.ts - cam.s) > 0.0008;
+    const moving = evx || evy || cam.vx || cam.vy || Math.abs(cam.tx - cam.x) > 0.2 || Math.abs(cam.ty - cam.y) > 0.2 || Math.abs(cam.ts - cam.s) > 0.0005;
     if (moving) camRaf = requestAnimationFrame(camStep);
+    else { camLast = 0; anchor = null; }
   };
   const camWake = () => { if (!camRaf) camRaf = requestAnimationFrame(camStep); };
   // Zoom about the pointer, so what is under it stays under it.
@@ -241,8 +264,10 @@
     const ox = clientX - r.left - r.width / 2;
     const oy = clientY - r.top - r.height / 2;
     const next = Math.max(Math.min(fitScale(), READABLE), Math.min(2.4, cam.ts * factor));
-    cam.tx += ox / cam.ts - ox / next;
-    cam.ty += oy / cam.ts - oy / next;
+    // The drawing point under the pointer right now is the one that stays put.
+    anchor = { ox, oy, wx: cam.x + ox / cam.s, wy: cam.y + oy / cam.s };
+    cam.tx = anchor.wx - ox / next;
+    cam.ty = anchor.wy - oy / next;
     cam.ts = next;
     cam.touched = true;
     camWake();
@@ -256,8 +281,9 @@
     const unit = e.deltaMode === 1 ? 32 : 1;
     const dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit / cam.ts;
     const dy = (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * unit / cam.ts;
-    cam.tx += dx; cam.x += dx;
-    cam.ty += dy; cam.y += dy;
+    if (anchor) { cam.tx = cam.x; cam.ty = cam.y; anchor = null; }
+    cam.tx += dx;
+    cam.ty += dy;
     cam.touched = true;
     clampCam(cam, cam.ts, 't');
     camWake();
@@ -285,7 +311,7 @@
   document.addEventListener('pointerleave', () => { cam.vx = 0; cam.vy = 0; });
   window.addEventListener('blur', () => { cam.vx = 0; cam.vy = 0; });
   window.addEventListener('resize', () => { if (!cam.touched) cam.ts = homeScale(); camWake(); });
-  const draw = (animate) => {
+  const draw = (animate, ms) => {
     const from = new Map(all.map((n) => [n, { x: n.px ?? n.x, y: n.py ?? n.y }]));
     const h = layout();
     const H = Math.max(560, h + 110);
@@ -294,7 +320,7 @@
     if (!cam.touched) cam.ts = homeScale();
     camWake();
     const start = performance.now();
-    const dur = animate && !reduced ? 420 : 0;
+    const dur = animate && !reduced ? ms || 420 : 0;
     cancelAnimationFrame(tween);
     const step = (t) => {
       const k = dur ? Math.min(1, (t - start) / dur) : 1;
@@ -575,6 +601,7 @@
       all.forEach((n) => { if (n.depth > 1) n.open = false; });
       note.textContent = HINT;
     }
+    anchor = null;
     cam.touched = false;
     cam.tx = 0;
     cam.ty = 0;
@@ -607,6 +634,17 @@
 
   all.forEach((n) => { n.hidden = !shown(n); });
   draw(false);
+  // Arriving from the home scene: the web grows out of the centre, carrying on the step in.
+  const fromHome = document.documentElement.classList.contains('from-home') && !reduced;
+  const grow = () => {
+    all.forEach((n) => { if (n !== root) { n.hidden = true; n.px = 0; n.py = 0; } });
+    // Start close in on the centre, as the home screen left it, and glide back out.
+    cam.s = Math.min(2.4, homeScale() * 2.3);
+    cam.x = 0;
+    cam.y = 0;
+    draw(true, 900);
+  };
+  if (fromHome && !document.fonts) grow();
   // Label widths change once the web font arrives.
   if (document.fonts) {
     document.fonts.ready.then(() => {
@@ -616,7 +654,7 @@
         n.labelW = n.el.querySelector('text').getComputedTextLength();
         n.el.style.display = was;
       });
-      draw(false);
+      if (fromHome) grow(); else draw(false);
     });
   }
 
