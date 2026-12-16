@@ -1858,11 +1858,26 @@ canvas.scene {
   animation-duration: 0.4s;
 }
 
-.from-home .s-top--page,
-.from-home .web-head,
-.from-home .s-links--page {
-  animation: rise 0.7s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+/* Arriving from the home scene: the web is already there, and the rest comes in one piece
+   after another, top to bottom. */
+.from-home .s-top--page > *,
+.from-home .web-head .title,
+.from-home .web-head .fnote,
+.from-home .web-filters > *,
+.from-home .s-links--page > * {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+
+.from-home .s-top--page > :nth-child(1) { animation-delay: 0.3s; }
+.from-home .s-top--page > :nth-child(2) { animation-delay: 0.38s; }
+.from-home .s-top--page > :nth-child(3) { animation-delay: 0.46s; }
+.from-home .web-head .title { animation-delay: 0.56s; }
+.from-home .web-head .fnote { animation-delay: 0.66s; }
+.from-home .web-filters > :nth-child(1) { animation-delay: 0.74s; }
+.from-home .web-filters > :nth-child(2) { animation-delay: 0.82s; }
+.from-home .s-links--page > :nth-child(1) { animation-delay: 0.92s; }
+.from-home .s-links--page > :nth-child(2) { animation-delay: 0.98s; }
+.from-home .s-links--page > :nth-child(3) { animation-delay: 1.04s; }
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }
@@ -1872,9 +1887,10 @@ canvas.scene {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*),
-  .from-home .s-top--page,
-  .from-home .web-head,
-  .from-home .s-links--page {
+  .from-home .s-top--page > *,
+  .from-home .web-head *,
+  .from-home .web-filters > *,
+  .from-home .s-links--page > * {
     animation: none !important;
   }
 }
