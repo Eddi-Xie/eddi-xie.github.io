@@ -634,17 +634,6 @@
 
   all.forEach((n) => { n.hidden = !shown(n); });
   draw(false);
-  // Arriving from the home scene: the web grows out of the centre, carrying on the step in.
-  const fromHome = document.documentElement.classList.contains('from-home') && !reduced;
-  const grow = () => {
-    all.forEach((n) => { if (n !== root) { n.hidden = true; n.px = 0; n.py = 0; } });
-    // Start close in on the centre, as the home screen left it, and glide back out.
-    cam.s = Math.min(2.4, homeScale() * 2.3);
-    cam.x = 0;
-    cam.y = 0;
-    draw(true, 900);
-  };
-  if (fromHome && !document.fonts) grow();
   // Label widths change once the web font arrives.
   if (document.fonts) {
     document.fonts.ready.then(() => {
@@ -654,7 +643,7 @@
         n.labelW = n.el.querySelector('text').getComputedTextLength();
         n.el.style.display = was;
       });
-      if (fromHome) grow(); else draw(false);
+      draw(false);
     });
   }
 

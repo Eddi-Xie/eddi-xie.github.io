@@ -53,102 +53,20 @@ const BLUE = '#2F6BEA';
 const INK = '#14171C';
 const PAPER = '#F7F9FD';
 
-// The Skills screen: a small copy of the Skills page itself, drawn in layers that slide
-// against each other with the pointer, so the web looks like it sits behind the glass.
-const BRANCHES = [
-  ['Robotics & ML', '#D6263C', 1, -1, 4], ['Software', '#2F6BEA', 1, 0, 5], ['Electrical', '#93AEEA', 1, 1, 3],
-  ['Mechanical', '#6D8FE0', -1, -1, 4], ['Product', '#14171C', -1, 0, 4], ['Other', '#8A93A6', -1, 1, 5],
-];
-const tilt = { x: 0, y: 0 };   // eased pointer, -1..1, set by the scene every frame
-const bez = (g, x1, y1, x2, y2) => {
-  const mx = (x1 + x2) / 2;
-  g.beginPath(); g.moveTo(x1, y1); g.bezierCurveTo(mx, y1, mx, y2, x2, y2); g.stroke();
-};
-const bezAt = (x1, y1, x2, y2, k) => {
-  const mx = (x1 + x2) / 2;
-  const u = 1 - k;
-  return [u * u * u * x1 + 3 * u * u * k * mx + 3 * u * k * k * mx + k * k * k * x2, u * u * u * y1 + 3 * u * u * k * y1 + 3 * u * k * k * y2 + k * k * k * y2];
-};
-function drawWeb(g, t) {
-  const cx0 = AW / 2;
-  const cy0 = AH * 0.4;
-  const at = (depth) => [cx0 - tilt.x * depth, cy0 + tilt.y * depth * 0.7];
-  // Far layer: a blue glow and a fine dot grid.
-  const [bx, by] = at(-10);
-  const glow = g.createRadialGradient(bx, by, 0, bx, by, 430);
-  glow.addColorStop(0, 'rgba(47,107,234,0.15)');
-  glow.addColorStop(1, 'rgba(47,107,234,0)');
-  g.fillStyle = glow;
-  g.fillRect(0, 0, AW, AH);
-  g.fillStyle = 'rgba(47,107,234,0.13)';
-  for (let y = 20; y < AH * 0.8; y += 32) for (let x = 16; x < AW; x += 32) g.fillRect(x + bx - cx0, y + by - cy0, 2, 2);
-
-  const [mx, my] = at(12);    // links and sub-skills
-  const [nx, ny] = at(22);    // branch names
-  const [ex, ey] = at(32);    // the centre
-  g.textAlign = 'center';
-  BRANCHES.forEach(([name, col, side, row, kids], i) => {
-    const sway = Math.sin(t * 0.7 + i * 1.9) * 3;
-    const x1 = nx + side * 150;
-    const y1 = ny + row * 128 + sway;
-    g.lineWidth = 2.6;
-    g.strokeStyle = col;
-    g.globalAlpha = 0.55;
-    bez(g, ex, ey, x1, y1);
-    for (let j = 0; j < kids; j += 1) {
-      const x2 = mx + side * 262;
-      const y2 = my + row * 128 + (j - (kids - 1) / 2) * 26 + sway * 0.5;
-      g.lineWidth = 1.6;
-      g.globalAlpha = 0.4;
-      bez(g, x1 + side * 12, y1, x2, y2);
-      g.globalAlpha = 0.85;
-      g.fillStyle = col;
-      g.beginPath(); g.arc(x2, y2, 5.5, 0, 7); g.fill();
-      g.globalAlpha = 0.16;
-      g.fillRect(side > 0 ? x2 + 12 : x2 - 12 - 34 - ((i + j) % 3) * 10, y2 - 3, 34 + ((i + j) % 3) * 10, 6);
-    }
-    // A light runs out from the centre along each link.
-    const k = (t * 0.4 + i * 0.17) % 1;
-    const [qx, qy] = bezAt(ex, ey, x1, y1, k);
-    g.globalAlpha = Math.sin(k * Math.PI);
-    g.fillStyle = col;
-    g.beginPath(); g.arc(qx, qy, 4, 0, 7); g.fill();
-    g.globalAlpha = 1;
-    g.fillStyle = PAPER;
-    g.strokeStyle = col;
-    g.lineWidth = 2.6;
-    g.beginPath(); g.arc(x1, y1, 10, 0, 7); g.fill(); g.stroke();
-    g.font = '400 30px "Instrument Serif", Georgia, serif';
-    g.fillStyle = INK;
-    g.fillText(name, x1, y1 - 22);
-  });
-  // Centre node, as on the Skills page.
-  g.fillStyle = '#fff';
-  g.strokeStyle = BLUE;
-  g.lineWidth = 2.6;
-  g.beginPath(); g.arc(ex, ey, 50, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = BLUE;
-  g.font = 'italic 400 40px "Instrument Serif", Georgia, serif';
-  g.fillText('Eddi', ex, ey + 13);
-  g.textAlign = 'left';
-}
-
 // Each screen is a canvas (picture, bottom gradient, title). With a video, the canvas is
 // see-through above the gradient and the clip plays behind it.
 async function artwork(s, video) {
   const c = document.createElement('canvas');
-  // The web is drawn at twice the size, so it stays sharp when the view steps into it.
-  const px = s.web ? 2 : 1;
-  c.width = AW * px;
-  c.height = AH * px;
+  c.width = AW;
+  c.height = AH;
   const g = c.getContext('2d');
-  g.scale(px, px);
   const im = s.img && !video ? await loadImage(s.img) : null;
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
 
-  const draw = (time) => {
+  // For the Skills screen, `show` fades the title out as the view steps through the glass.
+  const draw = (show = 1) => {
     g.clearRect(0, 0, AW, AH);
     if (!video) {
       g.fillStyle = PAPER;
@@ -158,7 +76,12 @@ async function artwork(s, video) {
       const w = (im.width * AH) / im.height;
       g.drawImage(im, -(w - AW) * s.focus, 0, w, AH);
     } else if (s.web) {
-      drawWeb(g, time);
+      // Only a soft glow: the web itself is real geometry behind the glass.
+      const glow = g.createRadialGradient(AW / 2, AH * 0.4, 0, AW / 2, AH * 0.4, 430);
+      glow.addColorStop(0, 'rgba(47,107,234,0.13)');
+      glow.addColorStop(1, 'rgba(47,107,234,0)');
+      g.fillStyle = glow;
+      g.fillRect(0, 0, AW, AH);
     } else if (!video) {
       // Placeholder wash until the real clips are in.
       [['#E0477A', 0.2, 0.2], ['#2E9E63', 0.8, 0.45], ['#E0752F', 0.3, 0.7]].forEach(([col, x, y]) => {
@@ -172,14 +95,16 @@ async function artwork(s, video) {
     const fade = g.createLinearGradient(0, AH * 0.5, 0, AH);
     fade.addColorStop(0, 'rgba(247,249,253,0)');
     fade.addColorStop(0.72, 'rgba(247,249,253,0.94)');
+    g.globalAlpha = show;
     g.fillStyle = fade;
     g.fillRect(0, 0, AW, AH);
     g.fillStyle = INK;
     g.font = '400 124px "Instrument Serif", Georgia, serif';
     g.fillText(s.name, 44, AH - 58);
+    g.globalAlpha = 1;
     t.needsUpdate = true;
   };
-  draw(0);
+  draw();
   return { texture: t, draw: s.web ? draw : null };
 }
 
@@ -209,6 +134,7 @@ const screenFrag = `
     col *= (0.9 + 0.22 * hover) * on;
     vec2 p = (vUv - 0.5) * size;
     float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * on;
+    if (a < 0.01) discard;   // keeps the rounded corners out of the window mask
     // The copy under the floor is a faint reflection that fades with depth.
     a *= mix(1.0, 0.22 * pow(1.0 - vUv.y, 2.5), mirror);
     gl_FragColor = vec4(col, a);
@@ -293,7 +219,7 @@ const GZ = 0.02;   // how far above the fingertips the jaws hold it
 const JC = 0.13;   // jaw angle when closed on the block
 
 async function start() {
-  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true });
   renderer.setClearColor(0xe3eaf8);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -394,6 +320,155 @@ async function start() {
     m.userData.refl = refl;
     return m;
   }));
+
+  // ---------- The Skills screen is a window onto the real Skills page ----------
+  // The page is loaded out of sight, and its web is copied on to two sheets set back behind
+  // the glass: the centre and the six areas on the near one, the skill groups on the far one.
+  // The sheets are cut off by the screen's edge, so moving the view shows real depth. Stepping
+  // in ends with both sheets lined up exactly as the page draws them.
+  const sk = screens.find((m) => m.userData.web);
+  const DEPTH = [0.05, 0.14];          // metres behind the glass
+  const UX = 900;                      // half-size of a sheet, in the page's drawing units
+  const UY = 520;
+  const UP = 1.4;                      // canvas pixels per drawing unit
+  const AX = 0;                        // where the web's centre sits on the glass
+  const AY = SH * 0.1;
+  const U_HOME = SW / 640;             // metres per unit at rest: centre and area names fill the screen
+  sk.material.depthWrite = false;
+  sk.material.stencilWrite = true;     // the glass marks its own pixels...
+  sk.material.stencilRef = 1;
+  sk.material.stencilFunc = 519;       // ALWAYS
+  sk.material.stencilZPass = 7681;     // REPLACE
+  sk.renderOrder = 1;
+  const sheets = DEPTH.map((z, i) => {
+    const c = document.createElement('canvas');
+    c.width = UX * 2 * UP;
+    c.height = UY * 2 * UP;
+    const tex = new CanvasTexture(c);
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 8;
+    const mesh = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({
+      map: tex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0,
+      stencilWrite: true, stencilRef: 1, stencilFunc: 514,   // ...and the sheets draw only there (EQUAL)
+    }));
+    mesh.position.z = -z;
+    mesh.renderOrder = 3 - i;
+    mesh.visible = false;
+    sk.add(mesh);
+    return { mesh, c, tex, z };
+  });
+  const probe = document.createElement('iframe');
+  probe.className = 's-probe';
+  probe.setAttribute('aria-hidden', 'true');
+  probe.setAttribute('inert', '');
+  probe.tabIndex = -1;
+  // Where the page puts the web's centre, and how big it draws it, at this window size.
+  const pageWeb = () => {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    try {
+      const svg = probe.contentDocument.querySelector('.web svg');
+      const r = svg.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      if (vb.width > 0 && r.width > 0) { const sc = r.width / vb.width; return { sc, ex: r.left - vb.x * sc, ey: r.top - vb.y * sc, W, H }; }
+    } catch (err) { /* not loaded yet */ }
+    return { sc: Math.max(0.66, Math.min(1.15, W / 1800)), ex: W / 2, ey: H * 0.57, W, H };
+  };
+  const copyWeb = () => {
+    const doc = probe.contentDocument;
+    const win = probe.contentWindow;
+    const nodes = doc ? [...doc.querySelectorAll('.web .node')] : [];
+    if (!nodes.length) return;
+    const ctx = sheets.map((sh) => {
+      const g = sh.c.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, sh.c.width, sh.c.height);
+      g.setTransform(UP, 0, 0, UP, UX * UP, UY * UP);
+      return g;
+    });
+    doc.querySelectorAll('.web .link').forEach((el) => {
+      const d = el.getAttribute('d');
+      if (!d || el.style.display === 'none') return;
+      const cs = win.getComputedStyle(el);
+      const g = ctx[Math.abs(parseFloat(d.slice(1))) < 1 ? 0 : 1];   // links out of the centre go on the near sheet
+      g.globalAlpha = parseFloat(cs.strokeOpacity);
+      g.strokeStyle = cs.stroke;
+      g.lineWidth = parseFloat(cs.strokeWidth);
+      g.stroke(new Path2D(d));
+      g.globalAlpha = 1;
+    });
+    nodes.forEach((el) => {
+      const at = /translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)/.exec(el.getAttribute('transform') || '');
+      if (!at || el.style.display === 'none') return;
+      const g = ctx[el.classList.contains('root') || el.classList.contains('l1') ? 0 : 1];
+      const x = Number(at[1]);
+      const y = Number(at[2]);
+      const circle = el.querySelector('circle');
+      const text = el.querySelector('text');
+      const cc = win.getComputedStyle(circle);
+      g.beginPath();
+      g.arc(x, y, Number(circle.getAttribute('r')), 0, 7);
+      g.fillStyle = cc.fill;
+      g.fill();
+      g.setLineDash(cc.strokeDasharray === 'none' ? [] : cc.strokeDasharray.split(/[ ,]+/).map(parseFloat));
+      g.strokeStyle = cc.stroke;
+      g.lineWidth = parseFloat(cc.strokeWidth);
+      g.stroke();
+      g.setLineDash([]);
+      const ct = win.getComputedStyle(text);
+      g.font = `${ct.fontStyle} ${ct.fontWeight} ${ct.fontSize} ${ct.fontFamily}`;
+      g.textAlign = { middle: 'center', end: 'right' }[text.getAttribute('text-anchor')] || 'left';
+      const tx = x + Number(text.getAttribute('dx') || 0);
+      const ty = y + Number(text.getAttribute('dy') || 0);
+      const label = text.textContent.replace(/\s+/g, ' ');
+      g.lineJoin = 'round';
+      g.strokeStyle = ct.stroke;
+      g.lineWidth = parseFloat(ct.strokeWidth);
+      g.strokeText(label, tx, ty);
+      g.fillStyle = ct.fill;
+      g.fillText(label, tx, ty);
+    });
+    sheets.forEach((sh) => { sh.tex.needsUpdate = true; sh.mesh.visible = true; });
+  };
+  probe.addEventListener('load', () => {
+    const fonts = probe.contentDocument.fonts;
+    (fonts ? fonts.ready : Promise.resolve()).then(() => setTimeout(copyWeb, 300));
+  });
+  probe.src = 'skills.html';
+  document.body.append(probe);
+  // The pose that ends the step in: square-on, the glass covering the window, and the web's
+  // centre at the same spot and the same size as on the page.
+  const landing = () => {
+    const w = pageWeb();
+    const up = Math.min(
+      (SW * 0.96) / (w.W + 2 * Math.abs(w.ex - w.W / 2)),
+      (SH * 0.48 - AY) / Math.max(1, w.ey),
+      (SH * 0.48 + AY) / Math.max(1, w.H - w.ey),
+    );   // metres per screen pixel, on the glass
+    return {
+      up,
+      unit: w.sc * up,
+      x: AX - (w.ex - w.W / 2) * up,
+      y: AY + (w.ey - w.H / 2) * up,
+      d: (up * w.H) / (2 * Math.tan((camera.fov * Math.PI) / 360)),
+    };
+  };
+  const refCam = new Vector3();
+  const refLocal = new Vector3();
+  const placeSheets = (k, on) => {
+    sk.updateMatrixWorld();
+    refLocal.copy(refCam);
+    sk.worldToLocal(refLocal);
+    const unit = Math.exp(Math.log(U_HOME) + (Math.log(leaving && leaving.to ? leaving.to.unit : U_HOME) - Math.log(U_HOME)) * k);
+    sheets.forEach((sh) => {
+      // Seen from the resting view, each sheet is scaled so both look the same size and line
+      // up; any sideways move of the real view then slides them apart.
+      const f = (refLocal.z + sh.z) / refLocal.z;
+      sh.mesh.position.set(refLocal.x + (AX - refLocal.x) * f, refLocal.y + (AY - refLocal.y) * f, -sh.z);
+      sh.mesh.scale.set(UX * 2 * unit * f, UY * 2 * unit * f, 1);
+      sh.mesh.material.opacity = on;
+    });
+  };
 
   // ---------- Arm ----------
   const base = './assets/arm/';
@@ -864,11 +939,6 @@ async function start() {
   const lookTo = new Vector3();
   const LEAVE = 1.05;   // seconds to step into a screen
   const inOut = (x) => { const k = Math.min(1, Math.max(0, x)); return k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2; };
-  // Browsers that cannot blend one page into the next get a sheet in the next page's colour.
-  const veil = document.createElement('div');
-  veil.className = 's-veil';
-  document.body.append(veil);
-  const blends = 'CSSViewTransitionRule' in window;
   window.addEventListener('click', (e) => {
     if (overUi(e) || leaving || compact) return;
     mouse.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
@@ -877,7 +947,7 @@ async function start() {
     if (!hit) return;
     const m = hit.object;
     if (reduced) { location.href = m.userData.href; return; }
-    leaving = { m, t: 0, gone: false };
+    leaving = { m, t: 0, gone: false, to: m === sk ? landing() : null };
     camFrom.copy(camera.position);
     lookFrom.copy(lookNow);
     document.body.classList.add('scene-leave');
@@ -885,7 +955,7 @@ async function start() {
     try { sessionStorage.setItem('from-home', '1'); } catch (err) { /* private mode */ }
   });
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) { leaving = null; veil.style.opacity = '0'; document.body.classList.remove('scene-leave'); }
+    if (e.persisted) { leaving = null; sk.userData.art.draw(); document.body.classList.remove('scene-leave'); }
   });
 
   // A small "Open" tag at the corner of the screen under the pointer.
@@ -915,24 +985,32 @@ async function start() {
       eased.lerp(mouse, 1 - Math.exp(-dt * 3.5));
       camera.position.set(home.x + eased.x * 0.2, home.y + eased.y * 0.07, home.z - Math.abs(eased.x) * 0.03 + (1 - intro) * 0.4);
       lookNow.set(look.x + eased.x * 0.03, look.y + eased.y * 0.015, look.z);
+      let k = 0;
+      refCam.set(home.x, home.y, home.z + (1 - intro) * 0.4);
       if (leaving) {
-        // Step into the screen: end square-on, with the screen filling the window edge to edge
-        // and its web's centre where the Skills page has it.
+        // Step into the screen: end square-on with the screen filling the window.
         leaving.t += dt;
-        const k = inOut(leaving.t / LEAVE);
+        k = inOut(leaving.t / LEAVE);
         const m = leaving.m;
-        const half = Math.tan((camera.fov * Math.PI) / 360);
-        const d = (SW / (2 * half * Math.max(camera.aspect, SW / SH))) * 0.96;
-        lookTo.copy(m.position);
-        lookTo.y += SH * 0.1 + 0.06 * 2 * d * half;
-        camTo.set(Math.sin(m.rotation.y), 0, Math.cos(m.rotation.y)).multiplyScalar(d).add(lookTo);
+        if (leaving.to) {
+          const to = leaving.to;
+          lookTo.set(to.x, to.y, 0);
+          camTo.set(to.x, to.y, to.d);
+          m.updateMatrixWorld();
+          m.localToWorld(lookTo);
+          m.localToWorld(camTo);
+          if (tick % 2 === 0 || k === 1) m.userData.art.draw(1 - k);
+        } else {
+          const half = Math.tan((camera.fov * Math.PI) / 360);
+          const d = (SW / (2 * half * Math.max(camera.aspect, SW / SH))) * 0.96;
+          lookTo.copy(m.position);
+          camTo.set(Math.sin(m.rotation.y), 0, Math.cos(m.rotation.y)).multiplyScalar(d).add(lookTo);
+        }
         camera.position.lerpVectors(camFrom, camTo, k);
         lookNow.lerpVectors(lookFrom, lookTo, k);
-        if (!blends) veil.style.opacity = String(Math.max(0, (leaving.t / LEAVE - 0.72) / 0.28));
-        if (leaving.t >= LEAVE && !leaving.gone) { leaving.gone = true; location.href = m.userData.href; }
+        if (leaving.to) refCam.lerp(camTo, k);
+        if (leaving.t >= LEAVE + 0.05 && !leaving.gone) { leaving.gone = true; location.href = m.userData.href; }
       }
-      tilt.x = eased.x;
-      tilt.y = eased.y;
       camera.lookAt(lookNow);
       camera.updateMatrixWorld();
 
@@ -971,7 +1049,7 @@ async function start() {
         u.refl.position.set(m.position.x, -m.position.y, m.position.z);
         floorU.glowAmt.value[u.i] = on * (1 + u.hover * 1.6);
         pads[u.i].mark.material.opacity = (0.1 + u.hover * 0.32) * on;
-        if (u.art.draw && !reduced && (tick % 2 === 0 || leaving)) u.art.draw(t);
+        if (m === sk) placeSheets(k, u.uniforms.on.value);
       });
 
       if (!reduced) {
@@ -999,10 +1077,12 @@ async function start() {
       feedU.on.value = camOn;
       if (!compact && (tick % 2 === 0 || reduced)) {
         rig.visible = false; feed.visible = false; sight.visible = false;
+        sheets.forEach((sh) => { sh.mesh.material.visible = false; });
         renderer.setRenderTarget(feedTarget);
         renderer.render(scene, eye);
         renderer.setRenderTarget(null);
         rig.visible = true; feed.visible = true; sight.visible = true;
+        sheets.forEach((sh) => { sh.mesh.material.visible = true; });
       }
       renderer.render(scene, camera);
     }
@@ -1033,13 +1113,31 @@ function cards() {
   c.width = AW;
   c.height = AH;
   const g = c.getContext('2d');
-  const paint = (now) => {
-    g.fillStyle = PAPER;
-    g.fillRect(0, 0, AW, AH);
-    drawWeb(g, now / 1000);
-    if (!reduced) setTimeout(() => requestAnimationFrame(paint), 60);
-  };
-  requestAnimationFrame(paint);
+  // A still sketch of the web: the centre and its six areas.
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, AW, AH);
+  const cx = AW / 2;
+  const cy = AH * 0.4;
+  ['#D6263C', '#2F6BEA', '#93AEEA', '#6D8FE0', '#14171C', '#8A93A6'].forEach((col, i) => {
+    const side = i < 3 ? 1 : -1;
+    const x = cx + side * 190;
+    const y = cy + ((i % 3) - 1) * 150;
+    g.strokeStyle = col;
+    g.lineWidth = 3;
+    g.globalAlpha = 0.5;
+    g.beginPath(); g.moveTo(cx, cy); g.bezierCurveTo(cx + side * 95, cy, cx + side * 95, y, x, y); g.stroke();
+    g.globalAlpha = 1;
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.stroke();
+  });
+  g.fillStyle = '#fff';
+  g.strokeStyle = BLUE;
+  g.lineWidth = 3;
+  g.beginPath(); g.arc(cx, cy, 58, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = BLUE;
+  g.textAlign = 'center';
+  g.font = 'italic 400 46px "Instrument Serif", Georgia, serif';
+  g.fillText('Eddi', cx, cy + 14);
 }
 window.addEventListener('resize', cards);
 
