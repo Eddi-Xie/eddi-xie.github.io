@@ -414,8 +414,6 @@
     const again = selected === n;
     if (n.kids.length && n.depth > 1) {
       n.open = again ? !n.open : true;
-      // One open group per side, so the web stays readable at screen size.
-      if (n.open) all.forEach((o) => { if (o !== n && o.depth > 1 && o.kids.length && o.side === n.side) o.open = false; });
     }
     draw(true);
     select(again && !n.open ? null : again && !n.kids.length ? null : n);

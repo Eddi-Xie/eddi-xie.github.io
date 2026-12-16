@@ -110,7 +110,6 @@ window.SKILLS = [
       { n: 'Hardware-in-the-loop', r: 2, use: ['drone'] },
     ] },
     { n: 'Systems', k: [
-      { n: 'Linux', r: 2, use: ['drone'] },
       { n: 'TCP/UDP sockets', r: 3, use: ['drone'] },
       { n: 'Threads & mutexes', r: 3, use: ['drone'] },
       { n: 'Docker', r: 1 },
@@ -182,7 +181,6 @@ window.SKILLS = [
   ] },
   { n: 'Product', b: 'prod', side: 'left', k: [
     { n: 'Founding', k: [
-      { n: 'Coddle co-founder', r: 3, use: ['coddle'] },
       { n: 'Customer discovery', r: 3, use: ['coddle'] },
       { n: 'Closed beta', r: 3, use: ['coddle'] },
       { n: 'Product analytics', r: 3, use: ['coddle'] },
@@ -201,7 +199,6 @@ window.SKILLS = [
     ] },
     { n: 'Engineering process', k: [
       { n: 'Requirements', r: 3, use: ['capstone'] },
-      { n: 'Trade studies', r: 3, use: ['capstone'] },
       { n: 'Risk assessment', r: 3, use: ['capstone'] },
       { n: 'Technical writing', r: 4, use: ['capstone', 'rig'] },
       { n: 'Operating procedures', r: 3, use: ['capstone'] },
@@ -212,7 +209,6 @@ window.SKILLS = [
       { n: 'Video editing', r: 3, use: ['creative'] },
       { n: 'Premiere Pro', use: ['creative'] },
       { n: 'After Effects', use: ['creative'] },
-      { n: 'Muay Thai club edits', use: ['creative'] },
     ] },
     { n: 'Digital art', use: ['creative'], k: [
       { n: 'Procreate', use: ['creative'] },
