@@ -14,7 +14,7 @@
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="home">
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand label" href="index.html"><span class="blue">Eddi Xie</span> · Robotics</a>
@@ -30,21 +30,20 @@
   </header>
 
   <main id="main" class="page">
-    <section class="hero">
-      <p class="label">MEng robotics · University of Toronto · 2026–28</p>
-      <h1 class="display">Hi, I'm <em>Eddi</em>.</h1>
-      <p class="tagline">Probably building something right now.</p>
-      <p class="lead">I build robots and the software that runs them, from CAD and servos to learned policies. Mechanical engineer by training, now focused on physical AI.</p>
-      <div class="actions">
-        <a class="btn" href="work.html">See my work</a>
-        <a class="btn ghost" href="mailto:eddi.xie@mail.utoronto.ca">Get in touch</a>
-      </div>
-    </section>
-
     <nav class="stage menu" aria-label="Sections">
-      <div class="arm-tile" aria-hidden="true"><canvas class="arm"></canvas><span class="floor"></span><span class="label arm-cap">My SO-101, in 3D</span></div>
+      <section class="me">
+        <canvas class="arm" role="img" aria-label="A 3D model of my SO-101 robot arm, following your pointer"></canvas>
+        <span class="floor" aria-hidden="true"></span>
+        <div class="me-text">
+          <p class="label">MEng robotics · University of Toronto</p>
+          <h1 class="display">Hi, I'm <em>Eddi</em>.</h1>
+          <p class="tagline">Probably building something right now.</p>
+          <p class="me-line">I build robots and the software that runs them. Looking for an 8-month co-op, May–December 2027.</p>
+          <p class="me-links"><a href="mailto:eddi.xie@mail.utoronto.ca">Email</a><a href="https://www.linkedin.com/in/eddixie/">LinkedIn</a><a href="https://github.com/Eddi-Xie">GitHub</a></p>
+        </div>
+      </section>
       <a class="mtile t-work b-soft" href="work.html">
-        <img class="tile-bg" src="assets/teleop-poster.jpg" alt="" loading="lazy" decoding="async"><span class="mtile-top"><span class="type"><i></i>PROJECTS</span><span class="count">6 projects</span></span>
+        <img class="tile-bg" src="assets/rig-camera-arm.jpg" alt="" loading="lazy" decoding="async"><span class="mtile-top"><span class="type"><i></i>PROJECTS</span><span class="count">6 projects</span></span>
         <span class="mtile-name">Work</span>
         <span class="mtile-line">Robots, drones, a printer for radioactive phantoms, and two apps.</span>
       </a>
@@ -69,24 +68,6 @@
         <span class="mtile-line">What I cook, sped up.</span>
       </a>
     </nav>
-
-    <section class="section now">
-      <div class="glass reveal">
-        <p class="label">Looking for</p>
-        <p class="big">An 8-month <em class="blue">co-op</em></p>
-        <p class="muted">May–December 2027, in robotics or physical AI. Toronto, open to Europe and the US.</p>
-      </div>
-      <div class="glass reveal">
-        <p class="label">Latest</p>
-        <p class="big"><a href="work/active-vision.html">Active vision for imitation learning</a></p>
-        <p class="muted">63 robot policies, 566 real-robot trials, one course report.</p>
-      </div>
-      <div class="glass reveal">
-        <p class="label">Studying</p>
-        <p class="big">MEng, <em class="blue">robotics</em></p>
-        <p class="muted">Perception, state estimation, motion planning, deep learning and nonlinear control. BASc Mechanical, UBC.</p>
-      </div>
-    </section>
   </main>
 
   <footer class="footer">
