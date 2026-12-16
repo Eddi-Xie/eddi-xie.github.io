@@ -1,7 +1,7 @@
 // Home page: a light 3D sandbox.
 // - A grid floor that fades into the haze, drifting dots, and a view that moves with the pointer.
 // - My SO-101 arm (open-source model, TheRobotStudio/SO-ARM100, Apache-2.0) on a floor rail,
-//   carrying a cube. Left alone it shuffles the cube between two spots; hover a screen and it
+//   carrying a cube. Left alone it takes the cube from screen to screen; hover a screen and it
 //   brings the cube to that screen. The motion is inverse kinematics, solved every frame.
 // - A camera overhead that keeps the gripper in frame and shows its live picture, like the
 //   gripper-tracking camera in my active-vision project.
@@ -23,7 +23,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SCREENS = [
   { name: 'Work', href: 'work.html', x: -0.47, img: 'assets/teleop-poster.jpg', video: 'assets/teleop.mp4', focus: 0.38, tint: '#2F6BEA' },
   { name: 'Skills', href: 'skills.html', x: 0, web: true, tint: '#2F6BEA' },
-  { name: 'Life', href: 'life.html', x: 0.47, img: 'assets/life-muaythai-poster.jpg', video: 'assets/life-muaythai.mp4', focus: 0.5, tint: '#C22A3C' },
+  { name: 'Life', href: 'life.html', x: 0.47, img: 'assets/life-muaythai-poster.jpg', video: 'assets/life-muaythai.mp4', focus: 0.5, tint: '#2F6BEA' },
 ];
 const SW = 0.3;    // screen width, metres
 const SH = 0.46;   // screen height
@@ -616,7 +616,7 @@ async function start() {
   const cube = new Mesh(new BoxGeometry(BW, BH, BW), new MeshStandardMaterial({ color: 0xd6263c, roughness: 0.35, metalness: 0.05, emissive: 0x3a0610 }));
   scene.add(cube);
 
-  // Places the cube can sit: two at the arm's home, and one in front of each screen.
+  // Places the cube can sit: one in front of each screen.
   // `base` is where the arm parks on the rail to reach it.
   const marker = (p, color) => {
     const m = new Mesh(new PlaneGeometry(0.075, 0.075), new MeshBasicMaterial({ color, transparent: true, opacity: 0.14, depthWrite: false }));
@@ -625,16 +625,13 @@ async function start() {
     scene.add(m);
     return m;
   };
-  const homes = [
-    { p: new Vector3(HOME_X - 0.22, 0, RAIL_Z + 0.08), base: HOME_X },
-    { p: new Vector3(HOME_X - 0.21, 0, RAIL_Z - 0.17), base: HOME_X },
-  ];
-  homes.forEach((h) => { h.mark = marker(h.p, 0xd6263c); });
+  const REACH = 0.23;          // how far to the left of its base the arm works
+  const PAD_Z = RAIL_Z - 0.16;
   const pads = SCREENS.map((s) => {
-    const p = new Vector3(s.x * 0.64, 0, RAIL_Z - 0.16);
-    return { p, base: p.x + 0.23, mark: marker(p, new Color(s.tint)) };
+    const p = new Vector3(s.x * 0.64, 0, PAD_Z);
+    return { p, base: p.x + REACH, mark: marker(p, new Color(s.tint)) };
   });
-  let cubeAt = homes[0];
+  let cubeAt = pads[1];
   cube.position.copy(cubeAt.p).y = BH / 2;
 
   // Soft contact shadows, so the arm and the cube sit on the floor instead of floating.
@@ -685,36 +682,41 @@ async function start() {
   let wantPad = null;   // the pad of the screen being hovered
   let lastHot = -1e9;
 
-  const carryPose = () => goal.set(mount.position.x - 0.24, 0.12, RAIL_Z - 0.03);
   // The fingertip frame sits on the fixed jaw. `grip` marks the middle of the gap between
   // the jaws, and the tip aims off to the side by that much so the block ends up there.
-  const above = (spot, h) => () => {
+  // The working point is fixed relative to the sled, so the arm keeps one pose while the
+  // sled slides and only moves up and down at each stop.
+  const over = (h) => () => {
     grip.getWorldPosition(gripPos).sub(tip.getWorldPosition(tipPos));
-    goal.set(spot.p.x - gripPos.x, h, spot.p.z - gripPos.z);
+    goal.set(mount.position.x - REACH - gripPos.x, h, PAD_Z - gripPos.z);
   };
-  // One job: fetch the cube from where it is and set it down at `dst`.
+  // One job: fetch the cube from where it is and set it down at `dst`. The arm ends
+  // hovering over the cube, which is where the next job starts, so there is no reset.
   const carry = (dst) => {
     const src = cubeAt;
     return [
-      { go: () => { baseGoal = src.base; goalFn = carryPose; jawGoal = 1.0; } },
-      { go: () => { goalFn = above(src, HOVER); } },
-      { go: () => { goalFn = above(src, GRASP); } },
+      { go: () => { baseGoal = src.base; goalFn = over(HOVER); jawGoal = 1.0; } },
+      { go: () => { goalFn = over(GRASP); } },
       { go: () => { jawGoal = JC; wait = 0.4; } },
-      { go: () => { holding = true; palm.worldToLocal(held.copy(cube.position)); goalFn = above(src, HOVER); } },
-      { go: () => { baseGoal = dst.base; goalFn = carryPose; } },
-      { go: () => { goalFn = above(dst, HOVER); } },
-      { go: () => { goalFn = above(dst, GRASP); } },
+      { go: () => { holding = true; palm.worldToLocal(held.copy(cube.position)); goalFn = over(HOVER); } },
+      { go: () => { baseGoal = dst.base; } },
+      { go: () => { goalFn = over(GRASP); } },
       { go: () => { holding = false; cube.position.set(dst.p.x, BH / 2, dst.p.z); cubeAt = dst; jawGoal = 1.0; wait = 0.35; } },
-      { go: () => { goalFn = above(dst, HOVER); } },
-      { go: () => { goalFn = carryPose; wait = 0.25; } },
+      { go: () => { goalFn = over(HOVER); } },
     ];
   };
+  // Left alone, the arm takes the cube from screen to screen: Skills, Work, Skills, Life.
+  const ROUND = [0, 1, 2, 1];
+  let round = 0;
+  let restAt = 0;
   const plan = (now) => {
-    if (wantPad && wantPad !== cubeAt) return carry(wantPad);
-    if (!wantPad && now - lastHot > 4500) return carry(cubeAt === homes[0] ? homes[1] : homes[0]);
-    return [];
+    if (wantPad) return wantPad !== cubeAt ? carry(wantPad) : [];
+    if (now - lastHot < 3000 || now - restAt < 1500) return [];
+    const next = pads[ROUND[round % ROUND.length]];
+    round += 1;
+    return next !== cubeAt ? carry(next) : [];
   };
-  goalFn = carryPose;
+  goalFn = over(HOVER);
 
   const task = (dt, now) => {
     const quick = wantPad ? 1.35 : 1;
@@ -747,15 +749,18 @@ async function start() {
 
     wait -= dt;
     // A step counts as reached only when the real fingertip is there, not just the target
-    // it is chasing (the carry pose between moves can be rough). If it cannot get there, move on after a few seconds rather than stall.
+    // it is chasing. If it cannot get there, move on after a few seconds rather than stall.
     stuck += dt;
     const off = tip.getWorldPosition(tipPos).distanceTo(goal);
-    const arrived = (off < (goalFn === carryPose ? 0.04 : 0.005) || stuck > 4) && Math.abs(baseGoal - mount.position.x) < 0.004;
+    const arrived = (off < 0.005 || stuck > 4) && Math.abs(baseGoal - mount.position.x) < 0.0015;
     if (arrived && wait <= 0) {
       stuck = 0;
       if (!queue.length) queue = plan(now);
       const step = queue.shift();
-      if (step) step.go();
+      if (step) {
+        step.go();
+        if (!queue.length) restAt = now;
+      }
     }
   };
 
