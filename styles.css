@@ -618,9 +618,9 @@ canvas.scene {
 }
 
 .s-top a {
-  color: #14171C;
+  color: #1F56D0;
   text-decoration: none;
-  opacity: 0.72;
+  opacity: 0.8;
   transition: opacity 0.2s;
 }
 
@@ -650,7 +650,7 @@ canvas.scene {
 
 .s-line {
   margin: 0 0 12px;
-  color: #4A5260;
+  color: #1F56D0;
   font-size: 15.5px;
   line-height: 1.45;
 }

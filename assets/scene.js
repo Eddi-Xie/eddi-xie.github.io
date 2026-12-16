@@ -248,6 +248,7 @@ const gridFrag = `
   uniform vec3 glowCol[3];
   uniform float glowAmt[3];
   uniform float reveal;
+  uniform float time;
   float lines(vec2 p, float cell) {
     vec2 q = p / cell;
     vec2 g = abs(fract(q - 0.5) - 0.5) / fwidth(q);
@@ -258,10 +259,14 @@ const gridFrag = `
     float d = length(p - vec2(0.0, 0.1));
     // The grid draws outward from the middle when the page opens.
     float fade = exp(-d * 1.7) * smoothstep(reveal, reveal - 0.5, d);
-    float minor = lines(p, 0.05);
-    float major = lines(p, 0.25);
-    vec2 c = (fract(p / 0.05 - 0.5) - 0.5) * 0.05;
-    float dotv = smoothstep(0.0045, 0.002, length(c));
+    // The grid drifts slowly toward the viewer, and a soft wave of brightness rolls
+    // across its dots.
+    vec2 q = p - time * vec2(0.004, 0.011);
+    float minor = lines(q, 0.05);
+    float major = lines(q, 0.25);
+    vec2 c = (fract(q / 0.05 - 0.5) - 0.5) * 0.05;
+    float wave = 0.5 + 0.5 * sin(q.x * 7.0 + q.y * 4.0 + time * 0.9);
+    float dotv = smoothstep(0.0045, 0.002, length(c)) * (0.35 + 1.1 * wave);
     // Blue lines on the light floor, drawn as ink with their own transparency.
     float ink = (minor * 0.2 + major * 0.38 + dotv * 0.5) * fade;
     vec3 col = vec3(0.03, 0.14, 0.82) * ink;
@@ -313,6 +318,7 @@ async function start() {
     glowCol: { value: SCREENS.map((s) => new Color(s.tint)) },
     glowAmt: { value: [0, 0, 0] },
     reveal: { value: reduced ? 9 : 0 },
+    time: { value: 0 },
   };
   const floor = new Mesh(new PlaneGeometry(14, 14), new ShaderMaterial({
     vertexShader: gridVert, fragmentShader: gridFrag, transparent: true, depthWrite: false, uniforms: floorU,
@@ -392,7 +398,7 @@ async function start() {
     fetch(`${base}so101-joints.json`).then((r) => r.json()),
   ]);
   const mats = {
-    printed: new MeshStandardMaterial({ color: 0x272b34, roughness: 0.48, metalness: 0.15 }),
+    printed: new MeshStandardMaterial({ color: 0xd4dae6, roughness: 0.6, metalness: 0.05 }),
     servo: new MeshStandardMaterial({ color: 0x08090b, roughness: 0.32, metalness: 0.4 }),
     jaw: new MeshStandardMaterial({ color: 0x2f6bea, roughness: 0.45, metalness: 0.05, emissive: 0x0a1a44 }),
   };
@@ -757,12 +763,12 @@ async function start() {
   const EYE = new Vector3(-0.2, 0.575, 0.0);
   const rig = new Group();
   rig.position.copy(EYE);
-  const pole = new Mesh(new CylinderGeometry(0.005, 0.005, 0.6), metal);
+  const pole = new Mesh(new CylinderGeometry(0.005, 0.005, 0.6), railMat);
   pole.position.y = 0.33;
-  const yoke = new Mesh(new BoxGeometry(0.03, 0.03, 0.03), metal);
+  const yoke = new Mesh(new BoxGeometry(0.03, 0.03, 0.03), railMat);
   yoke.position.y = 0.03;
   const head = new Group();
-  const body = new Mesh(new BoxGeometry(0.05, 0.04, 0.062), new MeshStandardMaterial({ color: 0x1d2027, roughness: 0.45, metalness: 0.3 }));
+  const body = new Mesh(new BoxGeometry(0.05, 0.04, 0.062), new MeshStandardMaterial({ color: 0xd4dae6, roughness: 0.6, metalness: 0.05 }));
   const lens = new Mesh(new CylinderGeometry(0.016, 0.018, 0.026, 24), metal);
   lens.rotation.x = Math.PI / 2;
   lens.position.z = 0.043;
@@ -883,6 +889,7 @@ async function start() {
       // Entrance: the grid draws out, the screens switch on one by one, the arm unfolds.
       const intro = reduced ? 1 : ease(t / 2.2);
       floorU.reveal.value = reduced ? 9 : 0.3 + ease(t / 2.6) * 7;
+      floorU.time.value = reduced ? 0 : t;
       haze.material.uniforms.on.value = intro;
       dots.material.opacity = 0.4 * intro;
 
