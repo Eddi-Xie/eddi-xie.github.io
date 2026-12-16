@@ -587,9 +587,11 @@ async function start() {
     CHAIN.forEach((n, k) => { was[k] = J[n].q; });
     seed(target);
     refine(target, 3);
-    // Joints turn at a limited speed, so the arm swings into a new pose instead of snapping.
+    // The joints ease toward the solved pose and never turn faster than TURN, so the arm
+    // swings into a new pose instead of snapping.
     const most = TURN * dt;
-    CHAIN.forEach((n, k) => setArm(n, was[k] + Math.max(-most, Math.min(most, J[n].q - was[k]))));
+    const follow = 1 - Math.exp(-dt * 16);
+    CHAIN.forEach((n, k) => setArm(n, was[k] + Math.max(-most, Math.min(most, (J[n].q - was[k]) * follow))));
   };
 
   // ---------- The task ----------
@@ -663,6 +665,10 @@ async function start() {
   let queue = [];
   let wait = 0;
   let stuck = 0;
+  let baseVel = 0;
+  const reach = new Vector3();
+  const reachVel = new Vector3();
+  const rel = new Vector3(target.x - mount.position.x, target.y, target.z);
   let wantPad = null;   // the pad of the screen being hovered
   let lastHot = -1e9;
 
@@ -700,13 +706,24 @@ async function start() {
   const task = (dt, now) => {
     const quick = wantPad ? 1.35 : 1;
     // Slide along the rail.
-    const dx = baseGoal - mount.position.x;
-    mount.position.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.max(0.03, Math.abs(dx) * 3.2) * quick * dt + 0.0005);
+    // The sled and the fingertip target both move like damped springs: they ease away
+    // from rest and ease into the stop, with no sudden changes of speed.
+    const wb = 3.4 * quick;
+    baseVel += (wb * wb * (baseGoal - mount.position.x) - 2 * wb * baseVel) * dt;
+    mount.position.x += baseVel * dt;
     sled.position.set(mount.position.x + 0.02, 0.008, RAIL_Z + 0.02);
     armShadow.position.x = mount.position.x - 0.02;
 
+    // The target is kept relative to the sled, so sliding along the rail carries the arm
+    // with it instead of dragging the fingertip behind.
     goalFn();
-    target.lerp(goal, 1 - Math.exp(-dt * 4.6 * quick));
+    const wt = 6.5 * quick;
+    reach.set(goal.x - mount.position.x, goal.y, goal.z);
+    reachVel.x += (wt * wt * (reach.x - rel.x) - 2 * wt * reachVel.x) * dt;
+    reachVel.y += (wt * wt * (reach.y - rel.y) - 2 * wt * reachVel.y) * dt;
+    reachVel.z += (wt * wt * (reach.z - rel.z) - 2 * wt * reachVel.z) * dt;
+    rel.addScaledVector(reachVel, dt);
+    target.set(rel.x + mount.position.x, rel.y, rel.z);
     jaw += (jawGoal - jaw) * (1 - Math.exp(-dt * 9));
     set('gripper', jaw);
     solve(target, dt);
