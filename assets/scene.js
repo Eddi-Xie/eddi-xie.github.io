@@ -1,15 +1,19 @@
 // Home page: a dark 3D sandbox.
-// - A grid floor that fades into the dark, and a camera that drifts with the pointer.
-// - My SO-101 arm (open-source model, TheRobotStudio/SO-ARM100, Apache-2.0) moving a cube
-//   back and forth between two spots, solved with inverse kinematics every frame.
-// - Three screens standing on the floor behind it (Work, Skills, Life). Click one to open it.
+// - A grid floor that fades into the dark, drifting dots, and a view that moves with the pointer.
+// - My SO-101 arm (open-source model, TheRobotStudio/SO-ARM100, Apache-2.0) on a floor rail,
+//   carrying a cube. Left alone it shuffles the cube between two spots; hover a screen and it
+//   brings the cube to that screen. The motion is inverse kinematics, solved every frame.
+// - A camera overhead that keeps the gripper in frame and shows its live picture, like the
+//   gripper-tracking camera in my active-vision project.
+// - Three screens (Work, Skills, Life). Click one to open it.
 // Without WebGL the page falls back to the plain links in the HTML.
 
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, BoxGeometry,
+  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry,
   MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, HemisphereLight, DirectionalLight,
-  PointLight, Vector3, Vector2, Quaternion, Euler, Raycaster, Color, CanvasTexture,
+  PointLight, Vector3, Vector2, Quaternion, Euler, Raycaster, Color, CanvasTexture, VideoTexture,
   SRGBColorSpace, AdditiveBlending, DoubleSide, PMREMGenerator, ACESFilmicToneMapping,
+  WebGLRenderTarget, BufferGeometry, BufferAttribute, Points, PointsMaterial, Line, LineBasicMaterial,
   GLTFLoader, MeshoptDecoder, RoomEnvironment,
 } from './vendor/three-gltf.min.js';
 
@@ -17,98 +21,113 @@ const canvas = document.querySelector('canvas.scene');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SCREENS = [
-  { name: 'Work', href: 'work.html', x: -0.47, img: 'assets/teleop-poster.jpg', focus: 0.36, tint: '#2F6BEA' },
+  { name: 'Work', href: 'work.html', x: -0.47, img: 'assets/teleop-poster.jpg', video: 'assets/teleop.mp4', focus: 0.38, tint: '#2F6BEA' },
   { name: 'Skills', href: 'skills.html', x: 0, web: true, tint: '#7A52E0' },
   { name: 'Life', href: 'life.html', x: 0.47, tint: '#E0477A' },
 ];
-const SW = 0.3;   // screen width, metres
-const SH = 0.46;  // screen height
+const SW = 0.3;    // screen width, metres
+const SH = 0.46;   // screen height
+const FLOAT = 0.03; // how far the screens hover above the floor
 
-// ---------- Screen artwork, drawn to a canvas ----------
+// ---------- Screen artwork ----------
 const loadImage = (src) => new Promise((res) => {
   const im = new Image();
   im.onload = () => res(im);
   im.onerror = () => res(null);
   im.src = src;
 });
+const loadVideo = (src) => new Promise((res) => {
+  const v = document.createElement('video');
+  Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'auto', src });
+  v.setAttribute('muted', '');
+  v.setAttribute('playsinline', '');
+  const done = (ok) => res(ok ? v : null);
+  v.addEventListener('canplay', () => v.play().then(() => done(true), () => done(false)), { once: true });
+  v.addEventListener('error', () => done(false), { once: true });
+  setTimeout(() => done(false), 6000);
+});
 
-async function artwork(s) {
-  const W = 640;
-  const H = Math.round((W * SH) / SW);
+const AW = 640;
+const AH = Math.round((AW * SH) / SW);
+const COLS = ['#7A52E0', '#2F6BEA', '#2E9E63', '#E0752F', '#D19A1F', '#E0477A'];
+
+function drawWeb(g, t) {
+  const cx = AW / 2;
+  const cy = AH * 0.4;
+  g.lineWidth = 2;
+  COLS.forEach((col, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 3 + 0.3 + t * 0.12;
+    const x1 = cx + 120 * Math.cos(a);
+    const y1 = cy + 120 * Math.sin(a);
+    g.strokeStyle = col;
+    g.fillStyle = col;
+    g.globalAlpha = 0.55;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.stroke();
+    [-0.45, 0, 0.45].forEach((d, j) => {
+      const r = 205 + ((i * 7 + j * 13) % 5) * 9 + Math.sin(t * 0.9 + i * 1.7 + j * 2.3) * 9;
+      const x2 = cx + r * Math.cos(a + d);
+      const y2 = cy + r * Math.sin(a + d);
+      g.globalAlpha = 0.45;
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      g.globalAlpha = 1;
+      g.beginPath(); g.arc(x2, y2, 6 + ((i + j) % 3) * 2, 0, 7); g.fill();
+    });
+    g.globalAlpha = 1;
+    g.beginPath(); g.arc(x1, y1, 13, 0, 7); g.fill();
+  });
+  g.fillStyle = '#F1F3F8';
+  g.beginPath(); g.arc(cx, cy, 22, 0, 7); g.fill();
+}
+
+// Each screen is a canvas (picture, bottom gradient, title). With a video, the canvas is
+// see-through above the gradient and the clip plays behind it.
+async function artwork(s, video) {
   const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
+  c.width = AW;
+  c.height = AH;
   const g = c.getContext('2d');
-  g.fillStyle = '#12141A';
-  g.fillRect(0, 0, W, H);
-
-  if (s.img) {
-    const im = await loadImage(s.img);
-    if (im) {
-      const k = H / im.height;
-      const w = im.width * k;
-      g.globalAlpha = 0.9;
-      g.drawImage(im, -(w - W) * s.focus, 0, w, H);
-      g.globalAlpha = 1;
-    }
-  } else if (s.web) {
-    // A small skills web.
-    const cols = ['#7A52E0', '#2F6BEA', '#2E9E63', '#E0752F', '#D19A1F', '#E0477A'];
-    const cx = W / 2;
-    const cy = H * 0.4;
-    g.lineWidth = 2;
-    cols.forEach((col, i) => {
-      const a = -Math.PI / 2 + (i * Math.PI) / 3 + 0.3;
-      const x1 = cx + 120 * Math.cos(a);
-      const y1 = cy + 120 * Math.sin(a);
-      g.strokeStyle = col;
-      g.fillStyle = col;
-      g.globalAlpha = 0.55;
-      g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.stroke();
-      [-0.45, 0, 0.45].forEach((d, j) => {
-        const r = 205 + ((i * 7 + j * 13) % 5) * 9;
-        const x2 = cx + r * Math.cos(a + d);
-        const y2 = cy + r * Math.sin(a + d);
-        g.globalAlpha = 0.45;
-        g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-        g.globalAlpha = 1;
-        g.beginPath(); g.arc(x2, y2, 6 + ((i + j) % 3) * 2, 0, 7); g.fill();
-      });
-      g.globalAlpha = 1;
-      g.beginPath(); g.arc(x1, y1, 13, 0, 7); g.fill();
-    });
-    g.fillStyle = '#F1F3F8';
-    g.beginPath(); g.arc(cx, cy, 22, 0, 7); g.fill();
-  } else {
-    // Placeholder wash until the real photos are in.
-    [['#E0477A', 0.2, 0.2], ['#2E9E63', 0.8, 0.45], ['#E0752F', 0.3, 0.7]].forEach(([col, x, y]) => {
-      const r = g.createRadialGradient(W * x, H * y, 0, W * x, H * y, W * 0.7);
-      r.addColorStop(0, `${col}88`);
-      r.addColorStop(1, `${col}00`);
-      g.fillStyle = r;
-      g.fillRect(0, 0, W, H);
-    });
-  }
-
-  // Dark gradient at the bottom, then the title on it.
-  const fade = g.createLinearGradient(0, H * 0.5, 0, H);
-  fade.addColorStop(0, 'rgba(10,11,15,0)');
-  fade.addColorStop(0.75, 'rgba(10,11,15,0.88)');
-  g.fillStyle = fade;
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = '#F4F6FA';
-  g.font = '400 124px "Instrument Serif", Georgia, serif';
-  g.textBaseline = 'alphabetic';
-  g.fillText(s.name, 44, H - 58);
-
+  const im = s.img && !video ? await loadImage(s.img) : null;
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
-  return t;
+
+  const draw = (time) => {
+    g.clearRect(0, 0, AW, AH);
+    if (!video) {
+      g.fillStyle = '#12141A';
+      g.fillRect(0, 0, AW, AH);
+    }
+    if (im) {
+      const w = (im.width * AH) / im.height;
+      g.drawImage(im, -(w - AW) * s.focus, 0, w, AH);
+    } else if (s.web) {
+      drawWeb(g, time);
+    } else if (!video) {
+      // Placeholder wash until the real clips are in.
+      [['#E0477A', 0.2, 0.2], ['#2E9E63', 0.8, 0.45], ['#E0752F', 0.3, 0.7]].forEach(([col, x, y]) => {
+        const r = g.createRadialGradient(AW * x, AH * y, 0, AW * x, AH * y, AW * 0.7);
+        r.addColorStop(0, `${col}88`);
+        r.addColorStop(1, `${col}00`);
+        g.fillStyle = r;
+        g.fillRect(0, 0, AW, AH);
+      });
+    }
+    const fade = g.createLinearGradient(0, AH * 0.5, 0, AH);
+    fade.addColorStop(0, 'rgba(10,11,15,0)');
+    fade.addColorStop(0.75, 'rgba(10,11,15,0.88)');
+    g.fillStyle = fade;
+    g.fillRect(0, 0, AW, AH);
+    g.fillStyle = '#F4F6FA';
+    g.font = '400 124px "Instrument Serif", Georgia, serif';
+    g.fillText(s.name, 44, AH - 58);
+    t.needsUpdate = true;
+  };
+  draw(0);
+  return { texture: t, draw: s.web ? draw : null };
 }
 
 // ---------- Shaders ----------
-const screenVert = `
+const basicVert = `
   varying vec2 vUv;
   void main() {
     vUv = uv;
@@ -116,20 +135,49 @@ const screenVert = `
   }`;
 const screenFrag = `
   uniform sampler2D map;
+  uniform sampler2D clip;
+  uniform float hasClip;
+  uniform vec2 clipFit;   // x: centre of the visible strip, y: its width, in clip UVs
   uniform float hover;
   uniform float mirror;
+  uniform float on;
   uniform vec2 size;
   varying vec2 vUv;
   float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main() {
-    vec3 col = texture2D(map, vUv).rgb * (0.9 + 0.22 * hover);
-    // Rounded corners, no border.
+    vec4 art = texture2D(map, vUv);
+    vec3 film = texture2D(clip, vec2(clipFit.x + (vUv.x - 0.5) * clipFit.y, vUv.y)).rgb;
+    vec3 col = mix(art.rgb, mix(film * 0.82, art.rgb, art.a), hasClip);
+    col *= (0.9 + 0.22 * hover) * on;
     vec2 p = (vUv - 0.5) * size;
-    float d = box(p, size * 0.5, 0.012);
-    float a = smoothstep(0.0, -0.0015, d);
+    float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * on;
     // The copy under the floor is a faint reflection that fades with depth.
     a *= mix(1.0, 0.22 * pow(1.0 - vUv.y, 2.5), mirror);
     gl_FragColor = vec4(col, a);
+    #include <colorspace_fragment>
+  }`;
+
+// The tracking camera's picture: its render, with corner brackets and a centre mark.
+const feedFrag = `
+  uniform sampler2D map;
+  uniform float on;
+  uniform vec2 size;
+  varying vec2 vUv;
+  float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  void main() {
+    vec3 col = texture2D(map, vUv).rgb * 1.15 + 0.02;
+    vec2 p = (vUv - 0.5) * size;
+    vec2 q = abs(p);
+    // Corner brackets around the tracked target.
+    vec2 b = vec2(0.03, 0.03);
+    float w = 0.0012;
+    float bracket = step(abs(q.x - b.x), w) * step(b.y - 0.012, q.y) * step(q.y, b.y + w)
+                  + step(abs(q.y - b.y), w) * step(b.x - 0.012, q.x) * step(q.x, b.x + w);
+    float cross = step(q.x, w * 0.8) * step(q.y, 0.006) + step(q.y, w * 0.8) * step(q.x, 0.006);
+    col = mix(col, vec3(0.55, 0.72, 1.0), clamp(bracket + cross, 0.0, 1.0) * 0.9);
+    col *= 0.94 + 0.06 * sin(vUv.y * 420.0);
+    float a = smoothstep(0.0, -0.0012, box(p, size * 0.5, 0.008)) * on;
+    gl_FragColor = vec4(col * on, a);
     #include <colorspace_fragment>
   }`;
 
@@ -144,6 +192,8 @@ const gridFrag = `
   varying vec3 vP;
   uniform vec3 glow[3];
   uniform vec3 glowCol[3];
+  uniform float glowAmt[3];
+  uniform float reveal;
   float lines(vec2 p, float cell) {
     vec2 q = p / cell;
     vec2 g = abs(fract(q - 0.5) - 0.5) / fwidth(q);
@@ -152,7 +202,8 @@ const gridFrag = `
   void main() {
     vec2 p = vP.xz;
     float d = length(p - vec2(0.0, 0.1));
-    float fade = exp(-d * 1.7);
+    // The grid draws outward from the middle when the page opens.
+    float fade = exp(-d * 1.7) * smoothstep(reveal, reveal - 0.5, d);
     float minor = lines(p, 0.05);
     float major = lines(p, 0.25);
     vec2 c = (fract(p / 0.05 - 0.5) - 0.5) * 0.05;
@@ -161,11 +212,13 @@ const gridFrag = `
     // Light spilling from the screens onto the floor.
     for (int i = 0; i < 3; i++) {
       float gd = length((p - glow[i].xz) * vec2(1.0, 0.55));
-      col += glowCol[i] * exp(-gd * 8.0) * 0.07;
+      col += glowCol[i] * exp(-gd * 8.0) * 0.07 * glowAmt[i];
     }
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
   }`;
+
+const ease = (x) => { const k = Math.min(1, Math.max(0, x)); return 1 - (1 - k) ** 3; };
 
 async function start() {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -191,48 +244,83 @@ async function start() {
   scene.add(rimB);
 
   // ---------- Floor ----------
+  const screenZ = (x) => -0.42 + Math.abs(x) * 0.22;
+  const floorU = {
+    glow: { value: SCREENS.map((s) => new Vector3(s.x, 0, screenZ(s.x) + 0.06)) },
+    glowCol: { value: SCREENS.map((s) => new Color(s.tint)) },
+    glowAmt: { value: [0, 0, 0] },
+    reveal: { value: reduced ? 9 : 0 },
+  };
   const floor = new Mesh(new PlaneGeometry(14, 14), new ShaderMaterial({
-    vertexShader: gridVert,
-    fragmentShader: gridFrag,
-    blending: AdditiveBlending,
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      glow: { value: SCREENS.map((s) => new Vector3(s.x, 0, -0.36 + Math.abs(s.x) * 0.22)) },
-      glowCol: { value: SCREENS.map((s) => new Color(s.tint)) },
-    },
+    vertexShader: gridVert, fragmentShader: gridFrag, blending: AdditiveBlending, transparent: true, depthWrite: false, uniforms: floorU,
   }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
+  // A soft glow far behind everything, for depth.
+  const haze = new Mesh(new PlaneGeometry(6, 2.6), new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    uniforms: { on: { value: 0 } },
+    vertexShader: basicVert,
+    fragmentShader: 'uniform float on; varying vec2 vUv; void main() { vec2 p = (vUv - vec2(0.5, 0.18)) * vec2(1.0, 1.9); float g = exp(-dot(p, p) * 9.0); gl_FragColor = vec4(vec3(0.16, 0.2, 0.42) * g * 0.55 * on, 1.0); }',
+  }));
+  haze.position.set(0, 0.9, -2.2);
+  scene.add(haze);
+
+  // Dots drifting slowly upward through the space.
+  const DOTS = 220;
+  const dotPos = new Float32Array(DOTS * 3);
+  const dotSpeed = new Float32Array(DOTS);
+  for (let i = 0; i < DOTS; i += 1) {
+    dotPos[i * 3] = (Math.random() - 0.5) * 3.2;
+    dotPos[i * 3 + 1] = Math.random() * 1.1;
+    dotPos[i * 3 + 2] = -1.8 + Math.random() * 2.7;
+    dotSpeed[i] = 0.004 + Math.random() * 0.012;
+  }
+  const dotGeo = new BufferGeometry();
+  dotGeo.setAttribute('position', new BufferAttribute(dotPos, 3));
+  const dots = new Points(dotGeo, new PointsMaterial({ color: 0x9fb4ff, size: 0.006, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+  scene.add(dots);
+
   // ---------- Screens ----------
   if (document.fonts && document.fonts.load) await document.fonts.load('400 124px "Instrument Serif"').catch(() => {});
-  const screens = await Promise.all(SCREENS.map(async (s) => {
+  const blank = new CanvasTexture(document.createElement('canvas'));
+  const screens = await Promise.all(SCREENS.map(async (s, i) => {
+    const video = s.video && !reduced ? await loadVideo(s.video) : null;
+    const art = await artwork(s, video);
+    let clip = blank;
+    let fit = new Vector2(0.5, 1);
+    if (video) {
+      clip = new VideoTexture(video);
+      clip.colorSpace = SRGBColorSpace;
+      fit = new Vector2(s.focus, (SW / SH) / (video.videoWidth / video.videoHeight));
+    }
     const uniforms = {
-      map: { value: await artwork(s) },
+      map: { value: art.texture },
+      clip: { value: clip },
+      hasClip: { value: video ? 1 : 0 },
+      clipFit: { value: fit },
       hover: { value: 0 },
       mirror: { value: 0 },
+      on: { value: reduced ? 1 : 0 },
       size: { value: new Vector2(SW, SH) },
     };
-    const mat = new ShaderMaterial({ vertexShader: screenVert, fragmentShader: screenFrag, transparent: true, side: DoubleSide, uniforms });
+    const mat = new ShaderMaterial({ vertexShader: basicVert, fragmentShader: screenFrag, transparent: true, side: DoubleSide, uniforms });
     const m = new Mesh(new PlaneGeometry(SW, SH), mat);
-    // The screens stand on the floor, in a shallow arc.
-    m.position.set(s.x, SH / 2 + 0.004, -0.42 + Math.abs(s.x) * 0.22);
+    m.position.set(s.x, SH / 2 + FLOAT, screenZ(s.x));
     m.rotation.y = -s.x * 0.55;
-    m.userData = { ...s, hover: 0 };
+    m.userData = { ...s, i, hover: 0, art, uniforms };
     scene.add(m);
     const refl = new Mesh(m.geometry, new ShaderMaterial({
-      vertexShader: screenVert,
-      fragmentShader: screenFrag,
-      transparent: true,
-      depthWrite: false,
-      side: DoubleSide,
+      vertexShader: basicVert, fragmentShader: screenFrag, transparent: true, depthWrite: false, side: DoubleSide,
       uniforms: { ...uniforms, mirror: { value: 1 } },
     }));
-    refl.position.copy(m.position).y = -SH / 2 - 0.004;
     refl.rotation.y = m.rotation.y;
     refl.scale.y = -1;
     scene.add(refl);
+    m.userData.refl = refl;
     return m;
   }));
 
@@ -273,12 +361,25 @@ async function start() {
   const robot = new Group();
   robot.add(linkOf('base_link'));
   robot.rotation.x = -Math.PI / 2; // URDF is z-up
+
+  // The arm rides a rail along the floor, so it can reach every screen.
+  const RAIL_Z = 0.3;
+  const HOME_X = 0.42;
+  const SCALE = 1.2;
   const mount = new Group();
-  mount.rotation.y = -Math.PI;     // zero pose reaches to the left, toward the cube
-  mount.position.set(0.43, 0, 0.5);
-  mount.scale.setScalar(1.1);
+  mount.rotation.y = -Math.PI;     // zero pose reaches to the left
+  mount.position.set(HOME_X, 0.012, RAIL_Z);
+  mount.scale.setScalar(SCALE);
   mount.add(robot);
   scene.add(mount);
+  const metal = new MeshStandardMaterial({ color: 0x14161b, roughness: 0.4, metalness: 0.6 });
+  [-0.035, 0.035].forEach((dz) => {
+    const bar = new Mesh(new BoxGeometry(1.25, 0.005, 0.006), metal);
+    bar.position.set(0.12, 0.0025, RAIL_Z + dz + 0.02);
+    scene.add(bar);
+  });
+  const sled = new Mesh(new BoxGeometry(0.17, 0.008, 0.15), metal);
+  scene.add(sled);
 
   const tip = linkOf('gripper_frame_link');
   const wrist = J.wrist_flex.turn;
@@ -287,10 +388,11 @@ async function start() {
     j.q = Math.min(j.upper, Math.max(j.lower, q));
     j.turn.rotation.z = j.q;
   };
-  set('shoulder_lift', -0.6);
-  set('elbow_flex', 0.7);
-  set('wrist_flex', 1.2);
-  set('gripper', 1.0);
+  // Starts folded up; the entrance unfolds it.
+  set('shoulder_lift', -1.6);
+  set('elbow_flex', 1.6);
+  set('wrist_flex', 1.0);
+  set('gripper', 0.2);
   scene.updateMatrixWorld(true);
   const toolLen = tip.getWorldPosition(new Vector3()).distanceTo(wrist.getWorldPosition(new Vector3()));
 
@@ -298,8 +400,8 @@ async function start() {
   const jp = new Vector3();
   const ep = new Vector3();
   const axis = new Vector3();
-  const a = new Vector3();
-  const b = new Vector3();
+  const va = new Vector3();
+  const vb = new Vector3();
   const q = new Quaternion();
   const ccd = (chain, effector, goal, gain) => {
     chain.forEach((name) => {
@@ -309,11 +411,11 @@ async function start() {
       effector.getWorldPosition(ep);
       j.turn.getWorldQuaternion(q);
       axis.set(0, 0, 1).applyQuaternion(q).normalize();
-      a.subVectors(ep, jp).projectOnPlane(axis);
-      b.subVectors(goal, jp).projectOnPlane(axis);
-      if (a.lengthSq() < 1e-8 || b.lengthSq() < 1e-8) return;
-      const sign = Math.sign(axis.dot(a.clone().cross(b)));
-      set(name, j.q + Math.min(a.angleTo(b), 0.3) * sign * gain);
+      va.subVectors(ep, jp).projectOnPlane(axis);
+      vb.subVectors(goal, jp).projectOnPlane(axis);
+      if (va.lengthSq() < 1e-8 || vb.lengthSq() < 1e-8) return;
+      const sign = Math.sign(axis.dot(va.clone().cross(vb)));
+      set(name, j.q + Math.min(va.angleTo(vb), 0.3) * sign * gain);
     });
   };
   const wristGoal = new Vector3();
@@ -326,68 +428,103 @@ async function start() {
     }
   };
 
-  // ---------- The task: carry a cube between two spots ----------
+  // ---------- The task ----------
   const CUBE = 0.04;
   const cube = new Mesh(new BoxGeometry(CUBE, CUBE, CUBE), new MeshStandardMaterial({ color: 0xd6263c, roughness: 0.35, metalness: 0.05, emissive: 0x3a0610 }));
-  const spots = [new Vector3(0.2, 0, 0.55), new Vector3(0.25, 0, 0.34)];
-  cube.position.copy(spots[0]).y = CUBE / 2;
   scene.add(cube);
-  const pad = (p) => {
-    const m = new Mesh(new PlaneGeometry(0.08, 0.08), new MeshBasicMaterial({ color: 0xd6263c, transparent: true, opacity: 0.16, blending: AdditiveBlending, depthWrite: false }));
+
+  // Places the cube can sit: two at the arm's home, and one in front of each screen.
+  // `base` is where the arm parks on the rail to reach it.
+  const marker = (p, color) => {
+    const m = new Mesh(new PlaneGeometry(0.075, 0.075), new MeshBasicMaterial({ color, transparent: true, opacity: 0.14, blending: AdditiveBlending, depthWrite: false }));
     m.rotation.x = -Math.PI / 2;
-    m.position.set(p.x, 0.0005, p.z);
+    m.position.set(p.x, 0.0006, p.z);
     scene.add(m);
+    return m;
   };
-  spots.forEach(pad);
+  const homes = [
+    { p: new Vector3(HOME_X - 0.22, 0, RAIL_Z + 0.08), base: HOME_X },
+    { p: new Vector3(HOME_X - 0.17, 0, RAIL_Z - 0.17), base: HOME_X },
+  ];
+  homes.forEach((h) => { h.mark = marker(h.p, 0xd6263c); });
+  const pads = SCREENS.map((s) => {
+    const p = new Vector3(s.x * 0.64, 0, RAIL_Z - 0.16);
+    return { p, base: p.x + 0.2, mark: marker(p, new Color(s.tint)) };
+  });
+  let cubeAt = homes[0];
+  cube.position.copy(cubeAt.p).y = CUBE / 2;
 
   // Soft contact shadows, so the arm and the cube sit on the floor instead of floating.
-  const shadowMat = () => new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { strength: { value: 0.85 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform float strength; varying vec2 vUv; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.0, 0.0, 0.0, strength * smoothstep(1.0, 0.15, d)); }',
-  });
   const shadow = (size) => {
-    const m = new Mesh(new PlaneGeometry(size, size), shadowMat());
+    const m = new Mesh(new PlaneGeometry(size, size), new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { strength: { value: 0.85 } },
+      vertexShader: basicVert,
+      fragmentShader: 'uniform float strength; varying vec2 vUv; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.0, 0.0, 0.0, strength * smoothstep(1.0, 0.15, d)); }',
+    }));
     m.rotation.x = -Math.PI / 2;
     m.position.y = 0.001;
     m.renderOrder = 2;
     scene.add(m);
     return m;
   };
-  const armShadow = shadow(0.34);
-  armShadow.position.x = mount.position.x;
-  armShadow.position.z = mount.position.z;
+  const armShadow = shadow(0.36);
+  armShadow.position.z = RAIL_Z;
   const cubeShadow = shadow(CUBE * 3.2);
 
   const GRASP = CUBE * 0.62;  // tip height when holding the cube on the floor
-  const HOVER = 0.12;
-  const target = tip.getWorldPosition(new Vector3());
-  const goal = target.clone();
+  const HOVER = 0.13;
   const tipPos = new Vector3();
+  const target = tip.getWorldPosition(new Vector3());
+  const goal = new Vector3();
   const held = new Vector3();
-  let from = 0;
-  let step = 0;
-  let wait = 0.6;
-  let jaw = 1.0;
+  let goalFn = null;
+  let baseGoal = HOME_X;
+  let jaw = 0.2;
   let jawGoal = 1.0;
   let holding = false;
-  const at = (i, h) => goal.copy(spots[i]).setY(h);
-  const steps = [
-    () => { at(from, HOVER); jawGoal = 1.0; },
-    () => { at(from, GRASP); },
-    () => { jawGoal = 0.12; wait = 0.45; },
-    () => { holding = true; held.copy(cube.position).sub(tip.getWorldPosition(tipPos)); at(from, HOVER); },
-    () => { at(1 - from, HOVER); },
-    () => { at(1 - from, GRASP); },
-    () => { holding = false; cube.position.set(spots[1 - from].x, CUBE / 2, spots[1 - from].z); jawGoal = 1.0; wait = 0.4; },
-    () => { at(1 - from, HOVER); },
-    () => { goal.set(0.27, 0.2, 0.48); wait = 1.4; from = 1 - from; },
-  ];
-  steps[0]();
-  const task = (dt) => {
-    target.lerp(goal, 1 - Math.exp(-dt * 4.2));
+  let queue = [];
+  let wait = 0;
+  let wantPad = null;   // the pad of the screen being hovered
+  let lastHot = -1e9;
+
+  const carryPose = () => goal.set(mount.position.x - 0.17, 0.2, RAIL_Z - 0.05);
+  const above = (spot, h) => () => goal.copy(spot.p).setY(h);
+  // One job: fetch the cube from where it is and set it down at `dst`.
+  const carry = (dst) => {
+    const src = cubeAt;
+    return [
+      { go: () => { baseGoal = src.base; goalFn = carryPose; jawGoal = 1.0; } },
+      { go: () => { goalFn = above(src, HOVER); } },
+      { go: () => { goalFn = above(src, GRASP); } },
+      { go: () => { jawGoal = 0.12; wait = 0.4; } },
+      { go: () => { holding = true; held.copy(cube.position).sub(tip.getWorldPosition(tipPos)); goalFn = above(src, HOVER); } },
+      { go: () => { baseGoal = dst.base; goalFn = carryPose; } },
+      { go: () => { goalFn = above(dst, HOVER); } },
+      { go: () => { goalFn = above(dst, GRASP); } },
+      { go: () => { holding = false; cube.position.set(dst.p.x, CUBE / 2, dst.p.z); cubeAt = dst; jawGoal = 1.0; wait = 0.35; } },
+      { go: () => { goalFn = above(dst, HOVER); } },
+      { go: () => { goalFn = carryPose; wait = 0.25; } },
+    ];
+  };
+  const plan = (now) => {
+    if (wantPad && wantPad !== cubeAt) return carry(wantPad);
+    if (!wantPad && now - lastHot > 4500) return carry(cubeAt === homes[0] ? homes[1] : homes[0]);
+    return [];
+  };
+  goalFn = carryPose;
+
+  const task = (dt, now) => {
+    const quick = wantPad ? 1.35 : 1;
+    // Slide along the rail.
+    const dx = baseGoal - mount.position.x;
+    mount.position.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.max(0.03, Math.abs(dx) * 3.2) * quick * dt + 0.0005);
+    sled.position.set(mount.position.x + 0.02, 0.008, RAIL_Z + 0.02);
+    armShadow.position.x = mount.position.x - 0.02;
+
+    goalFn();
+    target.lerp(goal, 1 - Math.exp(-dt * 4.6 * quick));
     jaw += (jawGoal - jaw) * (1 - Math.exp(-dt * 9));
     set('gripper', jaw);
     solve(target);
@@ -400,16 +537,60 @@ async function start() {
     cubeShadow.position.x = cube.position.x;
     cubeShadow.position.z = cube.position.z;
     cubeShadow.material.uniforms.strength.value = 0.85 / (1 + (cube.position.y - CUBE / 2) * 14);
+
     wait -= dt;
-    if (target.distanceTo(goal) < 0.004 && wait <= 0) {
-      step = (step + 1) % steps.length;
-      steps[step]();
+    const arrived = target.distanceTo(goal) < 0.005 && Math.abs(baseGoal - mount.position.x) < 0.004;
+    if (arrived && wait <= 0) {
+      if (!queue.length) queue = plan(now);
+      const step = queue.shift();
+      if (step) step.go();
     }
   };
 
-  // ---------- Camera: frames the three screens, and drifts with the pointer ----------
-  const look = new Vector3(0, 0.2, -0.1);
-  const home = new Vector3(0, 0.3, 1.25);
+  // ---------- The tracking camera ----------
+  const EYE = new Vector3(-0.1, 0.575, 0.0);
+  const rig = new Group();
+  rig.position.copy(EYE);
+  const pole = new Mesh(new CylinderGeometry(0.005, 0.005, 0.6), metal);
+  pole.position.y = 0.33;
+  const yoke = new Mesh(new BoxGeometry(0.03, 0.03, 0.03), metal);
+  yoke.position.y = 0.03;
+  const head = new Group();
+  const body = new Mesh(new BoxGeometry(0.05, 0.04, 0.062), new MeshStandardMaterial({ color: 0x1d2027, roughness: 0.45, metalness: 0.3 }));
+  const lens = new Mesh(new CylinderGeometry(0.016, 0.018, 0.026, 24), metal);
+  lens.rotation.x = Math.PI / 2;
+  lens.position.z = 0.043;
+  const glass = new Mesh(new CylinderGeometry(0.012, 0.012, 0.002, 24), new MeshStandardMaterial({ color: 0x0a1020, roughness: 0.1, metalness: 0.9, emissive: 0x1b3d99, emissiveIntensity: 0.8 }));
+  glass.rotation.x = Math.PI / 2;
+  glass.position.z = 0.0565;
+  const led = new Mesh(new BoxGeometry(0.004, 0.004, 0.002), new MeshBasicMaterial({ color: 0xff3b4e }));
+  led.position.set(0.017, 0.012, 0.032);
+  head.add(body, lens, glass, led);
+  rig.add(pole, yoke, head);
+  scene.add(rig);
+
+  const sightGeo = new BufferGeometry();
+  sightGeo.setAttribute('position', new BufferAttribute(new Float32Array(6), 3));
+  const sight = new Line(sightGeo, new LineBasicMaterial({ color: 0x6f95ff, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+  sight.frustumCulled = false;
+  scene.add(sight);
+
+  const FW = 0.25;
+  const FH = FW * 9 / 16;
+  const feedTarget = new WebGLRenderTarget(480, 270);
+  const eye = new PerspectiveCamera(34, 16 / 9, 0.02, 10);
+  eye.position.copy(EYE);
+  const feedU = { map: { value: feedTarget.texture }, on: { value: reduced ? 1 : 0 }, size: { value: new Vector2(FW, FH) } };
+  const feed = new Mesh(new PlaneGeometry(FW, FH), new ShaderMaterial({ vertexShader: basicVert, fragmentShader: feedFrag, transparent: true, uniforms: feedU }));
+  feed.position.set(EYE.x - 0.24, EYE.y - 0.015, EYE.z - 0.1);
+  feed.rotation.y = 0.22;
+  scene.add(feed);
+  const watched = tip.getWorldPosition(new Vector3());
+  const lensPos = new Vector3();
+
+  // ---------- View: frames the three screens, and drifts with the pointer ----------
+  const look = new Vector3(0, 0.27, -0.1);
+  const home = new Vector3(0, 0.36, 1.25);
   const resize = () => {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -417,7 +598,7 @@ async function start() {
     camera.aspect = w / h;
     // Narrow windows step back so all three screens stay in view.
     const fit = Math.max(1, 1.75 / camera.aspect);
-    home.set(0, 0.3 + (fit - 1) * 0.12, 1.25 * fit);
+    home.set(0, 0.36 + (fit - 1) * 0.12, 1.25 * fit);
     camera.updateProjectionMatrix();
   };
   resize();
@@ -427,49 +608,114 @@ async function start() {
   const eased = new Vector2();
   const ray = new Raycaster();
   let hot = null;
+  let hotSince = 0;
   let moved = false;
   const pick = (e) => {
     mouse.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-    moved = true;
+    moved = e.pointerType !== 'touch';
   };
   const overUi = (e) => e.target.closest && e.target.closest('a, button');
   window.addEventListener('pointermove', pick, { passive: true });
   window.addEventListener('pointerdown', pick, { passive: true });
   window.addEventListener('click', (e) => {
     if (overUi(e)) return;
-    pick(e);
+    mouse.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     ray.setFromCamera(mouse, camera);
     const hit = ray.intersectObjects(screens)[0];
     if (hit) location.href = hit.object.userData.href;
   });
 
-  let prev = performance.now();
+  const t0 = performance.now();
+  let prev = t0;
+  let tick = 0;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
     if (!document.hidden) {
+      tick += 1;
+      const t = (now - t0) / 1000;
+      // Entrance: the grid draws out, the screens switch on one by one, the arm unfolds.
+      const intro = reduced ? 1 : ease(t / 2.2);
+      floorU.reveal.value = reduced ? 9 : 0.3 + ease(t / 2.6) * 7;
+      haze.material.uniforms.on.value = intro;
+      dots.material.opacity = 0.4 * intro;
+
       eased.lerp(mouse, 1 - Math.exp(-dt * 3.5));
-      camera.position.set(home.x + eased.x * 0.2, home.y + eased.y * 0.07, home.z - Math.abs(eased.x) * 0.03);
+      camera.position.set(home.x + eased.x * 0.2, home.y + eased.y * 0.07, home.z - Math.abs(eased.x) * 0.03 + (1 - intro) * 0.4);
       camera.lookAt(look.x + eased.x * 0.03, look.y + eased.y * 0.015, look.z);
       camera.updateMatrixWorld();
 
       if (moved) {
         ray.setFromCamera(mouse, camera);
         const hit = ray.intersectObjects(screens)[0];
+        const was = hot;
         hot = hit ? hit.object : null;
+        if (hot !== was) hotSince = now;
         document.body.style.cursor = hot ? 'pointer' : '';
       }
+      // Hovering a screen for a moment asks the arm to bring the cube to it.
+      if (hot) {
+        lastHot = now;
+        if (now - hotSince > 220) wantPad = pads[hot.userData.i];
+      } else {
+        wantPad = null;
+      }
+
       screens.forEach((m) => {
         const u = m.userData;
         u.hover += ((m === hot ? 1 : 0) - u.hover) * (1 - Math.exp(-dt * 9));
-        m.material.uniforms.hover.value = u.hover;
+        const on = reduced ? 1 : ease((t - 0.5 - u.i * 0.28) / 0.6);
+        // A flicker as each one switches on.
+        u.uniforms.on.value = on * (on < 1 && on > 0 && Math.sin(t * 70 + u.i) > 0.6 ? 0.55 : 1);
+        u.uniforms.hover.value = u.hover;
+        const bob = reduced ? 0 : Math.sin(t * 0.9 + u.i * 2.1) * 0.006;
+        m.position.y = SH / 2 + FLOAT + bob + u.hover * 0.012;
+        u.refl.position.set(m.position.x, -m.position.y, m.position.z);
+        floorU.glowAmt.value[u.i] = on * (1 + u.hover * 1.6);
+        pads[u.i].mark.material.opacity = (0.1 + u.hover * 0.32) * on;
+        if (u.art.draw && !reduced && tick % 3 === 0) u.art.draw(t);
       });
-      if (!reduced) task(dt);
+
+      if (!reduced) {
+        if (t > 1.1) task(dt, now);
+        const p = dotGeo.attributes.position;
+        for (let i = 0; i < DOTS; i += 1) {
+          let y = p.getY(i) + dotSpeed[i] * dt;
+          if (y > 1.1) y = 0;
+          p.setY(i, y);
+        }
+        p.needsUpdate = true;
+      }
+
+      // The overhead camera keeps the gripper in the middle of its picture.
+      watched.lerp(tip.getWorldPosition(tipPos), 1 - Math.exp(-dt * 5));
+      head.lookAt(watched);
+      eye.lookAt(watched);
+      glass.getWorldPosition(lensPos);
+      const sp = sightGeo.attributes.position;
+      sp.setXYZ(0, lensPos.x, lensPos.y, lensPos.z);
+      sp.setXYZ(1, watched.x, watched.y, watched.z);
+      sp.needsUpdate = true;
+      const camOn = reduced ? 1 : ease((t - 1.5) / 0.7);
+      sight.material.opacity = 0.22 * camOn;
+      feedU.on.value = camOn;
+      if (tick % 2 === 0 || reduced) {
+        rig.visible = false; feed.visible = false; sight.visible = false;
+        renderer.setRenderTarget(feedTarget);
+        renderer.render(scene, eye);
+        renderer.setRenderTarget(null);
+        rig.visible = true; feed.visible = true; sight.visible = true;
+      }
       renderer.render(scene, camera);
     }
     requestAnimationFrame(frame);
   };
-  if (reduced) { for (let i = 0; i < 40; i += 1) task(0.03); }
+  if (reduced) {
+    set('shoulder_lift', -0.6); set('elbow_flex', 0.7); set('wrist_flex', 1.2);
+    sled.position.set(mount.position.x + 0.02, 0.008, RAIL_Z + 0.02);
+    armShadow.position.x = mount.position.x - 0.02;
+    cubeShadow.position.set(cube.position.x, 0.001, cube.position.z);
+  }
   requestAnimationFrame(frame);
   document.body.classList.add('scene-ready');
 }
