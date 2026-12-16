@@ -135,7 +135,8 @@
   // the screen you zoom with the wheel or a pinch and pan by resting the pointer near an edge.
   const WIDE = 1800;       // content width, in drawing units
   const READABLE = 0.66;   // smallest scale the page picks by itself (screen px per unit)
-  const cam = { x: 0, y: 0, s: 0, tx: 0, ty: 0, ts: 0, h: 560, touched: false, vx: 0, vy: 0 };
+  const cam = { x: 0, y: 0, s: 0, tx: 0, ty: 0, ts: 0, h: 560, touched: false, vx: 0, vy: 0, focus: null };
+  const PAD = 30;          // screen px kept clear around whatever was just clicked
   let camRaf = 0;
   const pxSize = () => { const r = svg.getBoundingClientRect(); return [Math.max(r.width, 1), Math.max(r.height, 1)]; };
   const fitScale = () => { const [w, hh] = pxSize(); return Math.min(w / WIDE, hh / (viewH || 560)); };
@@ -144,8 +145,75 @@
     const [w, hh] = pxSize();
     const mx = Math.max(0, (WIDE - w / sc) / 2 + 40);
     const my = Math.max(0, (cam.h - hh / sc) / 2 + 40);
-    c[key + 'x'] = Math.max(-mx, Math.min(mx, c[key + 'x']));
-    c[key + 'y'] = Math.max(-my, Math.min(my, c[key + 'y']));
+    let lx = -mx;
+    let hx = mx;
+    let ly = -my;
+    let hy = my;
+    // The clicked skill, its sub-skills and its card may reach past the web's own edge.
+    if (cam.focus) {
+      const r = focusRange(cam.focus, sc);
+      lx = Math.min(lx, r.x[1]); hx = Math.max(hx, r.x[0]);
+      ly = Math.min(ly, r.y[1]); hy = Math.max(hy, r.y[0]);
+    }
+    c[key + 'x'] = Math.max(lx, Math.min(hx, c[key + 'x']));
+    c[key + 'y'] = Math.max(ly, Math.min(hy, c[key + 'y']));
+  };
+  // The box, in drawing units, around a skill, its open sub-skills and its card at scale sc.
+  const focusBox = (n, sc) => {
+    const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+    const add = (x0, y0, x1, y1) => {
+      b.x0 = Math.min(b.x0, x0); b.x1 = Math.max(b.x1, x1);
+      b.y0 = Math.min(b.y0, y0); b.y1 = Math.max(b.y1, y1);
+    };
+    [n, ...(n.open ? n.kids : [])].forEach((p) => {
+      if (p.depth <= 1) { const hw = Math.max(16, p.labelW / 2); add(p.x - hw, p.y - 44, p.x + hw, p.y + 16); return; }
+      const lab = 18 + p.labelW;
+      if (p.side === 'left') add(p.x - lab, p.y - 14, p.x + 12, p.y + 14);
+      else add(p.x - 12, p.y - 14, p.x + lab, p.y + 14);
+    });
+    if (selected === n && !pop.hidden) {
+      const pw = pop.offsetWidth / sc;
+      // A very tall card is not allowed to force the zoom right out; it is clamped on screen instead.
+      const ph = Math.min(pop.offsetHeight, pxSize()[1] * 0.6) / sc;
+      const left = n.side === 'left';
+      let px;
+      let py;
+      if (n.open && n.kids.length && n.depth > 1) {
+        py = n.y - 10 - 12 / sc;
+        px = left ? n.x + 10 + 14 / sc : n.x - 10 - 14 / sc - pw;
+      } else {
+        py = n.y + 14 + 8 / sc;
+        px = left ? n.x + 12 - pw : n.x - 12;
+      }
+      add(px, py, px + pw, py + ph);
+    }
+    return b;
+  };
+  // Where the view's centre may sit so that box is fully on screen.
+  const focusRange = (n, sc) => {
+    const [w, hh] = pxSize();
+    const b = focusBox(n, sc);
+    const hw = (w / 2 - PAD) / sc;
+    const hv = (hh / 2 - PAD) / sc;
+    const span = (lo, hi) => (lo <= hi ? [lo, hi] : [(lo + hi) / 2, (lo + hi) / 2]);
+    return { x: span(b.x1 - hw, b.x0 + hw), y: span(b.y1 - hv, b.y0 + hv), b };
+  };
+  // After a click: zoom out if the box does not fit, then slide just far enough to show it.
+  const keepInView = (n) => {
+    const [w, hh] = pxSize();
+    let sc = cam.ts;
+    for (let i = 0; i < 4; i += 1) {
+      const b = focusBox(n, sc);
+      const fit = Math.min((w - 2 * PAD) / (b.x1 - b.x0), (hh - 2 * PAD) / (b.y1 - b.y0));
+      if (fit >= sc) break;
+      sc = Math.max(0.3, fit * 0.98);
+    }
+    cam.ts = sc;
+    cam.focus = n;
+    const r = focusRange(n, sc);
+    cam.tx = Math.max(r.x[0], Math.min(r.x[1], cam.tx));
+    cam.ty = Math.max(r.y[0], Math.min(r.y[1], cam.ty));
+    camWake();
   };
   const camApply = () => {
     if (!cam.s) { cam.s = cam.ts = homeScale(); }
@@ -182,9 +250,26 @@
   wrap.addEventListener('wheel', (e) => {
     if (pop.contains(e.target)) return;
     e.preventDefault();
-    // A pinch arrives as a wheel event with ctrl held; it moves in smaller steps.
-    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0022)));
+    // A trackpad pinch arrives as a wheel event with ctrl held: that zooms.
+    if (e.ctrlKey || e.metaKey) { zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.012)); return; }
+    // Two fingers on the trackpad (or a mouse wheel) slide the web around.
+    const unit = e.deltaMode === 1 ? 32 : 1;
+    const dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit / cam.ts;
+    const dy = (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * unit / cam.ts;
+    cam.tx += dx; cam.x += dx;
+    cam.ty += dy; cam.y += dy;
+    cam.touched = true;
+    clampCam(cam, cam.ts, 't');
+    camWake();
   }, { passive: false });
+  // Safari reports a pinch as its own gesture events.
+  let pinch = 1;
+  wrap.addEventListener('gesturestart', (e) => { e.preventDefault(); pinch = e.scale; });
+  wrap.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, e.scale / pinch);
+    pinch = e.scale;
+  });
   // Resting the pointer near an edge of the web pans that way; the middle is a dead zone.
   const EDGE = 0.13;
   window.addEventListener('pointermove', (e) => {
@@ -289,6 +374,10 @@
       x = left ? r.right - w.left - pop.offsetWidth : r.left - w.left;
     }
     pop.style.left = `${Math.max(0, Math.min(x, w.width - pop.offsetWidth))}px`;
+    // Never let the card hang off the bottom of the window.
+    const top = parseFloat(pop.style.top);
+    const room = Math.min(w.height, window.innerHeight - w.top) - pop.offsetHeight - 10;
+    pop.style.top = `${Math.max(0, Math.min(top, room))}px`;
   };
 
   const projectLinks = (n) => usesOf(n).map((u) => {
@@ -311,7 +400,15 @@
 
   const select = (n) => {
     selected = n && n !== root ? n : null;
-    if (selected) openPop(selected); else pop.hidden = true;
+    if (selected) openPop(selected);
+    else {
+      pop.hidden = true;
+      if (cam.focus) {
+        cam.focus = null;
+        if (!cam.touched) cam.ts = homeScale();
+        camWake();
+      }
+    }
     paint();
   };
 
@@ -409,7 +506,7 @@
   };
 
   const activate = (n) => {
-    if (n === root) { select(null); return; }
+    if (n === root) { home(); return; }
     peekCommit(n);
     const again = selected === n;
     if (n.kids.length && n.depth > 1) {
@@ -417,18 +514,23 @@
     }
     draw(true);
     select(again && !n.open ? null : again && !n.kids.length ? null : n);
-    // Bring the skill and whatever it opened into view.
-    const pts = [n, ...(n.open ? n.kids : [])];
-    const [w, hh] = pxSize();
-    const halfW = w / cam.ts / 2 - 240;
-    const halfH = hh / cam.ts / 2 - 60;
-    const x0 = Math.min(...pts.map((p) => p.x));
-    const x1 = Math.max(...pts.map((p) => p.x));
-    const y0 = Math.min(...pts.map((p) => p.y));
-    const y1 = Math.max(...pts.map((p) => p.y));
-    if (halfW > 0) cam.tx = Math.max(x1 - halfW, Math.min(x0 + halfW, cam.tx));
-    if (halfH > 0) cam.ty = Math.max(y1 - halfH, Math.min(y0 + halfH, cam.ty));
-    camWake();
+    // Bring the skill, whatever it opened and its card into view.
+    if (selected === n) keepInView(n);
+    else if (n.open) { keepInView(n); cam.focus = null; }
+  };
+  // The centre dot: back to the starting view, or from the starting view, open everything.
+  const home = () => {
+    const groups = all.filter((n) => n.depth > 1 && n.kids.length);
+    const atHome = !selected && !filtering() && !cam.touched && !groups.some((n) => n.open)
+      && Math.abs(cam.tx) < 2 && Math.abs(cam.ty) < 2;
+    if (peeking) { peekClear(peeking); peeking = null; peekAmt = 0; peekGoal = 0; }
+    filter.project = null;
+    filter.level = null;
+    applyFilter();
+    if (atHome) {
+      groups.forEach((n) => { n.open = true; });
+      draw(true);
+    }
   };
   all.forEach((n) => {
     // Clicking a faded sub-skill opens its group for real.
@@ -444,7 +546,7 @@
   window.addEventListener('resize', placePop);
 
   // ---------- Filters: two dropdowns in the page header ----------
-  const HINT = 'Click a skill for my level and where I used it. Scroll to zoom, move to an edge to pan.';
+  const HINT = 'Click a skill for my level and where I used it. Two fingers or a screen edge to move, pinch to zoom. Click Eddi to reset.';
   bar.innerHTML = `
     <label class="fsel"><span class="label">Project</span><select data-f="project"><option value="">All projects</option>${window.FILTER_PROJECTS.map((id) => `<option value="${id}">${PROJ[id].title}</option>`).join('')}</select></label>
     <label class="fsel"><span class="label">Level</span><select data-f="level"><option value="">Any level</option>${[5, 4, 3, 2, 1].map((lv) => `<option value="${lv}">Lv ${lv} · ${LEVELS[lv].name}</option>`).join('')}</select></label>

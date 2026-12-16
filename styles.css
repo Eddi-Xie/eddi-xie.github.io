@@ -1825,3 +1825,18 @@ canvas.scene {
     overflow: hidden;
   }
 }
+
+/* Skills: the home page's three links, bottom left. */
+.s-links--page {
+  position: fixed;
+  left: clamp(18px, 3vw, 44px);
+  bottom: clamp(16px, 3vh, 32px);
+  z-index: 4;
+}
+
+@media (max-width: 860px) {
+  .s-links--page {
+    position: static;
+    padding: 24px 16px 34px;
+  }
+}
