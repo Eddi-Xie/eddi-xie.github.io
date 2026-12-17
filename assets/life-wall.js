@@ -86,11 +86,16 @@ const floorFrag = (n) => `
 const haloFrag = `
   uniform sampler2D map;
   uniform vec2 spread;    // the halo's size over the screen's
+  uniform vec3 avg;       // the clip's overall light
   uniform float amt;
   varying vec2 vUv;
   void main() {
-    vec2 uv = clamp((vUv - 0.5) * spread + 0.5, 0.0, 1.0);
-    vec3 c = texture2D(map, uv).rgb;
+    vec2 at = (vUv - 0.5) * spread + 0.5;
+    vec3 c = texture2D(map, clamp(at, 0.0, 1.0)).rgb;
+    // Past the screen's edges the light melts into the clip's overall colour, so the edge
+    // pixels do not smear out into streaks.
+    float out_ = length(max(abs(at - 0.5) - 0.5, 0.0));
+    c = mix(c, avg, smoothstep(0.0, 0.3, out_));
     vec3 bright = c / max(max(c.r, c.g), max(c.b, 0.04));
     vec3 col = mix(c, bright, 0.75);
     float d = length((vUv - 0.5) * 2.0);
@@ -215,6 +220,7 @@ async function start() {
       shape: li.dataset.shape || '9:16',
       feature: li.classList.contains('lf-feature'),
       video: li.dataset.video || null,
+      poster: li.querySelector('video') ? li.querySelector('video').getAttribute('poster') : null,
       kind: li.dataset.kind || null,
       cap: li.querySelector('.lf-cap').textContent.trim(),
     })),
@@ -300,13 +306,23 @@ async function start() {
       v.loop = true;
       v.playsInline = true;
       v.crossOrigin = 'anonymous';
-      if (!reduced) v.play().catch(() => {});
+      v.preload = 'metadata';   // clips load once they come near the view
       it.el = v;
-      map = new VideoTexture(v);
+      const film = new VideoTexture(v);
+      map = film;
+      // Until its first frame plays, a clip shows its still.
+      if (it.poster) {
+        const still = new Image();
+        still.src = it.poster;
+        map = new CanvasTexture(still);
+        map.colorSpace = SRGBColorSpace;
+        still.onload = () => { map.needsUpdate = true; };
+        v.addEventListener('playing', () => { it.U.map.value = film; it.U.film.value = 1; }, { once: true });
+      }
     } else {
       map = blankArt(it, it.w, it.h);
     }
-    const U = { map: { value: map }, film: { value: it.video ? 1 : 0 }, hover: { value: 0 }, mirror: { value: 0 }, on: { value: reduced ? 1 : 0 }, size: { value: new Vector2(it.w, it.h) } };
+    const U = { map: { value: map }, film: { value: it.video && !it.poster ? 1 : 0 }, hover: { value: 0 }, mirror: { value: 0 }, on: { value: reduced ? 1 : 0 }, size: { value: new Vector2(it.w, it.h) } };
     const geo = new PlaneGeometry(it.w, it.h);
     const m = new Mesh(geo, new ShaderMaterial({ vertexShader: screenVert, fragmentShader: screenFrag, transparent: true, uniforms: U }));
     const refl = new Mesh(geo, new ShaderMaterial({ vertexShader: screenVert, fragmentShader: screenFrag, transparent: true, depthWrite: false, uniforms: { ...U, mirror: { value: 1 } } }));
@@ -329,7 +345,7 @@ async function start() {
       const hh = it.h + 1.0;
       it.halo = new Mesh(new PlaneGeometry(hw, hh), new ShaderMaterial({
         vertexShader: screenVert, fragmentShader: haloFrag, transparent: true, depthWrite: false,
-        uniforms: { map: { value: it.tinyTex }, spread: { value: new Vector2(hw / it.w, hh / it.h) }, amt: { value: 0 } },
+        uniforms: { map: { value: it.tinyTex }, avg: { value: it.light }, spread: { value: new Vector2(hw / it.w, hh / it.h) }, amt: { value: 0 } },
       }));
       it.halo.position.set(0, m.position.y, -0.04);
       it.holder.add(it.halo);
@@ -634,7 +650,7 @@ async function start() {
             if (close && it.el.paused && it !== showing) it.el.play().catch(() => {});
             else if (!close && !it.el.paused) it.el.pause();
           }
-          if (close && tick % 6 === it.i % 6) lightOf(it);
+          if (close && tick % 6 === it.i % 6 && it.el.readyState >= 2) lightOf(it);
           if (close && tick % 3 === 0 && it.el.readyState >= 2) {
             it.tiny.getContext('2d').drawImage(it.el, 0, 0, it.tiny.width, it.tiny.height);
             it.tinyTex.needsUpdate = true;
