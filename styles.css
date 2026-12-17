@@ -2379,11 +2379,13 @@ canvas.scene {
   opacity: 0;
 }
 
-.wk-links {
+.wk-links,
+.lf-links {
   display: none;
 }
 
-.stage-on .wk-links {
+.stage-on .wk-links,
+.stage-on .lf-links {
   display: flex;
   z-index: 6;
 }
@@ -2709,6 +2711,7 @@ canvas.scene {
 .from-home-hold .wk-grid,
 .from-home-hold .footer,
 .stage-wait .wk-grid,
+.stage-wait .lf-groups,
 .stage-wait .footer {
   visibility: hidden;
 }
@@ -2747,3 +2750,164 @@ canvas.scene {
 
 .from-home .wk-head .title { animation-delay: 0.56s; }
 .from-home .wk-hint { animation-delay: 0.66s; }
+
+/* Life: one long wall of clips on the grid floor (life-wall.js). Phones and browsers
+   without WebGL get the plain list: each clip at its own shape, all one height. */
+.lf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lf-jump {
+  display: flex;
+  gap: 22px;
+}
+
+.lf-jump[hidden] {
+  display: none;
+}
+
+.lf-jump button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: #1F56D0;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.25s, color 0.25s;
+}
+
+.lf-jump button:hover,
+.lf-jump button.on {
+  opacity: 1;
+}
+
+.lf-jump button.on {
+  color: var(--ink);
+}
+
+.lf-group {
+  margin-top: 34px;
+}
+
+.lf-name {
+  margin: 0 0 14px;
+  font: 400 30px/1.1 var(--serif);
+}
+
+.lf-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.lf-pic {
+  position: relative;
+  display: block;
+  height: 250px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: radial-gradient(70% 60% at 50% 42%, rgba(47, 107, 234, 0.12), transparent 70%), #F7F9FD;
+  box-shadow: var(--shadow);
+}
+
+.lf-feature .lf-pic {
+  height: 340px;
+}
+
+.lf-pic video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lf-cap {
+  max-width: 28ch;
+  color: var(--ink-2);
+  font: 400 13.5px/1.35 var(--sans);
+}
+
+@media (max-width: 600px) {
+  .lf-pic { height: 190px; }
+  .lf-feature .lf-pic { height: 260px; }
+}
+
+.lf-back {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(16px, 3vh, 32px);
+  z-index: 6;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: #1F56D0;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.lf-near .lf-back {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.stage-on .lf-groups {
+  display: none;
+}
+
+.stage-on .lf-head {
+  position: relative;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.stage-on .lf-head > * {
+  pointer-events: auto;
+}
+
+.stage-on .lf-head,
+.stage-on .lf-links {
+  transition: opacity 0.4s;
+}
+
+.lf-near .lf-head {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lf-near .lf-head > * {
+  pointer-events: none;
+}
+
+.lf-near .lf-links {
+  opacity: 0.4;
+}
+
+.from-home .lf-jump {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.74s both;
+}

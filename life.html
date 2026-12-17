@@ -4,15 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Life · Eddi Xie</title>
-  <meta name="description" content="What Eddi Xie does outside work: film and music, sport, and cooking.">
+  <meta name="description" content="What Eddi Xie does outside work: sport, film and music, and cooking.">
   <meta property="og:title" content="Life · Eddi Xie">
-  <meta property="og:description" content="What Eddi Xie does outside work: film and music, sport, and cooking.">
-  <meta property="og:image" content="https://eddi-xie.github.io/assets/teleop-poster.jpg">
+  <meta property="og:description" content="What Eddi Xie does outside work: sport, film and music, and cooking.">
+  <meta property="og:image" content="https://eddi-xie.github.io/assets/life-muaythai-poster.jpg">
   <meta name="theme-color" content="#E3EAF8">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=33">
+  <link rel="stylesheet" href="styles.css?v=34">
+  <script>if(innerWidth>980){document.documentElement.classList.add("stage-wait");setTimeout(function(){document.documentElement.classList.remove("stage-wait")},8000)}try{if(sessionStorage.getItem("from-home")){sessionStorage.removeItem("from-home");document.documentElement.classList.add("from-home")}}catch(e){}</script>
 </head>
 <body class="wide">
   <a class="skip" href="#main">Skip to content</a>
@@ -27,24 +28,51 @@
   </header>
 
   <main id="main" class="page">
-    <div class="section-head tight">
-      <h1 class="title">Outside <em>work</em></h1>
+    <div class="lf-head">
+      <div><h1 class="title wk-title">Life</h1><p class="muted small wk-hint lf-hint">Scroll sideways or pick a section. Click a screen to play it.</p></div>
+      <nav class="lf-jump" aria-label="Life sections" hidden></nav>
     </div>
-    <nav class="life-grid" aria-label="Life sections">
-      <a class="mtile b-crea" href="creative.html" data-cover="creative">
-        <span class="mtile-name">Creative</span>
-        <span class="mtile-line">Film edits and guitar.</span>
-      </a>
-      <a class="mtile b-elec" href="sport.html" data-cover="sport">
-        <span class="mtile-name">Sport</span>
-        <span class="mtile-line">Muay Thai, snowboarding, volleyball, tennis.</span>
-      </a>
-      <a class="mtile b-mech" href="cooking.html" data-cover="cooking">
-        <span class="mtile-name">Cooking</span>
-        <span class="mtile-line">Timelapses and plates.</span>
-      </a>
-    </nav>
+
+    <!-- Each clip keeps its own shape (data-shape is width:height). data-feature makes a
+         screen larger. Blank entries stand in for clips that are not in yet. -->
+    <div class="lf-groups">
+      <section class="lf-group" id="sport">
+        <h2 class="lf-name">Sport</h2>
+        <ul class="lf-list">
+          <li class="lf-item lf-feature" data-shape="9:16" data-video="assets/life-muaythai.mp4">
+            <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life-muaythai.mp4" poster="assets/life-muaythai-poster.jpg" muted loop playsinline preload="none"></video></span>
+            <span class="lf-cap">UBC Muay Thai Club recap, my edit</span>
+          </li>
+          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Snowboarding</span></li>
+          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Muay Thai training</span></li>
+          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Football</span></li>
+          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Tennis</span></li>
+          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Muay Thai club promo</span></li>
+        </ul>
+      </section>
+      <section class="lf-group" id="creative">
+        <h2 class="lf-name">Creative</h2>
+        <ul class="lf-list">
+          <li class="lf-item lf-feature" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Nature film</span></li>
+          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Nature</span></li>
+          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Nature</span></li>
+          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Guitar</span></li>
+          <li class="lf-item" data-shape="4:5"><span class="lf-pic lf-blank" style="aspect-ratio:4/5"></span><span class="lf-cap">Nature</span></li>
+          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Nature</span></li>
+          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Nature</span></li>
+        </ul>
+      </section>
+      <section class="lf-group" id="cooking">
+        <h2 class="lf-name">Cooking</h2>
+        <ul class="lf-list">
+          <li class="lf-item lf-feature" data-shape="4:5" data-kind="Photo reel"><span class="lf-pic lf-blank" style="aspect-ratio:4/5"></span><span class="lf-cap">Food photos, one after another</span></li>
+          <li class="lf-item" data-shape="9:16" data-kind="Timelapse"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Cooking timelapse</span></li>
+          <li class="lf-item" data-shape="1:1" data-kind="Photo reel"><span class="lf-pic lf-blank" style="aspect-ratio:1/1"></span><span class="lf-cap">Plates</span></li>
+        </ul>
+      </section>
+    </div>
   </main>
+  <p class="s-links s-links--page lf-links"><a href="mailto:eddi.xie@mail.utoronto.ca">Email</a><a href="https://www.linkedin.com/in/eddixie/">LinkedIn</a><a href="https://github.com/Eddi-Xie">GitHub</a></p>
 
   <footer class="footer">
     <div>
@@ -59,6 +87,6 @@
     </div>
   </footer>
   <script src="assets/site.js"></script>
-
+  <script type="module" src="assets/life-wall.js?v=1"></script>
 </body>
 </html>
