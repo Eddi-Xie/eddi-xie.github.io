@@ -531,6 +531,35 @@ async function start() {
   title.renderOrder = 6;
   title.raycast = () => {};
   pj.add(title);
+  // Its reflection on the floor: the world behind the glass (a picture of it, drawn a few
+  // times a second once the world is built) with the title on top, fading with depth.
+  const reflU = { map: { value: blank }, title: { value: titleTex }, on: pj.userData.uniforms.on, hover: pj.userData.uniforms.hover, size: pj.userData.uniforms.size };
+  pj.userData.refl.material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    uniforms: reflU,
+    vertexShader: basicVert,
+    fragmentShader: `
+      uniform sampler2D map;
+      uniform sampler2D title;
+      uniform float on;
+      uniform float hover;
+      uniform vec2 size;
+      varying vec2 vUv;
+      float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+      void main() {
+        vec4 w = texture2D(map, vUv);
+        vec4 t = texture2D(title, vUv);
+        vec3 col = mix(mix(vec3(0.93, 0.95, 0.99), w.rgb, w.a), t.rgb, t.a);
+        col *= (0.9 + 0.22 * hover) * on;
+        vec2 p = (vUv - 0.5) * size;
+        float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * on * 0.22 * pow(1.0 - vUv.y, 2.5);
+        if (a < 0.002) discard;
+        gl_FragColor = vec4(col, a);
+        #include <colorspace_fragment>
+      }`,
+  });
 
   // Its floor is level with this one, so it reads as the same floor carrying on behind the
   // glass, and the view the page opens with stands just behind the glass, up high: stepping
@@ -541,6 +570,10 @@ async function start() {
   const portalSun = new DirectionalLight(0xffffff, 0);
   scene.add(portalSun);
   let pw = null;         // the world, once it is built
+  let peekRT = null;     // the picture the screen's floor reflection shows
+  const PEEK_D = 1.4;
+  const peek = new PerspectiveCamera((2 * Math.atan(SH / 2 / PEEK_D) * 180) / Math.PI, SW / SH, 0.01, 30);
+  const peekAt = new Vector3();
   let sky = null;
   // The sky of that world: the Projects page's own background, drawn on a far sheet that
   // exactly fills the view the page opens with.
@@ -606,6 +639,10 @@ async function start() {
     w.root.add(sky);
     w.settle(w.items[0]);
     pw = w;
+    // The screen's reflection on the floor shows that world too: a small square-on picture
+    // of it, drawn a few times a second.
+    peekRT = new WebGLRenderTarget(200, Math.round((200 * SH) / SW));
+    reflU.map.value = peekRT.texture;
     placePortal();
     pw.root.visible = !window.matchMedia('(max-width: 700px)').matches;
     scene.add(pw.root);
@@ -1122,6 +1159,19 @@ async function start() {
     homeParts().forEach((o) => { if (on) { o.userData.wasVisible = o.visible; o.visible = false; } else if ('wasVisible' in o.userData) o.visible = o.userData.wasVisible; });
     pw.mats.forEach((mt) => { mt.stencilFunc = on ? 519 : 514; });
   };
+  // Draws the world behind the Projects glass, seen square-on, for the floor reflection.
+  const peekNow = () => {
+    pj.getWorldPosition(peekAt);
+    peek.position.set(Math.sin(pj.rotation.y), 0, Math.cos(pj.rotation.y)).multiplyScalar(PEEK_D).add(peekAt);
+    peek.lookAt(peekAt);
+    crossOver(true);
+    pw.items.forEach((it) => { it.mirror.visible = false; });
+    renderer.setRenderTarget(peekRT);
+    renderer.render(scene, peek);
+    renderer.setRenderTarget(null);
+    pw.items.forEach((it) => { it.mirror.visible = true; });
+    crossOver(false);
+  };
   const comeBack = () => {
     crossOver(false);
     light(0);
@@ -1311,6 +1361,7 @@ async function start() {
       // The first frame with the Projects world draws all of it, even what is out of view,
       // so nothing new has to be sent to the graphics card halfway through stepping in.
       const warm = [];
+      if (pw && pw.root.visible && !leaving && (!pw.warm || tick % 4 === 1)) peekNow();
       if (pw && !pw.warm) {
         pw.warm = true;
         pw.root.traverse((o) => { if (o.frustumCulled) { warm.push(o); o.frustumCulled = false; } });
@@ -1322,11 +1373,12 @@ async function start() {
         // shows that frame until its own stage is drawing the same view, then carries on.
         leaving.gone = true;
         try {
+          // At the screen's full resolution, so the picture is as sharp as the page after it.
           const c = document.createElement('canvas');
-          c.width = canvas.clientWidth;
-          c.height = canvas.clientHeight;
-          c.getContext('2d').drawImage(renderer.domElement, 0, 0, c.width, c.height);
-          sessionStorage.setItem('portal-shot', c.toDataURL('image/jpeg', 0.86));
+          c.width = renderer.domElement.width;
+          c.height = renderer.domElement.height;
+          c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+          sessionStorage.setItem('portal-shot', c.toDataURL('image/jpeg', 0.84));
           sessionStorage.setItem('portal', JSON.stringify({ t: pw.time.value, turn: pw.items[0].turn }));
         } catch (err) { /* private mode: the page still opens, without the hand-over */ }
         location.href = leaving.m.userData.href;
