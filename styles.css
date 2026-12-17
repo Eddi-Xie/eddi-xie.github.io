@@ -2841,6 +2841,34 @@ canvas.scene {
   object-fit: cover;
 }
 
+/* An album in the plain list: its photos side by side, one at a time, swiped sideways. */
+.lf-pic.lf-album {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.lf-album::-webkit-scrollbar {
+  display: none;
+}
+
+.lf-album img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scroll-snap-align: start;
+}
+
+@media (hover: none) {
+  .lf-album + .lf-cap::after {
+    content: "  \00B7  swipe for more";
+    color: var(--ink-3);
+  }
+}
+
 .lf-cap {
   max-width: 28ch;
   color: var(--ink-2);
@@ -2943,6 +2971,20 @@ canvas.scene {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.lf-frame .lf-page {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lf-view-count {
+  margin-left: 14px;
+  font: 400 11.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  vertical-align: 0.35em;
+  opacity: 0.8;
 }
 
 .lf-view-cap,

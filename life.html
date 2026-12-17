@@ -12,7 +12,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=36">
+  <link rel="stylesheet" href="styles.css?v=37">
   <script>if(innerWidth>980){document.documentElement.classList.add("stage-wait");setTimeout(function(){document.documentElement.classList.remove("stage-wait")},8000)}try{if(sessionStorage.getItem("from-home")){sessionStorage.removeItem("from-home");document.documentElement.classList.add("from-home")}}catch(e){}</script>
 </head>
 <body class="wide">
@@ -29,7 +29,7 @@
 
   <main id="main" class="page">
     <div class="lf-head">
-      <div><h1 class="title wk-title">Life</h1><p class="muted small wk-hint lf-hint">Scroll sideways or pick a section. Click a screen to play it.</p></div>
+      <div><h1 class="title wk-title">Life</h1><p class="muted small wk-hint lf-hint">Scroll sideways or pick a section. Click a screen to open it.</p></div>
       <nav class="lf-jump" aria-label="Life sections" hidden></nav>
     </div>
 
@@ -64,22 +64,27 @@
       </section>
       <section class="lf-group" id="cooking">
         <h2 class="lf-name">Cooking</h2>
+        <!-- An album (data-photos) is one screen that flips through its photos. -->
         <ul class="lf-list">
-          <li class="lf-item lf-feature" data-shape="4:5" data-video="assets/life/food-reel-a.mp4">
-            <span class="lf-pic frame" style="aspect-ratio:4/5"><video src="assets/life/food-reel-a.mp4" poster="assets/life/food-reel-a-poster.jpg" muted loop playsinline preload="none"></video></span>
-            <span class="lf-cap">A few years of dinners</span>
+          <li class="lf-item lf-feature" data-shape="3:4" data-kind="Album" data-photos="assets/life/food/fancy-01.jpg assets/life/food/fancy-02.jpg assets/life/food/fancy-03.jpg assets/life/food/fancy-04.jpg assets/life/food/fancy-05.jpg assets/life/food/fancy-06.jpg assets/life/food/fancy-07.jpg assets/life/food/fancy-08.jpg assets/life/food/fancy-09.jpg assets/life/food/fancy-10.jpg assets/life/food/fancy-11.jpg assets/life/food/fancy-12.jpg assets/life/food/fancy-13.jpg assets/life/food/fancy-14.jpg">
+            <span class="lf-pic lf-album" style="aspect-ratio:3/4"><img src="assets/life/food/fancy-01.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-02.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-03.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-04.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-05.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-06.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-07.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-08.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-09.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-10.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-11.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-12.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-13.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-14.jpg" alt="" loading="lazy" decoding="async"></span>
+            <span class="lf-cap">Fancier meals</span>
           </li>
           <li class="lf-item" data-shape="9:16" data-video="assets/life/food-clip-1.mp4">
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/food-clip-1.mp4" poster="assets/life/food-clip-1-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">Beef rice bowl, soft egg</span>
           </li>
-          <li class="lf-item" data-shape="1:1" data-video="assets/life/food-reel-b.mp4">
-            <span class="lf-pic frame" style="aspect-ratio:1/1"><video src="assets/life/food-reel-b.mp4" poster="assets/life/food-reel-b-poster.jpg" muted loop playsinline preload="none"></video></span>
-            <span class="lf-cap">More plates</span>
+          <li class="lf-item" data-shape="3:4" data-kind="Album" data-photos="assets/life/food/family-01.jpg assets/life/food/family-02.jpg assets/life/food/family-03.jpg assets/life/food/family-04.jpg assets/life/food/family-05.jpg assets/life/food/family-06.jpg assets/life/food/family-07.jpg assets/life/food/family-08.jpg assets/life/food/family-09.jpg assets/life/food/family-10.jpg assets/life/food/family-11.jpg assets/life/food/family-12.jpg assets/life/food/family-13.jpg assets/life/food/family-14.jpg assets/life/food/family-15.jpg assets/life/food/family-16.jpg assets/life/food/family-17.jpg assets/life/food/family-18.jpg">
+            <span class="lf-pic lf-album" style="aspect-ratio:3/4"><img src="assets/life/food/family-01.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-02.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-03.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-04.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-05.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-06.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-07.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-08.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-09.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-10.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-11.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-12.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-13.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-14.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-15.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-16.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-17.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/family-18.jpg" alt="" loading="lazy" decoding="async"></span>
+            <span class="lf-cap">Family meals</span>
           </li>
           <li class="lf-item" data-shape="9:16" data-video="assets/life/food-clip-2.mp4">
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/food-clip-2.mp4" poster="assets/life/food-clip-2-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">Noodle bowl, soft egg</span>
+          </li>
+          <li class="lf-item" data-shape="3:4" data-kind="Album" data-photos="assets/life/food/random-01.jpg assets/life/food/random-02.jpg assets/life/food/random-03.jpg assets/life/food/random-04.jpg assets/life/food/random-05.jpg assets/life/food/random-06.jpg assets/life/food/random-07.jpg assets/life/food/random-08.jpg assets/life/food/random-09.jpg assets/life/food/random-10.jpg assets/life/food/random-11.jpg assets/life/food/random-12.jpg assets/life/food/random-13.jpg assets/life/food/random-14.jpg assets/life/food/random-15.jpg assets/life/food/random-16.jpg assets/life/food/random-17.jpg assets/life/food/random-18.jpg assets/life/food/random-19.jpg assets/life/food/random-20.jpg">
+            <span class="lf-pic lf-album" style="aspect-ratio:3/4"><img src="assets/life/food/random-01.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-02.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-03.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-04.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-05.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-06.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-07.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-08.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-09.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-10.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-11.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-12.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-13.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-14.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-15.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-16.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-17.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-18.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-19.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/random-20.jpg" alt="" loading="lazy" decoding="async"></span>
+            <span class="lf-cap">Random meals</span>
           </li>
           <li class="lf-item" data-shape="9:16" data-video="assets/life/food-clip-3.mp4">
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/food-clip-3.mp4" poster="assets/life/food-clip-3-poster.jpg" muted loop playsinline preload="none"></video></span>
@@ -104,6 +109,6 @@
     </div>
   </footer>
   <script src="assets/site.js"></script>
-  <script type="module" src="assets/life-wall.js?v=4"></script>
+  <script type="module" src="assets/life-wall.js?v=5"></script>
 </body>
 </html>
