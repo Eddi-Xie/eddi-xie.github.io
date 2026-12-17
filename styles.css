@@ -2852,29 +2852,6 @@ canvas.scene {
   .lf-feature .lf-pic { height: 260px; }
 }
 
-.lf-back {
-  position: fixed;
-  left: 50%;
-  bottom: clamp(16px, 3vh, 32px);
-  z-index: 6;
-  padding: 6px 2px;
-  border: 0;
-  background: none;
-  color: #1F56D0;
-  font: 400 12.5px/1.4 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transform: translateX(-50%);
-  opacity: 0;
-  pointer-events: none;
-  cursor: pointer;
-  transition: opacity 0.3s;
-}
-
-.lf-near .lf-back {
-  opacity: 1;
-  pointer-events: auto;
-}
 
 .stage-on .lf-groups {
   display: none;
@@ -2910,4 +2887,94 @@ canvas.scene {
 
 .from-home .lf-jump {
   animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.74s both;
+}
+
+/* Life: a clip stepped up to fills the window, over a blurred copy of its own colours. */
+.lf-view {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #1B2233;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.lf-view.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lf-amb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: blur(46px) saturate(1.3);
+  transform: scale(1.2);
+}
+
+.lf-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 14, 24, 0.16);
+  pointer-events: none;
+}
+
+.lf-frame {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  box-shadow: 0 30px 90px rgba(5, 10, 25, 0.28);
+  cursor: pointer;
+}
+
+.lf-frame video,
+.lf-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lf-view-cap,
+.lf-view-keys,
+.lf-back {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(16px, 3vh, 32px);
+  margin: 0;
+  color: #fff;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.35);
+}
+
+.lf-view-cap {
+  left: clamp(18px, 3vw, 44px);
+  font: 400 26px/1.1 var(--serif);
+}
+
+.lf-view-keys,
+.lf-back {
+  font: 400 11.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lf-view-keys {
+  right: clamp(18px, 3vw, 44px);
+  opacity: 0.8;
+}
+
+.lf-back {
+  left: 50%;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  transform: translateX(-50%);
+  cursor: pointer;
 }

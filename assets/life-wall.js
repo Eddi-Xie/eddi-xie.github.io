@@ -3,12 +3,14 @@
 //   its own clip's shape, all on one floor line; a feature screen is taller.
 // - Glide along the wall with a scroll (two fingers or the wheel), by moving the pointer to
 //   an edge, with the arrow keys, or with the section menu.
-// - Hovering a screen brings it forward. Clicking steps up to it and plays it.
+// - Each playing clip casts its own colours on the floor and the air around its screen.
+// - Hovering a screen brings it forward. Clicking steps up to it until the clip fills the
+//   window over a soft, blurred copy of its own colours; scrolling then moves clip to clip.
 // The screens come from the list in life.html, which stays what phones and browsers
 // without WebGL get.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, ShaderMaterial,
-  CanvasTexture, VideoTexture, SRGBColorSpace, Vector3, Vector2, Raycaster,
+  CanvasTexture, VideoTexture, SRGBColorSpace, Vector3, Vector2, Raycaster, Color,
 } from './vendor/three-gltf.min.js';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,10 +40,14 @@ const floorVert = `
     vP = vec2(position.x, -position.y);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
-const floorFrag = `
+const floorFrag = (n) => `
+  #define N ${n}
   varying vec2 vP;
   uniform float time;
   uniform vec2 centre;
+  uniform vec3 glowP[N];    // where the light lands in front of each screen (x, z) and the wall's angle there
+  uniform vec2 glowS[N];    // half the screen's width, and how bright its light is
+  uniform vec3 glowC[N];
   float lines(vec2 p, float cell) {
     vec2 q = p / cell;
     vec2 g = abs(fract(q - 0.5) - 0.5) / fwidth(q);
@@ -58,7 +64,39 @@ const floorFrag = `
     float wave = 0.5 + 0.5 * sin(q.x * 7.0 + q.y * 4.0 + time * 0.9);
     float dotv = smoothstep(0.0045, 0.002, length(c)) * (0.35 + 1.1 * wave);
     float ink = (minor * 0.2 + major * 0.38 + dotv * 0.5) * fade;
-    gl_FragColor = vec4(vec3(0.03, 0.14, 0.82), min(ink, 1.0));
+    vec3 col = vec3(0.03, 0.14, 0.82) * ink;
+    float alpha = ink;
+    // Light spilling from the clips onto the floor, as wide as each screen.
+    for (int i = 0; i < N; i++) {
+      if (glowS[i].y < 0.002) continue;
+      vec2 r = vP - glowP[i].xy;
+      float a = glowP[i].z;
+      vec2 l = vec2(dot(r, vec2(cos(a), sin(a))), dot(r, vec2(-sin(a), cos(a))));
+      float gd = length(vec2(max(abs(l.x) - glowS[i].x * 0.75, 0.0), l.y * 1.4));
+      float ga = exp(-gd * 2.6) * 0.3 * glowS[i].y;
+      col += glowC[i] * ga;
+      alpha += ga;
+    }
+    gl_FragColor = vec4(col / max(alpha, 0.0001), min(alpha, 1.0));
+    #include <colorspace_fragment>
+  }`;
+
+// The soft light in the air behind a playing clip: a tiny, blurry copy of the clip itself,
+// spread past its edges and made bright, so each part of the picture lights the air beside it.
+const haloFrag = `
+  uniform sampler2D map;
+  uniform vec2 spread;    // the halo's size over the screen's
+  uniform float amt;
+  varying vec2 vUv;
+  void main() {
+    vec2 uv = clamp((vUv - 0.5) * spread + 0.5, 0.0, 1.0);
+    vec3 c = texture2D(map, uv).rgb;
+    vec3 bright = c / max(max(c.r, c.g), max(c.b, 0.04));
+    vec3 col = mix(c, bright, 0.75);
+    float d = length((vUv - 0.5) * 2.0);
+    float a = pow(max(0.0, 1.0 - d), 1.6) * amt;
+    if (a < 0.002) discard;
+    gl_FragColor = vec4(col, a);
     #include <colorspace_fragment>
   }`;
 
@@ -212,16 +250,45 @@ async function start() {
   // A point on the circle of radius r at distance d along the wall, and the way it faces.
   const onArc = (d, r, y, v) => { const a = angleAt(d); return v.set(Math.sin(a) * r, y, -Math.cos(a) * r); };
 
+  const N = screens.length;
   const floor = new Mesh(new PlaneGeometry(80, 80), new ShaderMaterial({
     vertexShader: floorVert,
-    fragmentShader: floorFrag,
+    fragmentShader: floorFrag(N),
     transparent: true,
     depthWrite: false,
-    uniforms: { time: { value: 0 }, centre: { value: new Vector2() } },
+    uniforms: {
+      time: { value: 0 },
+      centre: { value: new Vector2() },
+      glowP: { value: screens.map(() => new Vector3()) },
+      glowS: { value: screens.map(() => new Vector2()) },
+      glowC: { value: screens.map(() => new Color()) },
+    },
   }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
   const fU = floor.material.uniforms;
+
+  // A clip's light is the average colour of what it shows, a little richer, sampled from a
+  // tiny copy of the frame a few times a second.
+  const sampler = document.createElement('canvas');
+  sampler.width = 6;
+  sampler.height = 6;
+  const sg = sampler.getContext('2d', { willReadFrequently: true });
+  const lightOf = (it) => {
+    try {
+      sg.drawImage(it.el, 0, 0, 6, 6);
+      const px = sg.getImageData(0, 0, 6, 6).data;
+      let r = 0; let g = 0; let b = 0;
+      for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; }
+      const n = (px.length / 4) * 255;
+      it.want.setRGB(r / n, g / n, b / n, SRGBColorSpace);
+      // Light, not shade: the clip's hue made richer, at full brightness.
+      const grey = (it.want.r + it.want.g + it.want.b) / 3;
+      const rich = [it.want.r, it.want.g, it.want.b].map((v) => Math.max(0, grey + (v - grey) * 1.8));
+      const top = Math.max(...rich, 0.001);
+      it.want.setRGB(...rich.map((v) => v / top));
+    } catch (err) { /* frame not ready yet */ }
+  };
 
   const meshes = [];
   screens.forEach((it, i) => {
@@ -248,6 +315,25 @@ async function start() {
     refl.position.y = -m.position.y;
     it.holder = new Group();
     it.holder.add(m, refl);
+    // Clips get their light: on the floor (see floorFrag) and in the air behind the screen.
+    it.light = new Color(0, 0, 0);
+    it.want = new Color(0, 0, 0);
+    it.glow = 0;
+    if (it.el) {
+      it.tiny = document.createElement('canvas');
+      it.tiny.width = Math.max(4, Math.round(16 * Math.min(1, it.w / it.h)));
+      it.tiny.height = Math.max(4, Math.round(16 * Math.min(1, it.h / it.w)));
+      it.tinyTex = new CanvasTexture(it.tiny);
+      it.tinyTex.colorSpace = SRGBColorSpace;
+      const hw = it.w + 1.3;
+      const hh = it.h + 1.0;
+      it.halo = new Mesh(new PlaneGeometry(hw, hh), new ShaderMaterial({
+        vertexShader: screenVert, fragmentShader: haloFrag, transparent: true, depthWrite: false,
+        uniforms: { map: { value: it.tinyTex }, spread: { value: new Vector2(hw / it.w, hh / it.h) }, amt: { value: 0 } },
+      }));
+      it.halo.position.set(0, m.position.y, -0.04);
+      it.holder.add(it.halo);
+    }
     it.holder.rotation.y = -angleAt(it.s);
     onArc(it.s, R, 0, it.holder.position);
     m.userData.it = it;
@@ -256,6 +342,10 @@ async function start() {
     it.U = U;
     it.i = i;
     it.hover = 0;
+    onArc(it.s, R - 0.42, 0, fU.glowP.value[i]);
+    fU.glowP.value[i].set(fU.glowP.value[i].x, fU.glowP.value[i].z, angleAt(it.s));
+    fU.glowS.value[i].set(it.w / 2, 0);
+    fU.glowC.value[i] = it.light;
     scene.add(it.holder);
     meshes.push(m);
   });
@@ -272,12 +362,16 @@ async function start() {
   stage.className = 'wk-stage-wrap';
   const hint = document.createElement('div');
   hint.className = 's-hint';
-  const back = document.createElement('button');
-  back.type = 'button';
-  back.className = 'lf-back';
-  back.textContent = 'Step back';
   stage.append(canvas, hint);
-  document.body.append(stage, back);
+  // The full-window view: the clip itself, over a blurred copy of its own colours.
+  const view = document.createElement('div');
+  view.className = 'lf-view';
+  view.innerHTML = '<canvas class="lf-amb" width="96" height="60"></canvas><div class="lf-frame"></div><p class="lf-view-cap"></p><p class="lf-view-keys">Scroll or arrow keys for the next clip</p><button type="button" class="lf-back">Step back</button>';
+  const amb = view.querySelector('.lf-amb');
+  const ag = amb.getContext('2d');
+  const frameEl = view.querySelector('.lf-frame');
+  const capEl = view.querySelector('.lf-view-cap');
+  document.body.append(stage, view);
   document.body.classList.add('stage-on');
 
   // The section menu.
@@ -286,27 +380,41 @@ async function start() {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = gp.name;
-    b.addEventListener('click', () => { focus = null; goal = clampS(gp.from + see() * 0.92); });
+    b.addEventListener('click', () => { stepBack(); goal = clampS(gp.from + SEE * 0.92); });
     jump.append(b);
     gp.button = b;
   });
   jump.hidden = false;
 
   // Where along the wall the view is (`at`), and where it is heading (`goal`).
-  const see = () => SEE;
   const clampS = (d) => {
-    const lo = Math.min(length / 2, see() * 0.92);
-    const hi = Math.max(length / 2, length - see() * 0.92);
+    const lo = Math.min(length / 2, SEE * 0.92);
+    const hi = Math.max(length / 2, length - SEE * 0.92);
     return Math.min(hi, Math.max(lo, d));
   };
   let goal = clampS(0);
   let at = goal;
   let focus = null;   // the screen stepped up to, if any
   let zoom = 0;       // 0 on the wall view, 1 stepped up to `focus`
+  const near = { s: 0, y: 0, d: 0 };   // the stepped-up view, eased from clip to clip
+  let showing = null; // the clip shown full-window, once the view has arrived
   let hot = null;
   const mouse = new Vector2(9, 9);
   const lean = new Vector2();
   let edge = 0;
+
+  // The size and place of a clip in the full-window view: as large as fits, in the middle.
+  const fitRect = (it) => {
+    const W = window.innerWidth;
+    const Hh = window.innerHeight;
+    const h = Math.min(Hh * 0.84, (W * 0.88 * it.h) / it.w);
+    return { w: (h * it.w) / it.h, h, W, Hh };
+  };
+  const distFor = (it) => {
+    const tanH = Math.tan((FOV * Math.PI) / 360);
+    const r = fitRect(it);
+    return (it.h * r.Hh) / (2 * tanH * r.h);
+  };
 
   const ray = new Raycaster();
   const pick = (e) => {
@@ -316,37 +424,97 @@ async function start() {
     return hit ? hit.object.userData.it : null;
   };
   canvas.addEventListener('pointermove', (e) => {
-    hot = pick(e);
+    hot = focus ? null : pick(e);
     canvas.style.cursor = hot ? 'pointer' : '';
     // Near the left or right edge, the view glides that way.
     const x = e.clientX / window.innerWidth;
     edge = x < 0.07 ? -(0.07 - x) / 0.07 : x > 0.93 ? (x - 0.93) / 0.07 : 0;
   });
   canvas.addEventListener('pointerleave', () => { hot = null; edge = 0; mouse.set(9, 9); });
+
+  // The clip in the full-window view is the very same video as on the wall, moved into the
+  // page, so it carries on without a jump; a stand-in shows its picture.
+  const hide = () => {
+    if (!showing) return;
+    const it = showing;
+    showing = null;
+    view.classList.remove('on');
+    if (it.el) it.el.muted = true;
+    setTimeout(() => {
+      if (showing === it) return;
+      if (it.el && it.el.parentNode === frameEl) { it.el.remove(); it.el.play().catch(() => {}); }
+      if (!showing) frameEl.replaceChildren();
+    }, 450);
+  };
+  const show = (it) => {
+    if (showing !== it) it.since = performance.now();
+    showing = it;
+    const r = fitRect(it);
+    frameEl.style.width = `${r.w}px`;
+    frameEl.style.height = `${r.h}px`;
+    frameEl.style.borderRadius = `${(0.028 / it.h) * r.h}px`;
+    if (it.el) {
+      frameEl.replaceChildren(it.el);
+      it.el.muted = false;
+      it.el.play().catch(() => {});
+    } else {
+      if (!it.pic) { it.pic = new Image(); it.pic.src = it.U.map.value.image.toDataURL('image/jpeg', 0.9); }
+      frameEl.replaceChildren(it.pic);
+    }
+    capEl.textContent = it.cap;
+    view.classList.add('on');
+  };
+  const goTo = (it) => {
+    if (it === focus) return;
+    if (!focus) { near.s = it.s; near.y = LIFT + it.h / 2; near.d = distFor(it); }
+    hide();
+    focus = it;
+    hot = null;
+    goal = clampS(it.s);
+  };
   const stepBack = () => {
-    if (!focus) return;
-    if (focus.el) focus.el.muted = true;
+    hide();
     focus = null;
   };
+  const neighbour = (dir) => screens[Math.min(N - 1, Math.max(0, focus.i + dir))];
   canvas.addEventListener('click', (e) => {
     const it = pick(e);
     if (!it || it === focus) { stepBack(); return; }
-    focus = it;
-    goal = clampS(it.s);
-    if (it.el) { it.el.muted = false; it.el.play().catch(() => {}); }
+    goTo(it);
   });
-  back.addEventListener('click', stepBack);
+  view.querySelector('.lf-back').addEventListener('click', stepBack);
+  // A click on the blurred colours steps back; a click on the clip pauses or plays it.
+  view.addEventListener('click', (e) => { if (e.target === view || e.target === amb || e.target === capEl) stepBack(); });
+  frameEl.addEventListener('click', () => { if (showing && showing.el) { if (showing.el.paused) showing.el.play().catch(() => {}); else showing.el.pause(); } });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') stepBack();
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { stepBack(); goal = clampS(goal + (e.key === 'ArrowRight' ? 1.2 : -1.2)); }
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
+    if (focus) goTo(neighbour(dir));
+    else goal = clampS(goal + dir * 1.2);
   });
-  // Two-finger scrolls and the wheel both move along the wall.
+  // Two-finger scrolls and the wheel move along the wall, or from clip to clip when one is
+  // stepped up to.
+  // One swipe moves one clip: after a move, the rest of that gesture (a trackpad keeps
+  // sending scrolls as it coasts) is ignored until the scrolling pauses.
+  let swipe = 0;
+  let lastWheel = 0;
+  let locked = false;
   window.addEventListener('wheel', (e) => {
     if (e.ctrlKey || !document.body.classList.contains('stage-on')) return;
     e.preventDefault();
-    stepBack();
     const px = e.deltaMode === 1 ? 32 : 1;
-    goal = clampS(goal + (e.deltaX + e.deltaY) * px * 0.0032);
+    const d = (e.deltaX + e.deltaY) * px;
+    if (focus) {
+      const now = performance.now();
+      if (now - lastWheel > 250) { locked = false; swipe = 0; }
+      lastWheel = now;
+      if (locked) return;
+      swipe += d;
+      if (Math.abs(swipe) > 60) { goTo(neighbour(Math.sign(swipe))); locked = true; }
+      return;
+    }
+    goal = clampS(goal + d * 0.0032);
   }, { passive: false });
 
   const eye = new Vector3();
@@ -359,12 +527,14 @@ async function start() {
   const side = new Vector3();
   let prev = performance.now();
   let t = 0;
+  let tick = 0;
   let shown = false;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
     if (!document.hidden && document.body.classList.contains('stage-on')) {
       t += dt;
+      tick += 1;
       const W = window.innerWidth;
       const Hh = window.innerHeight;
       if (canvas.width !== Math.round(W * renderer.getPixelRatio()) || canvas.height !== Math.round(Hh * renderer.getPixelRatio())) renderer.setSize(W, Hh, false);
@@ -375,7 +545,8 @@ async function start() {
 
       if (edge && !focus) goal = clampS(goal + edge * dt * 2.4);
       // Weighted glide: the view eases toward its goal, never jumps.
-      at += (goal - at) * (1 - Math.exp(-dt * (reduced ? 30 : 4.2)));
+      const ease = 1 - Math.exp(-dt * (reduced ? 30 : 4.2));
+      at += (goal - at) * ease;
       zoom += ((focus ? 1 : 0) - zoom) * (1 - Math.exp(-dt * (reduced ? 30 : 3.6)));
       if (mouse.x < 5) lean.lerp(mouse, 1 - Math.exp(-dt * 2.5));
 
@@ -384,14 +555,19 @@ async function start() {
       onArc(at, R - dist, EYE_Y, eyeWall);
       onArc(at, R, LOOK_Y, lookWall);
       side.set(Math.cos(angleAt(at)), 0, Math.sin(angleAt(at)));
-      eyeWall.addScaledVector(side, lean.x * 0.22);
-      eyeWall.y += lean.y * 0.08;
-      // Stepped up to one screen: square-on, the screen filling most of the window.
+      eyeWall.addScaledVector(side, lean.x * 0.22 * (1 - zoom));
+      eyeWall.y += lean.y * 0.08 * (1 - zoom);
+      // Stepped up to one screen: square-on, at the size the full-window view shows it.
       if (focus) {
-        // (A little lower than the middle, clear of the heading.)
-        const fit = Math.max((focus.h / 2) / tanH, (focus.w / 2) / (tanH * camera.aspect)) / 0.76;
-        onArc(focus.s, R - fit, LIFT + focus.h * 0.56, eyeNear);
-        onArc(focus.s, R, LIFT + focus.h * 0.56, lookNear);
+        const e2 = 1 - Math.exp(-dt * (reduced ? 30 : 5));
+        near.s += (focus.s - near.s) * e2;
+        near.y += (LIFT + focus.h / 2 - near.y) * e2;
+        near.d += (distFor(focus) - near.d) * e2;
+        onArc(near.s, R - near.d, near.y, eyeNear);
+        onArc(near.s, R, near.y, lookNear);
+        // Once there, the clip takes over the window.
+        const arrived = zoom > 0.985 && Math.abs(near.s - focus.s) < 0.004 && Math.abs(near.d - distFor(focus)) < 0.01;
+        if (arrived && showing !== focus) show(focus);
       }
       const k = zoom * zoom * (3 - 2 * zoom);
       eye.lerpVectors(eyeWall, eyeNear, k);
@@ -409,18 +585,43 @@ async function start() {
         it.hover += ((it === hot && it !== focus ? 1 : 0) - it.hover) * (1 - Math.exp(-dt * 9));
         it.U.hover.value = it.hover;
         // Screens switch on one after another when the page opens.
-        it.U.on.value = reduced ? 1 : Math.min(1, Math.max(0, (t - 0.15 - it.i * 0.05) / 0.5));
-        const bob = reduced ? 0 : Math.sin(t * 0.9 + it.i * 2.1) * 0.008;
+        const on = reduced ? 1 : Math.min(1, Math.max(0, (t - 0.15 - it.i * 0.05) / 0.5));
+        it.U.on.value = on;
+        // The screen stepped up to holds still, so the full-window clip lands exactly on it.
+        const bob = reduced ? 0 : Math.sin(t * 0.9 + it.i * 2.1) * 0.008 * (it === focus ? 1 - k : 1);
         onArc(it.s, R - it.hover * 0.14, 0, it.holder.position);
         it.mesh.position.y = LIFT + it.h / 2 + bob + it.hover * 0.02;
         it.refl.position.y = -it.mesh.position.y;
-        // Clips play only while near the view.
-        if (it.el && !reduced) {
-          const near = Math.abs(it.s - at) < SEE * 1.6;
-          if (near && it.el.paused) it.el.play().catch(() => {});
-          else if (!near && !it.el.paused) it.el.pause();
+        if (it.el) {
+          // Clips play only while near the view.
+          const close = Math.abs(it.s - at) < SEE * 1.6 || it === showing;
+          if (!reduced) {
+            if (close && it.el.paused && it !== showing) it.el.play().catch(() => {});
+            else if (!close && !it.el.paused) it.el.pause();
+          }
+          if (close && tick % 6 === it.i % 6) lightOf(it);
+          if (close && tick % 3 === 0 && it.el.readyState >= 2) {
+            it.tiny.getContext('2d').drawImage(it.el, 0, 0, it.tiny.width, it.tiny.height);
+            it.tinyTex.needsUpdate = true;
+          }
+          it.glow += ((close && !it.el.paused ? 1 : 0) * on - it.glow) * (1 - Math.exp(-dt * 2));
+          it.light.lerp(it.want, 1 - Math.exp(-dt * 3));
+          it.halo.material.uniforms.amt.value = 0.7 * it.glow;
+          fU.glowS.value[it.i].y = it.glow;
         }
       });
+      // The full-window view's backdrop: the clip, tiny and blurred, filling the window.
+      if (showing && tick % 2 === 0) {
+        const src = showing.el || showing.pic;
+        const sw = showing.el ? showing.el.videoWidth : src.naturalWidth;
+        const sh = showing.el ? showing.el.videoHeight : src.naturalHeight;
+        if (sw && sh) {
+          const a = W / Hh;
+          const cw = Math.min(sw, sh * a);
+          const ch = cw / a;
+          try { ag.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, amb.width, amb.height); } catch (err) { /* not ready */ }
+        }
+      }
       // The section in view is marked in the menu.
       groups.forEach((gp) => gp.button.classList.toggle('on', at >= gp.from - GROUP_GAP / 2 && at <= gp.to + GROUP_GAP / 2));
       document.body.classList.toggle('lf-near', Boolean(focus));
@@ -431,7 +632,8 @@ async function start() {
         hint.style.transform = `translate(${((corner.x + 1) / 2) * W}px, ${((1 - corner.y) / 2) * Hh}px) translate(-100%, 0)`;
       }
       hint.classList.toggle('on', Boolean(hot) && hot !== focus);
-      renderer.render(scene, camera);
+      // Once the full-window view covers it, the wall rests.
+      if (!showing || now - showing.since < 600) renderer.render(scene, camera);
       if (!shown) { shown = true; requestAnimationFrame(unveil); }
     }
     requestAnimationFrame(frame);
@@ -441,8 +643,10 @@ async function start() {
   // Narrow windows fall back to the plain list.
   window.addEventListener('resize', () => {
     const on = wide();
+    if (!on) stepBack();
     document.body.classList.toggle('stage-on', on);
     jump.hidden = !on;
+    if (showing) show(showing);
   });
 }
 start();
