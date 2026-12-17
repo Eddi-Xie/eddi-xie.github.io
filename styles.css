@@ -633,7 +633,7 @@ canvas.scene {
 .s-about {
   position: fixed;
   left: clamp(18px, 3vw, 44px);
-  bottom: clamp(20px, 4vh, 44px);
+  bottom: clamp(16px, 3vh, 32px);   /* the same spot as the links on the other pages */
   z-index: 4;
   width: min(46ch, 100% - 36px);
   pointer-events: none;

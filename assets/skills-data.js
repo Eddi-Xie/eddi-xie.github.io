@@ -8,7 +8,7 @@ window.PROJECTS = {
   rig: { title: 'Active vision for imitation learning', href: 'work/active-vision.html', img: 'assets/sim-tracking-poster.jpg' },
   drone: { title: 'Autonomous object-tracking drone', href: 'work/drone.html', img: 'assets/drone-hardware.jpg' },
   capstone: { title: '3D-printed radioactive imaging phantoms', href: 'work/capstone.html', img: 'assets/capstone-gradients.jpg' },
-  coddle: { title: 'Coddle', href: 'work/coddle.html', img: 'assets/coddle-poster.jpg' },
+  coddle: { title: 'Coddle', href: 'work/coddle.html', img: 'assets/coddle-cook.jpg' },
   shutters: { title: 'Motorized shutter prototype', href: 'work/shutters.html', img: '' },
   lockin: { title: 'Lock-In', href: 'work/lock-in.html', img: 'assets/lockin-career.jpg' },
   creative: { title: 'Creative: film and music', href: 'creative.html', img: '' },

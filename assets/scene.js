@@ -137,7 +137,9 @@ const screenFrag = `
     // Video frames arrive sRGB-encoded; decode them here so they are not brightened twice.
     vec3 film = pow(texture2D(clip, vec2(clipFit.x + (vUv.x - 0.5) * clipFit.y, vUv.y)).rgb, vec3(2.2));
     vec3 col = mix(art.rgb, mix(film, art.rgb, art.a), hasClip);
-    col *= (0.9 + 0.22 * hover) * on;
+    // No tint at rest: a screen shows its picture as it is and only brightens a little on
+    // hover (0.455 is where hover settles while stepping in, which stays at true brightness).
+    col *= (1.0 + 0.1 * clamp((hover - 0.455) / 0.545, 0.0, 1.0)) * on;
     vec2 p = (vUv - 0.5) * size;
     float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * on;
     if (a < 0.01) discard;   // keeps the rounded corners out of the window mask
@@ -432,7 +434,7 @@ async function start() {
           vec4 w = texture2D(map, vUv);
           vec4 t = texture2D(title, vUv);
           vec3 col = mix(mix(vec3(0.93, 0.95, 0.99), w.rgb, w.a), t.rgb, t.a);
-          col *= (0.9 + 0.22 * hover) * on;
+          col *= (1.0 + 0.1 * clamp((hover - 0.455) / 0.545, 0.0, 1.0)) * on;
           vec2 p = (vUv - 0.5) * size;
           float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * on * 0.22 * pow(1.0 - vUv.y, 2.5);
           if (a < 0.002) discard;
