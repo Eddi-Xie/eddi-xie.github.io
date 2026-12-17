@@ -1864,7 +1864,9 @@ canvas.scene {
 .from-home .web-head .title,
 .from-home .web-head .fnote,
 .from-home .web-filters > *,
-.from-home .s-links--page > * {
+.from-home .s-links--page > *,
+.from-home .wk-head .title,
+.from-home .wk-hint {
   animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
@@ -1890,6 +1892,7 @@ canvas.scene {
   ::view-transition-new(*),
   .from-home .s-top--page > *,
   .from-home .web-head *,
+  .from-home .wk-head *,
   .from-home .web-filters > *,
   .from-home .s-links--page > * {
     animation: none !important;
@@ -2699,3 +2702,27 @@ canvas.scene {
 .panel-open .wk-hint {
   visibility: hidden;
 }
+
+/* Arriving through the home page's Projects screen: its last frame stays on screen until the
+   stage here draws the same view, then fades out over it. The list waits meanwhile. */
+.from-home-hold .wk-grid,
+.from-home-hold .footer {
+  visibility: hidden;
+}
+
+.wk-arrive {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.wk-arrive.gone {
+  opacity: 0;
+}
+
+.from-home .wk-head .title { animation-delay: 0.56s; }
+.from-home .wk-hint { animation-delay: 0.66s; }

@@ -5,7 +5,9 @@
 //   brings the cube to that screen. The motion is inverse kinematics, solved every frame.
 // - A camera overhead that keeps the gripper in frame and shows its live picture, like the
 //   gripper-tracking camera in my active-vision project.
-// - Three screens (Work, Skills, Life). Click one to open it.
+// - Three screens (Projects, Skills, Life). Click one to open it. The Skills and Projects
+//   screens are windows: behind the glass is the real Skills web, or the real Projects floor,
+//   and clicking steps through the glass on to the page.
 // Without WebGL the page falls back to the plain links in the HTML.
 
 import {
@@ -16,12 +18,13 @@ import {
   WebGLRenderTarget, BufferGeometry, BufferAttribute, Points, PointsMaterial, Line, LineBasicMaterial,
   GLTFLoader, MeshoptDecoder, RoomEnvironment,
 } from './vendor/three-gltf.min.js';
+import { makeWorld, viewFor, FOV } from './stage-world.js?v=1';
 
 const canvas = document.querySelector('canvas.scene');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SCREENS = [
-  { name: 'Projects', href: 'work.html', x: -0.47, img: 'assets/teleop-poster.jpg', video: 'assets/teleop.mp4', focus: 0.38, tint: '#2F6BEA' },
+  { name: 'Projects', href: 'work.html', x: -0.47, portal: true, tint: '#2F6BEA' },
   { name: 'Skills', href: 'skills.html', x: 0, web: true, tint: '#2F6BEA' },
   { name: 'Life', href: 'life.html', x: 0.47, img: 'assets/life-muaythai-poster.jpg', video: 'assets/life-muaythai.mp4', focus: 0.5, tint: '#2F6BEA' },
 ];
@@ -75,7 +78,7 @@ async function artwork(s, video) {
     if (im) {
       const w = (im.width * AH) / im.height;
       g.drawImage(im, -(w - AW) * s.focus, 0, w, AH);
-    } else if (s.web) {
+    } else if (s.web || s.portal) {
       // Only a soft glow: the web itself is real geometry behind the glass.
       const glow = g.createRadialGradient(AW / 2, AH * 0.4, 0, AW / 2, AH * 0.4, 430);
       glow.addColorStop(0, 'rgba(47,107,234,0.13)');
@@ -92,6 +95,8 @@ async function artwork(s, video) {
         g.fillRect(0, 0, AW, AH);
       });
     }
+    // The Projects screen draws its title on a separate layer, over the world behind it.
+    if (s.portal) { t.needsUpdate = true; return; }
     const fade = g.createLinearGradient(0, AH * 0.5, 0, AH);
     fade.addColorStop(0, 'rgba(247,249,253,0)');
     fade.addColorStop(0.72, 'rgba(247,249,253,0.94)');
@@ -230,7 +235,8 @@ async function start() {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.45;
 
-  scene.add(new HemisphereLight(0xffffff, 0xc9d6f2, 1.1));
+  const hemi = new HemisphereLight(0xffffff, 0xc9d6f2, 1.1);
+  scene.add(hemi);
   const key = new DirectionalLight(0xdfe6ff, 2.0);
   key.position.set(-0.5, 1.4, 1.0);
   scene.add(key);
@@ -469,6 +475,141 @@ async function start() {
       sh.mesh.material.opacity = on;
     });
   };
+
+  // ---------- The Projects screen is a window onto the Projects floor ----------
+  // The same floor, turntable and models as the Projects page stand behind the glass, small,
+  // and show only through it. Clicking steps through the glass into that world and ends on
+  // exactly the view the Projects page opens with, so the page simply carries on.
+  const pj = screens.find((m) => m.userData.portal);
+  pj.material.depthWrite = false;
+  pj.material.stencilWrite = true;      // the glass marks its pixels with 2...
+  pj.material.stencilRef = 2;
+  pj.material.stencilFunc = 519;        // ALWAYS
+  pj.material.stencilZPass = 7681;      // REPLACE
+  pj.renderOrder = 1;
+  // The title and the soft fade at the bottom, on a layer over the world behind the glass.
+  const titleArt = document.createElement('canvas');
+  titleArt.width = AW;
+  titleArt.height = AH;
+  {
+    const g = titleArt.getContext('2d');
+    const fade = g.createLinearGradient(0, AH * 0.5, 0, AH);
+    fade.addColorStop(0, 'rgba(247,249,253,0)');
+    fade.addColorStop(0.72, 'rgba(247,249,253,0.94)');
+    g.fillStyle = fade;
+    g.fillRect(0, 0, AW, AH);
+    g.fillStyle = INK;
+    g.font = '400 124px "Instrument Serif", Georgia, serif';
+    g.fillText(pj.userData.name, 44, AH - 58);
+  }
+  const titleTex = new CanvasTexture(titleArt);
+  titleTex.colorSpace = SRGBColorSpace;
+  titleTex.anisotropy = 8;
+  const titleU = { map: { value: titleTex }, on: pj.userData.uniforms.on, size: pj.userData.uniforms.size, show: { value: 1 } };
+  const title = new Mesh(pj.geometry, new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: titleU,
+    vertexShader: basicVert,
+    fragmentShader: `
+      uniform sampler2D map;
+      uniform float on;
+      uniform float show;
+      uniform vec2 size;
+      varying vec2 vUv;
+      float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+      void main() {
+        vec4 c = texture2D(map, vUv);
+        vec2 p = (vUv - 0.5) * size;
+        float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * c.a * on * show;
+        if (a < 0.003) discard;
+        gl_FragColor = vec4(c.rgb, a);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  title.position.z = 0.0008;
+  title.renderOrder = 6;
+  title.raycast = () => {};
+  pj.add(title);
+
+  // Its floor is level with this one, so it reads as the same floor carrying on behind the
+  // glass, and the view the page opens with stands just behind the glass, up high: stepping
+  // through ends with a rise that shows the whole floor.
+  const PS = 0.2;        // metres per unit of the Projects world
+  const BEHIND = 0.1;    // how far behind the glass that view stands
+  const Y_AXIS = new Vector3(0, 1, 0);
+  const portalSun = new DirectionalLight(0xffffff, 0);
+  scene.add(portalSun);
+  let pw = null;         // the world, once it is built
+  let sky = null;
+  // The sky of that world: the Projects page's own background, drawn on a far sheet that
+  // exactly fills the view the page opens with.
+  const SKY_D = 45;
+  const SKY_OVER = 3.2;
+  const skyArt = document.createElement('canvas');
+  const skyTex = new CanvasTexture(skyArt);
+  skyTex.colorSpace = SRGBColorSpace;
+  const drawSky = (W, H) => {
+    skyArt.width = 2000;
+    skyArt.height = Math.round((2000 * H) / W);
+    const g = skyArt.getContext('2d');
+    const k = skyArt.width / SKY_OVER / W;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#F4F6FA';
+    g.fillRect(0, 0, skyArt.width, skyArt.height);
+    g.setTransform(k, 0, 0, k, (skyArt.width - skyArt.width / SKY_OVER) / 2, (skyArt.height - skyArt.height / SKY_OVER) / 2);
+    // The same three soft glows as the page background (see body in styles.css).
+    [[0.5, -0.1, 0.6, 0.5, 'rgba(120,165,255,0.35)'], [1, 0.3, 0.4, 0.4, 'rgba(160,190,255,0.22)'], [0, 0.8, 0.4, 0.5, 'rgba(170,200,255,0.2)']].forEach(([x, y, rx, ry, col]) => {
+      g.save();
+      g.translate(x * W, y * H);
+      g.scale(rx * W, ry * H);
+      const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      r.addColorStop(0, col);
+      r.addColorStop(0.7, col.replace(/[\d.]+\)$/, '0)'));
+      g.fillStyle = r;
+      g.fillRect(-1.2, -1.2, 2.4, 2.4);
+      g.restore();
+    });
+    skyTex.needsUpdate = true;
+  };
+  const aim = new PerspectiveCamera();
+  const placePortal = () => {
+    if (!pw) return;
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    const v = viewFor(W / H);
+    const ry = pj.rotation.y;
+    const n = new Vector3(Math.sin(ry), 0, Math.cos(ry));
+    const E = new Vector3(pj.position.x, 0, pj.position.z).addScaledVector(n, -BEHIND);
+    E.y = v.eye.y * PS;
+    pw.root.scale.setScalar(PS);
+    pw.root.rotation.y = ry;
+    pw.root.position.copy(E).sub(v.eye.clone().multiplyScalar(PS).applyAxisAngle(Y_AXIS, ry));
+    pw.below.floorY.value = pw.root.position.y;
+    pw.below.perUnit.value = 1 / PS;
+    portalSun.position.set(2, 5, 4).applyAxisAngle(Y_AXIS, ry);
+    // The sky sheet, square to that first view.
+    aim.position.copy(v.eye);
+    aim.lookAt(v.look);
+    sky.position.copy(v.eye);
+    sky.quaternion.copy(aim.quaternion);
+    const h = 2 * SKY_D * Math.tan((FOV * Math.PI) / 360) * SKY_OVER;
+    sky.children[0].scale.set(h * (W / H), h, 1);
+    drawSky(W, H);
+  };
+  makeWorld({ stencil: 2 }).then((w) => {
+    sky = new Group();
+    const sheet = new Mesh(new PlaneGeometry(1, 1), w.clip(new MeshBasicMaterial({ map: skyTex, toneMapped: false, depthWrite: false })));
+    sheet.position.z = -SKY_D;
+    sheet.renderOrder = 1.5;
+    sky.add(sheet);
+    w.root.add(sky);
+    w.settle(w.items[0]);
+    pw = w;
+    placePortal();
+    pw.root.visible = !window.matchMedia('(max-width: 700px)').matches;
+    scene.add(pw.root);
+  }).catch(() => {});
 
   // ---------- Arm ----------
   const base = './assets/arm/';
@@ -907,6 +1048,7 @@ async function start() {
       look.set(0, 0.27, -0.1);
     }
     screens.forEach((m) => { m.visible = !compact; m.userData.refl.visible = !compact; });
+    if (pw) { pw.root.visible = !compact; placePortal(); }
     pads.forEach((p) => { p.mark.visible = !compact; });
     rig.visible = !compact;
     feed.visible = !compact;
@@ -938,6 +1080,55 @@ async function start() {
   const lookFrom = new Vector3();
   const lookTo = new Vector3();
   const LEAVE = 1.05;   // seconds to step into a screen
+  // Stepping through the Projects screen: up to the glass square-on, through it, then on to
+  // the view the Projects page opens with. Two curves that meet at the glass at the same
+  // speed, so the move never jolts.
+  const LEAVE_P = 2.1;
+  const bez = (out, a, b, c, d, w) => {
+    const m = 1 - w;
+    return out.set(0, 0, 0).addScaledVector(a, m * m * m).addScaledVector(b, 3 * m * m * w).addScaledVector(c, 3 * m * w * w).addScaledVector(d, w * w * w);
+  };
+  const through = () => {
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    const v = viewFor(W / H);
+    pw.root.updateMatrixWorld();
+    const E = pw.root.localToWorld(v.eye.clone());
+    const L = pw.root.localToWorld(v.look.clone());
+    const G = pj.getWorldPosition(new Vector3());
+    const n = new Vector3(Math.sin(pj.rotation.y), 0, Math.cos(pj.rotation.y));
+    const to = L.clone().sub(E).normalize();
+    const near = G.clone().addScaledVector(n, 0.3);
+    return {
+      E, G, n, to,
+      a: [camera.position.clone(), camera.position.clone().lerp(near, 0.5), near, G],
+      b: [G, G.clone().addScaledVector(n, -0.3), E.clone().addScaledVector(to, -0.35 * E.distanceTo(G)), E],
+      from: lookNow.clone().sub(camera.position).normalize(),
+      crossed: false,
+    };
+  };
+  // Once through the glass only that world is left, lit as the Projects page lights it.
+  const homeParts = () => scene.children.filter((o) => !o.isLight && (!pw || o !== pw.root));
+  const light = (k) => {
+    hemi.intensity = 1.1 + (1.0 - 1.1) * k;
+    key.intensity = 2.0 * (1 - k);
+    rimA.intensity = 1.1 * (1 - k);
+    rimB.intensity = 1.0 * (1 - k);
+    portalSun.intensity = 2.2 * k;
+    scene.environmentIntensity = 0.45 + (1 - 0.45) * k;
+    renderer.toneMappingExposure = 1 + (0.95 - 1) * k;
+  };
+  const crossOver = (on) => {
+    homeParts().forEach((o) => { if (on) { o.userData.wasVisible = o.visible; o.visible = false; } else if ('wasVisible' in o.userData) o.visible = o.userData.wasVisible; });
+    pw.mats.forEach((mt) => { mt.stencilFunc = on ? 519 : 514; });
+  };
+  const comeBack = () => {
+    crossOver(false);
+    light(0);
+    camera.fov = 32;
+    camera.updateProjectionMatrix();
+    titleU.show.value = 1;
+  };
   const inOut = (x) => { const k = Math.min(1, Math.max(0, x)); return k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2; };
   window.addEventListener('click', (e) => {
     if (overUi(e) || leaving || compact) return;
@@ -947,7 +1138,7 @@ async function start() {
     if (!hit) return;
     const m = hit.object;
     if (reduced) { location.href = m.userData.href; return; }
-    leaving = { m, t: 0, gone: false, to: m === sk ? landing() : null };
+    leaving = { m, t: 0, gone: false, to: m === sk ? landing() : null, portal: m === pj && pw && window.innerWidth > 980 ? through() : null };
     camFrom.copy(camera.position);
     lookFrom.copy(lookNow);
     document.body.classList.add('scene-leave');
@@ -955,7 +1146,12 @@ async function start() {
     try { sessionStorage.setItem('from-home', '1'); } catch (err) { /* private mode */ }
   });
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) { leaving = null; sk.userData.art.draw(); document.body.classList.remove('scene-leave'); }
+    if (e.persisted) {
+      if (leaving && leaving.portal) comeBack();
+      leaving = null;
+      sk.userData.art.draw();
+      document.body.classList.remove('scene-leave');
+    }
   });
 
   // A small "Open" tag at the corner of the screen under the pointer.
@@ -987,7 +1183,25 @@ async function start() {
       lookNow.set(look.x + eased.x * 0.03, look.y + eased.y * 0.015, look.z);
       let k = 0;
       refCam.set(home.x, home.y, home.z + (1 - intro) * 0.4);
-      if (leaving) {
+      if (leaving && leaving.portal) {
+        const P = leaving.portal;
+        leaving.t += dt;
+        const u = inOut(leaving.t / LEAVE_P);
+        if (u < 0.5) bez(camera.position, ...P.a, u * 2);
+        else bez(camera.position, ...P.b, u * 2 - 1);
+        // Face the glass square-on before reaching it, then tip down to the floor beyond.
+        const dir = u < 0.5
+          ? P.from.clone().lerp(P.n.clone().negate(), ease(u / 0.42))
+          : P.n.clone().negate().lerp(P.to, inOut((u - 0.5) * 2));
+        lookNow.copy(camera.position).add(dir.normalize());
+        camera.fov = 32 + (FOV - 32) * inOut((u - 0.4) / 0.25);
+        camera.updateProjectionMatrix();
+        titleU.show.value = 1 - Math.min(1, u / 0.35);
+        const d = camera.position.clone().sub(P.G).dot(P.n);
+        light(Math.min(1, Math.max(0, (0.3 - d) / 0.24)));
+        if (!P.crossed && d < 0.06) { P.crossed = true; crossOver(true); }
+        if (leaving.t >= LEAVE_P + 0.05 && !leaving.gone) leaving.snap = true;
+      } else if (leaving) {
         // Step into the screen: end square-on with the screen filling the window.
         leaving.t += dt;
         k = inOut(leaving.t / LEAVE);
@@ -1075,7 +1289,8 @@ async function start() {
       const camOn = reduced ? 1 : ease((t - 1.5) / 0.7);
       sight.material.opacity = 0.22 * camOn;
       feedU.on.value = camOn;
-      if (!compact && (tick % 2 === 0 || reduced)) {
+      if (!compact && (tick % 2 === 0 || reduced) && !(leaving && leaving.portal && leaving.portal.crossed)) {
+        if (pw) pw.root.visible = false;
         rig.visible = false; feed.visible = false; sight.visible = false;
         sheets.forEach((sh) => { sh.mesh.material.visible = false; });
         renderer.setRenderTarget(feedTarget);
@@ -1083,8 +1298,31 @@ async function start() {
         renderer.setRenderTarget(null);
         rig.visible = true; feed.visible = true; sight.visible = true;
         sheets.forEach((sh) => { sh.mesh.material.visible = true; });
+        if (pw) pw.root.visible = true;
+      }
+      // The Projects world: its clock runs, and the model on the turntable turns.
+      if (pw) {
+        pw.time.value = reduced ? 0 : t;
+        const arm = pw.items[0];
+        if (!reduced) arm.turn += dt * 0.35;
+        pw.pose(arm);
+        pw.ped.rotation.z = arm.turn;
       }
       renderer.render(scene, camera);
+      if (leaving && leaving.snap && !leaving.gone) {
+        // Hand the last frame, the clock and the arm's angle to the Projects page, which
+        // shows that frame until its own stage is drawing the same view, then carries on.
+        leaving.gone = true;
+        try {
+          const c = document.createElement('canvas');
+          c.width = canvas.clientWidth;
+          c.height = canvas.clientHeight;
+          c.getContext('2d').drawImage(renderer.domElement, 0, 0, c.width, c.height);
+          sessionStorage.setItem('portal-shot', c.toDataURL('image/jpeg', 0.86));
+          sessionStorage.setItem('portal', JSON.stringify({ t: pw.time.value, turn: pw.items[0].turn }));
+        } catch (err) { /* private mode: the page still opens, without the hand-over */ }
+        location.href = leaving.m.userData.href;
+      }
     }
     requestAnimationFrame(frame);
   };
