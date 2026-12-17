@@ -237,10 +237,10 @@ function floorLabel(text) {
 // names, starting at the screen's left edge and no wider than the screen and the gap after
 // it. One line if it fits, else two. Letters are drawn taller than they are wide, so they
 // read evenly when seen at a slant across the floor.
-const TITLE_DEPTH = 0.24;  // metres of floor the title takes up in front of its screen
+const TITLE_DEPTH = 0.15;  // metres of floor the title takes up in front of its screen
 const STRETCH = 1.5;
 function floorTitle(text, w) {
-  const PX = 900;          // canvas pixels per metre
+  const PX = 1400;         // canvas pixels per metre (letters about 4 cm tall)
   const c = document.createElement('canvas');
   c.width = Math.round(w * PX);
   c.height = Math.round(TITLE_DEPTH * PX);
@@ -257,15 +257,15 @@ function floorTitle(text, w) {
     out.push(line);
     return out;
   };
-  let size = 62;
+  let size = 58;
   let lines = [text];
   font(size);
-  while (g.measureText(text).width > room && size > 48) { size -= 2; font(size); }
+  while (g.measureText(text).width > room && size > 45) { size -= 2; font(size); }
   if (g.measureText(text).width > room) {
-    size = 56;
+    size = 52;
     font(size);
     lines = split();
-    while ((lines.length > 2 || lines.some((l) => g.measureText(l).width > room)) && size > 36) { size -= 2; font(size); lines = split(); }
+    while ((lines.length > 2 || lines.some((l) => g.measureText(l).width > room)) && size > 34) { size -= 2; font(size); lines = split(); }
   }
   g.fillStyle = '#1F56D0';
   g.scale(1, STRETCH);
