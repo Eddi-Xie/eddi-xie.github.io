@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Work · Eddi Xie</title>
+  <title>Projects · Eddi Xie</title>
   <meta name="description" content="Robotics, software and hardware projects by Eddi Xie.">
   <meta property="og:title" content="Work · Eddi Xie">
   <meta property="og:description" content="Robotics, software and hardware projects by Eddi Xie.">
@@ -12,14 +12,15 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
+  <script>try{if(sessionStorage.getItem("from-home")){sessionStorage.removeItem("from-home");document.documentElement.classList.add("from-home")}}catch(e){}</script>
 </head>
 <body class="wide">
   <a class="skip" href="#main">Skip to content</a>
   <header class="s-top s-top--page">
     <a class="s-name" href="index.html">Eddi Xie</a>
     <nav aria-label="Site">
-      <a href="work.html" aria-current="page">Work</a>
+      <a href="work.html" aria-current="page">Projects</a>
       <a href="skills.html">Skills</a>
       <a href="life.html">Life</a>
     </nav>
@@ -27,7 +28,7 @@
   </header>
 
   <main id="main" class="page">
-    <div class="wk-head"><h1 class="title wk-title">Work</h1><button type="button" class="wk-view" hidden>List view</button></div>
+    <div class="wk-head"><div><h1 class="title wk-title">Projects</h1><p class="muted small wk-hint">Click a model to read more.</p></div><button type="button" class="wk-view" hidden>List view</button></div>
     <ul class="wk-grid">
       <li><a class="wk" href="work/active-vision.html">
         <span class="wk-pic" data-model="arm"><img src="assets/covers/arm.jpg" alt="" width="900" height="1040" decoding="async"><img class="wk-real" src="assets/rig-camera-arm.jpg" alt="" loading="lazy" decoding="async"></span>
@@ -83,6 +84,6 @@
   </footer>
   <script src="assets/site.js"></script>
 
-  <script type="module" src="assets/work-stage.js?v=4"></script>
+  <script type="module" src="assets/work-stage.js?v=5"></script>
 </body>
 </html>

@@ -2672,3 +2672,30 @@ canvas.scene {
   opacity: 0;
   pointer-events: none;
 }
+
+/* "Eddi Xie" and the top bar sit in the same place on every page as on the home page. */
+.s-top--page,
+.wide .s-top--page {
+  width: auto;
+  margin: 0;
+  padding: 22px clamp(18px, 3vw, 44px) 14px;
+}
+
+/* Wide pages line their content up with the top bar. */
+.wide .page {
+  width: auto;
+  margin: 0 clamp(18px, 3vw, 44px);
+}
+
+.wk-hint {
+  display: none;
+  margin-top: 2px;
+}
+
+.stage-on .wk-hint {
+  display: block;
+}
+
+.panel-open .wk-hint {
+  visibility: hidden;
+}

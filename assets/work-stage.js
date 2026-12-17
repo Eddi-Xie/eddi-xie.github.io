@@ -22,6 +22,7 @@ const items = [...document.querySelectorAll('.wk-grid .wk')].map((a) => ({
   line: a.querySelector('.wk-line').textContent,
 }));
 const wide = () => window.innerWidth > 980;
+const arrive = document.documentElement.classList.contains('from-home');
 
 // The same floor as the home page (fine and bold lines, a dot at each crossing with a slow
 // wave of brightness, drifting toward the viewer), four times larger to suit this scene.
@@ -104,7 +105,12 @@ async function start() {
   scene.add(ped);
 
   // Each project: a holder that moves between its place on the floor and the pedestal.
-  const HIT = { arm: [1.5, 1.5, 1.0, 0.1], drone: [1.75, 0.66, 1.75], printer: [1.3, 1.36, 1.1], shutter: [1.2, 1.5, 0.16], phone: [0.66, 1.32, 0.1], laptop: [1.5, 1.0, 1.05] };
+  // Boxes are [width, height, depth, x, y from the floor]. The arm gets three (column, upper
+  // arm, gripper) so the empty space under its reach does not block what stands behind it.
+  const HIT = {
+    arm: [[0.6, 1.0, 0.6, -0.3, 0], [1.1, 0.5, 0.5, 0.1, 0.85], [0.55, 0.6, 0.45, 0.65, 0.35]],
+    drone: [[1.75, 0.66, 1.75]], printer: [[1.3, 1.36, 1.1]], shutter: [[1.2, 1.5, 0.16]], phone: [[0.66, 1.32, 0.1]], laptop: [[1.5, 1.0, 1.05]],
+  };
   // Reflection materials: the same look, see-through, and fading the further below the floor.
   const ghosts = new Map();
   const ghost = (m) => {
@@ -134,12 +140,14 @@ async function start() {
       o.material = ghost(o.material);
       o.renderOrder = -1;
     });
-    // The click area is a box the size of the model, and it turns with the model.
-    const [bw, bh, bd, bx = 0] = HIT[it.model];
-    it.hit = new Mesh(new BoxGeometry(bw, bh, bd), new MeshBasicMaterial({ visible: false }));
-    it.hit.position.set(bx, bh / 2, 0);
-    it.hit.userData.it = it;
-    it.spin.add(it.hit);
+    // The click area is one or more boxes shaped like the model, and they turn with it.
+    it.hits = HIT[it.model].map(([bw, bh, bd, bx = 0, by = 0]) => {
+      const hit = new Mesh(new BoxGeometry(bw, bh, bd), new MeshBasicMaterial({ visible: false }));
+      hit.position.set(bx, by + bh / 2, 0);
+      hit.userData.it = it;
+      it.spin.add(hit);
+      return hit;
+    });
     it.mirror = new Group();
     it.mirror.scale.y = -1;
     it.mirror.add(it.mirrorSpin);
@@ -229,7 +237,7 @@ async function start() {
     const r = canvas.getBoundingClientRect();
     mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, camera);
-    const hit = ray.intersectObjects(items.map((it) => it.hit))[0];
+    const hit = ray.intersectObjects(items.flatMap((it) => it.hits))[0];
     return hit ? hit.object.userData.it : null;
   };
   canvas.addEventListener('pointermove', (e) => { hot = pick(e); canvas.style.cursor = hot ? 'pointer' : ''; });
@@ -265,7 +273,13 @@ async function start() {
       camera.setViewOffset(W, H, (W * (1 - share)) / 2, 0, W, H);
       const dist = need / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * share);
       eyeAt.set(0, 1.2 + dist * 0.3, PED.z + dist * 0.95);
-      camera.position.lerp(eyeAt, camera.position.lengthSq() ? ease : 1);
+      if (!camera.position.lengthSq()) {
+        // Coming from the home page, the view starts close and low, as if it had just stepped
+        // through the Projects screen, then pulls back to show the whole floor.
+        camera.position.copy(eyeAt);
+        if (arrive && !reduced) camera.position.set(0, 0.95, PED.z + dist * 0.3);
+      }
+      camera.position.lerp(eyeAt, arrive && t < 3 ? 1 - Math.exp(-dt * 1.8) : ease);
       camera.lookAt(0, 0.75, -0.6);
       floorU.time.value = reduced ? 0 : t;
 

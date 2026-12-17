@@ -21,7 +21,7 @@ const canvas = document.querySelector('canvas.scene');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SCREENS = [
-  { name: 'Work', href: 'work.html', x: -0.47, img: 'assets/teleop-poster.jpg', video: 'assets/teleop.mp4', focus: 0.38, tint: '#2F6BEA' },
+  { name: 'Projects', href: 'work.html', x: -0.47, img: 'assets/teleop-poster.jpg', video: 'assets/teleop.mp4', focus: 0.38, tint: '#2F6BEA' },
   { name: 'Skills', href: 'skills.html', x: 0, web: true, tint: '#2F6BEA' },
   { name: 'Life', href: 'life.html', x: 0.47, img: 'assets/life-muaythai-poster.jpg', video: 'assets/life-muaythai.mp4', focus: 0.5, tint: '#2F6BEA' },
 ];
