@@ -18,7 +18,7 @@ import {
   WebGLRenderTarget, BufferGeometry, BufferAttribute, Points, PointsMaterial, Line, LineBasicMaterial,
   GLTFLoader, MeshoptDecoder, RoomEnvironment,
 } from './vendor/three-gltf.min.js';
-import { makeWorld, viewFor, FOV } from './stage-world.js?v=1';
+import { makeWorld, viewFor, FOV } from './stage-world.js?v=2';
 
 const canvas = document.querySelector('canvas.scene');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1134,7 +1134,7 @@ async function start() {
     if (overUi(e) || leaving || compact) return;
     mouse.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     ray.setFromCamera(mouse, camera);
-    const hit = ray.intersectObjects(screens)[0];
+    const hit = ray.intersectObjects(screens, false)[0];
     if (!hit) return;
     const m = hit.object;
     if (reduced) { location.href = m.userData.href; return; }
@@ -1230,7 +1230,7 @@ async function start() {
 
       if (moved && !compact && !leaving) {
         ray.setFromCamera(mouse, camera);
-        const hit = ray.intersectObjects(screens)[0];
+        const hit = ray.intersectObjects(screens, false)[0];
         const was = hot;
         hot = hit ? hit.object : null;
         if (hot !== was) hotSince = now;
@@ -1289,7 +1289,7 @@ async function start() {
       const camOn = reduced ? 1 : ease((t - 1.5) / 0.7);
       sight.material.opacity = 0.22 * camOn;
       feedU.on.value = camOn;
-      if (!compact && (tick % 2 === 0 || reduced) && !(leaving && leaving.portal && leaving.portal.crossed)) {
+      if (!compact && (tick % 2 === 0 || reduced) && !leaving) {
         if (pw) pw.root.visible = false;
         rig.visible = false; feed.visible = false; sight.visible = false;
         sheets.forEach((sh) => { sh.mesh.material.visible = false; });
@@ -1308,7 +1308,15 @@ async function start() {
         pw.pose(arm);
         pw.ped.rotation.z = arm.turn;
       }
+      // The first frame with the Projects world draws all of it, even what is out of view,
+      // so nothing new has to be sent to the graphics card halfway through stepping in.
+      const warm = [];
+      if (pw && !pw.warm) {
+        pw.warm = true;
+        pw.root.traverse((o) => { if (o.frustumCulled) { warm.push(o); o.frustumCulled = false; } });
+      }
       renderer.render(scene, camera);
+      warm.forEach((o) => { o.frustumCulled = true; });
       if (leaving && leaving.snap && !leaving.gone) {
         // Hand the last frame, the clock and the arm's angle to the Projects page, which
         // shows that frame until its own stage is drawing the same view, then carries on.

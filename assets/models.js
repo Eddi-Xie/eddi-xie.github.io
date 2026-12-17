@@ -114,7 +114,10 @@ const screenTex = (src, ratio, pos = 0, round = 0.05) => new Promise((res) => {
   im.onerror = () => res(null);
   im.src = src;
 });
-const screen = (w, h, t) => new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map: t, toneMapped: false, transparent: true }));
+// Pulled toward the viewer in the depth test, so the screen never flickers against the body
+// it lies on (seen small and far away, the two are otherwise too close to tell apart).
+const onTop = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+const screen = (w, h, t) => new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map: t, toneMapped: false, transparent: true, ...onTop }));
 // A keyboard drawn once as a picture: far cheaper than eighty small boxes.
 const keysTex = () => {
   const c = document.createElement('canvas');
@@ -249,7 +252,7 @@ export const build = {
     const W = 0.64, H = 1.32, R = 0.1, B = 0.022;
     const t = await screenTex('assets/coddle-cook.jpg', (H - 2 * B) / (W - 2 * B), 0, (R - B) / (W - 2 * B));
     const p = new Group();
-    p.add(slab(W, H, 0.06, R, MATTE), at(screen(W - 2 * B, H - 2 * B, t), 0, 0, 0.0306));
+    p.add(slab(W, H, 0.06, R, MATTE), at(screen(W - 2 * B, H - 2 * B, t), 0, 0, 0.0312));
     p.position.y = H / 2; p.rotation.y = -0.3; g.add(p);
     floor.add(shadow(0.7, 0.4, 0, 0.26)); return { eye: [0.9, 1.05, 3.9], look: [0, 0.7, 0] };
   },
@@ -257,12 +260,12 @@ export const build = {
   async laptop(g, floor) {
     const t = await screenTex('assets/lockin-career.jpg', 0.625, 0, 0.02);
     const base = slab(1.5, 1.0, 0.045, 0.06, MATTE); base.rotation.x = -Math.PI / 2; base.position.y = 0.0225; g.add(base);
-    const deck = new Mesh(new PlaneGeometry(1.3, 0.5), new MeshBasicMaterial({ map: keysTex(), toneMapped: false }));
+    const deck = new Mesh(new PlaneGeometry(1.3, 0.5), new MeshBasicMaterial({ map: keysTex(), toneMapped: false, ...onTop }));
     deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0.0456, -0.15); g.add(deck);
-    const pad = new Mesh(new PlaneGeometry(0.5, 0.3), M(0x22252c, { roughness: 0.95, metalness: 0, envMapIntensity: 0.2 }));
+    const pad = new Mesh(new PlaneGeometry(0.5, 0.3), M(0x22252c, { roughness: 0.95, metalness: 0, envMapIntensity: 0.2, ...onTop }));
     pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.0456, 0.3); g.add(pad);
     const lid = new Group(); lid.position.set(0, 0.045, -0.5); lid.rotation.x = -0.3;
-    lid.add(slab(1.5, 0.98, 0.024, 0.06, MATTE, 0, 0.49, 0.012), at(screen(1.42, 0.8875, t), 0, 0.495, 0.0245));
+    lid.add(slab(1.5, 0.98, 0.024, 0.06, MATTE, 0, 0.49, 0.012), at(screen(1.42, 0.8875, t), 0, 0.495, 0.0252));
     g.add(lid); floor.add(shadow(1.3, 1.0)); return { eye: [2.6, 1.9, 4.6], look: [0, 0.42, -0.1] };
   },
   async arm(g, floor) {

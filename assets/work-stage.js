@@ -8,7 +8,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Mesh, BoxGeometry, MeshBasicMaterial, HemisphereLight, DirectionalLight,
   Vector3, Vector2, Raycaster, PMREMGenerator, ACESFilmicToneMapping, RoomEnvironment,
 } from './vendor/three-gltf.min.js';
-import { makeWorld, viewFor, FOV } from './stage-world.js?v=1';
+import { makeWorld, viewFor, FOV } from './stage-world.js?v=2';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const items = [...document.querySelectorAll('.wk-grid .wk')].map((a) => ({
@@ -27,8 +27,10 @@ const arrive = document.documentElement.classList.contains('from-home');
 let carried = null;
 try { carried = JSON.parse(sessionStorage.getItem('portal') || 'null'); sessionStorage.removeItem('portal'); } catch (err) { /* private mode */ }
 const still = document.querySelector('.wk-arrive');
+// The list waits out of sight while the stage loads (wide windows only), so it never
+// flashes up first. If the stage cannot start, the list simply shows.
 const unveil = () => {
-  document.documentElement.classList.remove('from-home-hold');
+  document.documentElement.classList.remove('from-home-hold', 'stage-wait');
   if (still) { still.classList.add('gone'); setTimeout(() => still.remove(), 700); }
 };
 
@@ -157,13 +159,14 @@ async function start() {
     it.tag.addEventListener('pointerleave', () => { if (hot === it) hot = null; });
   });
 
-  if (arrive && carried) {
-    featured.turn = carried.turn;
-    world.settle(featured);
-  }
+  // Every model starts in its place at full size; the stage fades in as a whole.
+  const want = items.find((it) => `#${it.slug}` === location.hash);
+  if (want) featured = want;
+  if (arrive && carried) featured.turn = carried.turn;
+  world.settle(featured, Boolean(want));
 
-  let share = 1;            // how much of the window the stage takes: 1, or about half with the panel open
-  let need = 5.2;           // half-width of floor the camera must show
+  let share = want ? 0.36 : 1;   // how much of the window the stage takes: 1, or about a third with the panel open
+  let need = want ? 2.5 : 5.2;   // half-width of floor the camera must show
   const eyeAt = new Vector3();
   const v = new Vector3();
   let prev = performance.now();
@@ -225,6 +228,7 @@ async function start() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  if (want) choose(want, true);
 
   // A plain list is one click away, and narrow windows fall back to it.
   const toggle = document.querySelector('.wk-view');
@@ -236,7 +240,5 @@ async function start() {
   if (toggle) { toggle.hidden = false; toggle.addEventListener('click', () => setList(document.body.classList.contains('stage-on'))); }
   window.addEventListener('resize', () => { if (!wide()) setList(true); });
 
-  const want = items.find((it) => `#${it.slug}` === location.hash);
-  if (want) choose(want, true);
 }
 start();

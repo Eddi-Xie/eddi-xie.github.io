@@ -5,7 +5,7 @@
 // Everything is laid out in the world's own units, inside one group, so the home page can
 // shrink it and set it anywhere.
 import { Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from './vendor/three-gltf.min.js';
-import { build } from './models.js?v=6';
+import { build } from './models.js?v=7';
 
 // The models in the order of the Projects page's list.
 export const MODELS = ['arm', 'drone', 'printer', 'phone', 'shutter', 'laptop'];
@@ -177,10 +177,10 @@ export async function makeWorld({ extra, stencil } = {}) {
     it.mirror.position.y = (-2 * it.holder.position.y) / Math.max(it.size, 0.01);
   };
   // Snaps every model to its place at once (no grow-in).
-  const settle = (featured) => {
+  const settle = (featured, open = false) => {
     const v = new Vector3();
     items.forEach((it) => {
-      it.size = target(it, featured, false, v);
+      it.size = target(it, featured, open, v);
       it.pos.copy(v);
       it.placed = true;
       it.holder.position.copy(v);

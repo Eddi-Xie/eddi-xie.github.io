@@ -2704,10 +2704,31 @@ canvas.scene {
 }
 
 /* Arriving through the home page's Projects screen: its last frame stays on screen until the
-   stage here draws the same view, then fades out over it. The list waits meanwhile. */
+   stage here draws the same view, then fades out over it. The list waits meanwhile, and on
+   any wide window it waits for the stage, so it never flashes up first. */
 .from-home-hold .wk-grid,
-.from-home-hold .footer {
+.from-home-hold .footer,
+.stage-wait .wk-grid,
+.stage-wait .footer {
   visibility: hidden;
+}
+
+.stage-wait body {
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* The stage fades in as a whole (models already in place, no growing). */
+.stage-on .wk-stage-wrap {
+  animation: wk-stage-in 0.7s ease both;
+}
+
+.from-home .stage-on .wk-stage-wrap {
+  animation: none;
+}
+
+@keyframes wk-stage-in {
+  from { opacity: 0; }
 }
 
 .wk-arrive {
