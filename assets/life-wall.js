@@ -233,6 +233,57 @@ function floorLabel(text) {
   return m;
 }
 
+// Each screen's own title lies on the floor just in front of it: smaller than the group
+// names, starting at the screen's left edge and no wider than the screen and the gap after
+// it. One line if it fits, else two. Letters are drawn taller than they are wide, so they
+// read evenly when seen at a slant across the floor.
+const TITLE_DEPTH = 0.24;  // metres of floor the title takes up in front of its screen
+const STRETCH = 1.5;
+function floorTitle(text, w) {
+  const PX = 900;          // canvas pixels per metre
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * PX);
+  c.height = Math.round(TITLE_DEPTH * PX);
+  const g = c.getContext('2d');
+  const room = c.width - 4;
+  const font = (size) => { g.font = `400 ${size}px "Instrument Serif", Georgia, serif`; };
+  const split = () => {
+    const out = [];
+    let line = '';
+    text.split(' ').forEach((wd) => {
+      const next = line ? `${line} ${wd}` : wd;
+      if (g.measureText(next).width > room && line) { out.push(line); line = wd; } else line = next;
+    });
+    out.push(line);
+    return out;
+  };
+  let size = 62;
+  let lines = [text];
+  font(size);
+  while (g.measureText(text).width > room && size > 48) { size -= 2; font(size); }
+  if (g.measureText(text).width > room) {
+    size = 56;
+    font(size);
+    lines = split();
+    while ((lines.length > 2 || lines.some((l) => g.measureText(l).width > room)) && size > 36) { size -= 2; font(size); lines = split(); }
+  }
+  g.fillStyle = '#1F56D0';
+  g.scale(1, STRETCH);
+  lines.slice(0, 2).forEach((l, i) => g.fillText(l, 0, size * (0.9 + i * 1.08)));
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  const m = new Mesh(new PlaneGeometry(w, TITLE_DEPTH), new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { map: { value: t } },
+    vertexShader: screenVert,
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb, c.a * 0.85); }',
+  }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
 async function start() {
   const groups = [...document.querySelectorAll('.lf-group')].map((sec) => ({
     id: sec.id,
@@ -491,6 +542,10 @@ async function start() {
     refl.position.y = -m.position.y;
     it.holder = new Group();
     it.holder.add(m, refl);
+    const tw = it.w + GAP - 0.03;
+    const title = floorTitle(it.cap, tw);
+    title.position.set((tw - it.w) / 2, 0.002, 0.04 + TITLE_DEPTH / 2);
+    it.holder.add(title);
     // Clips get their light: on the floor (see floorFrag) and in the air behind the screen.
     it.light = new Color(0, 0, 0);
     it.want = new Color(0, 0, 0);
@@ -581,7 +636,9 @@ async function start() {
   jump.hidden = false;
 
   // Where along the wall the view is (`at`), and where it is heading (`goal`).
-  let goal = SEE * 0.92;
+  // A link to a section (life.html#cooking) opens the wall there.
+  const linked = groups.find((gp) => window.location.hash === `#${gp.id}`);
+  let goal = (linked ? linked.from : 0) + SEE * 0.92;
   let at = goal;
   let focus = null;   // the screen stepped up to, if any
   let zoom = 0;       // 0 on the wall view, 1 stepped up to `focus`

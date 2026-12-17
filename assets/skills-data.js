@@ -1,7 +1,7 @@
 // The skills web. Each skill: { n: name, r: level 1-5, use: [where it was used], k: [sub-skills] }.
 // Leave r out for "unrated". Levels are named in LEVELS below.
 // "note" is one line per project on what I did with the skill there (optional).
-// "use" takes project ids (see PROJECTS below) or the pages creative, cooking and sport.
+// "use" takes project ids (see PROJECTS below) or the Life page's sections edits and cooking.
 // Edit freely: the web and the phone list are both drawn from this file.
 
 window.PROJECTS = {
@@ -11,9 +11,8 @@ window.PROJECTS = {
   coddle: { title: 'Coddle', href: 'work/coddle.html', img: 'assets/coddle-cook.jpg' },
   shutters: { title: 'Motorized shutter prototype', href: 'work/shutters.html', img: '' },
   lockin: { title: 'Lock-In', href: 'work/lock-in.html', img: 'assets/lockin-career.jpg' },
-  creative: { title: 'Creative: film and music', href: 'creative.html', img: '' },
-  cooking: { title: 'Cooking', href: 'cooking.html', img: '' },
-  sport: { title: 'Sport', href: 'sport.html', img: '' },
+  edits: { title: 'Life: Edits', href: 'life.html#edits', img: 'assets/life/sport-recap-poster.jpg' },
+  cooking: { title: 'Life: Cooking', href: 'life.html#cooking', img: 'assets/life/food/fancy-01.jpg' },
 };
 
 window.LEVELS = [
@@ -203,26 +202,26 @@ window.SKILLS = [
     ] },
   ] },
   { n: 'Other', b: 'crea', side: 'left', k: [
-    { n: 'Film', use: ['creative'], k: [
-      { n: 'Video editing', r: 3, use: ['creative'] },
-      { n: 'Premiere Pro', r: 3, use: ['creative'] },
-      { n: 'After Effects', r: 2, use: ['creative'] },
+    { n: 'Film', use: ['edits'], k: [
+      { n: 'Video editing', r: 3, use: ['edits'] },
+      { n: 'Premiere Pro', r: 3, use: ['edits'] },
+      { n: 'After Effects', r: 2, use: ['edits'] },
     ] },
-    { n: 'Digital art', use: ['creative'], k: [
-      { n: 'Procreate', r: 3, use: ['creative'] },
-      { n: 'Photoshop', r: 2, use: ['creative'] },
+    { n: 'Digital art', k: [
+      { n: 'Procreate', r: 3 },
+      { n: 'Photoshop', r: 2 },
     ] },
-    { n: 'Music', use: ['creative'], k: [
-      { n: 'Guitar', use: ['creative'] },
-      { n: 'Piano', use: ['creative'] },
-      { n: 'Drums', use: ['creative'] },
+    { n: 'Music', k: [
+      { n: 'Guitar' },
+      { n: 'Piano' },
+      { n: 'Drums' },
     ] },
     { n: 'Cooking', use: ['cooking'] },
-    { n: 'Sport', use: ['sport'], k: [
-      { n: 'Muay Thai', use: ['sport'] },
-      { n: 'Snowboarding', use: ['sport'] },
-      { n: 'Football (soccer)', use: ['sport'] },
-      { n: 'Tennis', use: ['sport'] },
+    { n: 'Sport', k: [
+      { n: 'Muay Thai', use: ['edits'] },
+      { n: 'Snowboarding' },
+      { n: 'Football (soccer)' },
+      { n: 'Tennis' },
     ] },
     { n: 'Spoken languages', k: [
       { n: 'English' },
