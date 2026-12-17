@@ -6,9 +6,10 @@
 // - Each playing clip casts its own colours on the floor and the air around its screen.
 // - Hovering a screen brings it forward. Clicking steps up to it until the clip fills the
 //   window over a soft, blurred copy of its own colours; scrolling then moves clip to clip.
-// - A clip cut from a longer edit plays the whole edit, with sound, in the full-window view,
-//   carrying on from where the loop was: from a file, or from YouTube (with the site's own
-//   progress bar, so scrolling and the arrow keys keep working over it).
+// - A clip cut from a longer edit can play the whole edit, with sound, in the full-window
+//   view: "Turn sound on" carries on from where the loop was, "Watch from the start" starts
+//   it over. From a file or from YouTube, with the site's own progress bar, so scrolling and
+//   the arrow keys keep working over it.
 // - An album is one screen that turns to its next photo every few seconds with a clean
 //   slide. Full-window, scrolling down (or the up and down keys) goes photo to photo, and past
 //   its last photo on to the next screen.
@@ -561,10 +562,11 @@ async function start() {
     if (it.el && it.el.parentNode === el) { it.el.remove(); it.el.muted = true; it.el.play().catch(() => {}); }
   };
 
-  // The whole edit behind a loop. It loads over the loop, starts at the moment the loop is
-  // showing, and takes over once it is playing; until then (or if it never loads) the loop
-  // carries on. Sound comes on with it; where the browser holds sound back, it starts muted
-  // and the first click turns the sound on.
+  // The whole edit behind a loop. The loop keeps playing silently, as on the wall, while the
+  // whole edit loads out of sight. "Turn sound on" (or a click on the picture) starts the
+  // whole edit with sound at the moment the loop is showing; "Watch from the start" starts
+  // it from 0:00. Both come from a click, so browsers let the sound play. Once it plays, a
+  // click on the picture pauses or plays, and the buttons fade while you watch with sound.
   let ytApi = null;
   const loadYT = () => {
     if (!ytApi) {
@@ -588,15 +590,38 @@ async function start() {
     const bar = document.createElement('div');
     bar.className = 'lf-bar';
     bar.innerHTML = '<i></i>';
-    el.append(bar);
-    const f = { started: false, muted: false, dead: false, box, bar };
-    const startAt = () => (at != null ? at : it.from + (it.el ? it.el.currentTime : 0) + 0.25);
+    const ctl = document.createElement('div');
+    ctl.className = 'lf-ctl';
+    ctl.innerHTML = '<button type="button" class="lf-sound">Turn sound on (recommended)</button><button type="button" class="lf-start">Watch from the start</button>';
+    el.append(bar, ctl);
+    const soundBtn = ctl.querySelector('.lf-sound');
+    const f = { started: false, muted: true, dead: false, ready: false, want: null, busy: false, box, bar };
+    const loopAt = () => it.from + (it.el ? it.el.currentTime : 0);
+    const label = () => {
+      if (f.failed) return;
+      soundBtn.textContent = f.busy ? 'Loading\u2026' : f.started && !f.muted ? 'Turn sound off' : 'Turn sound on (recommended)';
+      ctl.classList.toggle('lf-ctl--on', f.started && !f.muted);
+    };
     const takeOver = () => {
-      if (f.started || f.dead) return;
-      f.started = true;
-      box.classList.add('on');
-      bar.classList.add('on');
-      if (it.el) it.el.pause();
+      if (f.dead) return;
+      f.busy = false;
+      if (!f.started) {
+        f.started = true;
+        box.classList.add('on');
+        bar.classList.add('on');
+        if (it.el) it.el.pause();
+      }
+      label();
+      idle();
+    };
+    // Starts the whole edit at t (seconds) with sound; if the browser still holds the sound
+    // back, it plays muted and the sound button stays up.
+    f.go = (t) => {
+      if (f.failed) return;
+      f.want = t;
+      f.busy = true;
+      label();
+      if (f.ready) f.begin(t);
     };
     if (it.full) {
       const v = document.createElement('video');
@@ -604,52 +629,103 @@ async function start() {
       v.preload = 'auto';
       v.playsInline = true;
       v.loop = true;
+      v.muted = true;
       box.append(v);
       f.el = v;
-      const go = () => {
-        v.play().catch(() => { v.muted = true; f.muted = true; v.play().catch(() => {}); });
+      v.addEventListener('loadedmetadata', () => { f.ready = true; if (f.want != null) f.begin(f.want); }, { once: true });
+      f.begin = (t) => {
+        v.currentTime = Math.min(Math.max(0, v.duration - 0.2), t);
+        v.muted = false;
+        v.play().then(() => { f.muted = false; takeOver(); }).catch(() => { v.muted = true; f.muted = true; v.play().then(takeOver).catch(() => {}); });
       };
-      v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(Math.max(0, v.duration - 0.2), startAt()); v.addEventListener('seeked', go, { once: true }); }, { once: true });
-      v.addEventListener('playing', takeOver);
       f.time = () => v.currentTime;
       f.dur = () => v.duration || 0;
       f.seek = (t) => { v.currentTime = t; };
-      f.toggle = () => { if (f.muted) { v.muted = false; f.muted = false; if (v.paused) v.play().catch(() => {}); } else if (v.paused) v.play().catch(() => {}); else v.pause(); };
+      f.setMuted = (m) => { v.muted = m; f.muted = m; if (!m && v.paused) v.play().catch(() => {}); label(); };
+      f.toggle = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
       f.stop = () => { f.dead = true; v.pause(); v.removeAttribute('src'); v.load(); };
     } else {
       const slot = document.createElement('div');
       box.append(slot);
+      let check = 0;
+      f.begin = (t) => {
+        const p = f.player;
+        p.seekTo(t, true);
+        p.unMute();
+        p.setVolume(100);
+        p.playVideo();
+        // Still not playing or loading after a few seconds: the browser held the sound back.
+        clearTimeout(check);
+        check = setTimeout(() => {
+          const st = p.getPlayerState();
+          if (!f.dead && st !== 1 && st !== 3) { p.mute(); f.muted = true; p.playVideo(); }
+        }, 4000);
+      };
       f.time = () => (f.player && f.player.getCurrentTime ? f.player.getCurrentTime() : 0);
       f.dur = () => (f.player && f.player.getDuration ? f.player.getDuration() : 0);
       f.seek = (t) => { if (f.player) f.player.seekTo(t, true); };
-      f.toggle = () => {
+      f.setMuted = (m) => {
         const p = f.player;
-        if (!p || !f.started) return;
-        if (f.muted) { p.unMute(); f.muted = false; p.playVideo(); } else if (p.getPlayerState() === 1) p.pauseVideo(); else p.playVideo();
+        if (!p) return;
+        if (m) p.mute(); else { p.unMute(); p.setVolume(100); if (p.getPlayerState() !== 1) p.playVideo(); }
+        f.muted = m;
+        label();
       };
-      f.stop = () => { f.dead = true; if (f.player && f.player.destroy) f.player.destroy(); };
+      f.toggle = () => { const p = f.player; if (p.getPlayerState() === 1) p.pauseVideo(); else p.playVideo(); };
+      f.stop = () => { f.dead = true; clearTimeout(check); if (f.player && f.player.destroy) f.player.destroy(); };
       loadYT().then((YT) => {
         if (f.dead) return;
-        const t0 = startAt();
         f.player = new YT.Player(slot, {
           host: 'https://www.youtube-nocookie.com',
           videoId: it.youtube,
           width: '100%',
           height: '100%',
-          playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0, start: Math.floor(t0) },
+          playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0, start: Math.floor(at != null ? at : loopAt()) },
           events: {
-            onReady: (e) => {
-              if (f.dead) return;
-              e.target.seekTo(t0, true);
-              e.target.playVideo();
-              // Sound held back: play muted; a click turns it on.
-              setTimeout(() => { if (!f.started && !f.dead) { e.target.mute(); f.muted = true; e.target.playVideo(); } }, 2500);
+            onReady: () => { if (f.dead) return; f.ready = true; if (f.want != null) f.begin(f.want); },
+            onStateChange: (e) => {
+              if (e.data === 1) { f.muted = f.player.isMuted(); takeOver(); }
             },
-            onStateChange: (e) => { if (e.data === 1) takeOver(); },
           },
         });
-      }).catch(() => {});
+      }).catch(() => {
+        // YouTube is out of reach (blocked or offline): the button opens the video there.
+        f.failed = true;
+        f.busy = false;
+        soundBtn.textContent = 'Watch on YouTube \u2197';
+        ctl.querySelector('.lf-start').hidden = true;
+      });
     }
+    const stop = (e) => { e.stopPropagation(); };
+    soundBtn.addEventListener('click', (e) => {
+      stop(e);
+      if (f.failed) { window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(it.youtube)}`, '_blank', 'noopener'); return; }
+      if (f.busy) return;
+      if (!f.started) f.go(loopAt());
+      else f.setMuted(!f.muted);
+    });
+    ctl.querySelector('.lf-start').addEventListener('click', (e) => {
+      stop(e);
+      if (!f.started) f.go(0);
+      else { f.seek(0); if (f.muted) f.setMuted(false); }
+    });
+    // A click on the picture: before the whole edit plays, the same as turning the sound on;
+    // after, pause and play.
+    f.click = () => {
+      if (f.busy || f.failed) return;
+      if (!f.started) f.go(loopAt());
+      else f.toggle();
+    };
+    // While you watch with sound, the buttons fade after a moment and come back with the mouse.
+    let idleT = 0;
+    const idle = () => {
+      el.classList.remove('lf-idle');
+      clearTimeout(idleT);
+      idleT = setTimeout(() => { if (f.started && !f.muted) el.classList.add('lf-idle'); }, 2200);
+    };
+    el.addEventListener('pointermove', idle);
+    // Remade after a resize while the whole edit was playing: carry on from there.
+    if (at != null) f.go(at);
     // The progress bar: click or drag along it to move through the edit.
     const scrub = (e) => {
       const r = bar.getBoundingClientRect();
@@ -664,14 +740,9 @@ async function start() {
       bar.addEventListener('pointermove', move);
       bar.addEventListener('pointerup', () => bar.removeEventListener('pointermove', move), { once: true });
     });
-    bar.addEventListener('click', (e) => e.stopPropagation());
+    bar.addEventListener('click', stop);
+    label();
     return f;
-  };
-  const pageEl = (it, k) => {
-    const im = need(it, k).cloneNode();
-    im.className = 'lf-page';
-    im.alt = '';
-    return im;
   };
   const makeFrame = (it, at = null) => {
     const r = fitRect(it);
@@ -695,7 +766,7 @@ async function start() {
     // A click on a clip pauses or plays it; on an album it turns to the next photo.
     el.addEventListener('click', () => {
       if (it.photos) pageBy(1);
-      else if (el.full && el.full.started) el.full.toggle();
+      else if (el.full) el.full.click();
       else if (it.el) { if (it.el.paused) it.el.play().catch(() => {}); else it.el.pause(); }
     });
     return el;

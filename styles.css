@@ -3044,6 +3044,49 @@ canvas.scene {
   height: 6px;
 }
 
+.lf-ctl {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 26px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity 0.35s ease;
+}
+
+.lf-ctl button {
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(12, 16, 26, 0.55);
+  color: #fff;
+  font: 500 13px/1 var(--sans);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.lf-ctl button:hover {
+  background: rgba(12, 16, 26, 0.75);
+}
+
+/* Sound off: the sound button is the one to press. */
+.lf-ctl:not(.lf-ctl--on) .lf-sound {
+  background: rgba(47, 107, 234, 0.92);
+}
+
+.lf-ctl:not(.lf-ctl--on) .lf-sound:hover {
+  background: #2F6BEA;
+}
+
+.lf-idle .lf-ctl {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .lf-yt-link {
   margin-left: 16px;
   color: #fff;
