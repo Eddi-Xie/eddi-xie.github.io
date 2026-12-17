@@ -271,7 +271,8 @@ async function start() {
     gp.items.forEach((it) => {
       it.h = H;
       it.w = it.h * shapeOf(it.shape);
-      it.s = s + it.w / 2;
+      it.s0 = s + it.w / 2;   // its place on the wall's first round
+      it.s = it.s0;            // its place on the round nearest the view
       it.group = gp;
       s += it.w + GAP;
       screens.push(it);
@@ -279,6 +280,10 @@ async function start() {
     gp.to = s - GAP;
   });
   const length = s - GAP;
+  // The wall goes round and round: after the last section comes the first again. Each screen
+  // stands on whichever round of the wall is nearest the view.
+  const L = length + GROUP_GAP;
+  const wrapNear = (d, ref) => d + Math.round((ref - d) / L) * L;
   const angleAt = (d) => (d - length / 2) / R;
   // A point on the circle of radius r at distance d along the wall, and the way it faces.
   const onArc = (d, r, y, v) => { const a = angleAt(d); return v.set(Math.sin(a) * r, y, -Math.cos(a) * r); };
@@ -522,12 +527,9 @@ async function start() {
     if (it.photos) need(it, 0);
   });
   groups.forEach((gp) => {
-    const label = floorLabel(gp.name);
-    const holder = new Group();
-    holder.rotation.y = -angleAt(gp.from);
-    onArc(gp.from, R - 0.4, 0.002, holder.position);
-    holder.add(label);
-    scene.add(holder);
+    gp.label = new Group();
+    gp.label.add(floorLabel(gp.name));
+    scene.add(gp.label);
   });
 
   const stage = document.createElement('div');
@@ -572,19 +574,14 @@ async function start() {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = gp.name;
-    b.addEventListener('click', () => { stepBack(); goal = clampS(gp.from + SEE * 0.92); });
+    b.addEventListener('click', () => { stepBack(); goal = wrapNear(gp.from + SEE * 0.92, goal); });
     jump.append(b);
     gp.button = b;
   });
   jump.hidden = false;
 
   // Where along the wall the view is (`at`), and where it is heading (`goal`).
-  const clampS = (d) => {
-    const lo = Math.min(length / 2, SEE * 0.92);
-    const hi = Math.max(length / 2, length - SEE * 0.92);
-    return Math.min(hi, Math.max(lo, d));
-  };
-  let goal = clampS(0);
+  let goal = SEE * 0.92;
   let at = goal;
   let focus = null;   // the screen stepped up to, if any
   let zoom = 0;       // 0 on the wall view, 1 stepped up to `focus`
@@ -900,10 +897,13 @@ async function start() {
   };
   const goTo = (it, dir = 0, axis = 'x') => {
     if (it === focus) return;
+    // The round of the wall nearest the screen stepped up from (so the last screen leads on
+    // to the first, and back).
+    it.s = wrapNear(it.s0, focus ? focus.s : at);
     if (!focus) { near.s = it.s; near.y = LIFT + it.h / 2; near.d = distFor(it); }
     focus = it;
     hot = null;
-    goal = clampS(it.s);
+    goal = it.s;
     // An album stepped up to holds the photo it shows (finishing a slide under way); one
     // reached from the screen before starts at its first photo, and scrolling back into
     // it lands on its last.
@@ -969,7 +969,7 @@ async function start() {
     hide();
     focus = null;
   };
-  const neighbour = (dir) => screens[Math.min(N - 1, Math.max(0, focus.i + dir))];
+  const neighbour = (dir) => screens[(focus.i + dir + N) % N];
   canvas.addEventListener('click', (e) => {
     const it = pick(e);
     if (!it || it === focus) { stepBack(); return; }
@@ -990,7 +990,7 @@ async function start() {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const dir = e.key === 'ArrowRight' ? 1 : -1;
     if (focus) goTo(neighbour(dir), dir);
-    else goal = clampS(goal + dir * SEE * 0.48);
+    else goal += dir * SEE * 0.48;
   });
   // Two-finger scrolls and the wheel move along the wall, or from clip to clip when one is
   // stepped up to. There, one swipe moves one clip: a trackpad keeps sending scrolls while a
@@ -1025,7 +1025,7 @@ async function start() {
       }
       return;
     }
-    goal = clampS(goal + d * SEE * 0.00128);
+    goal += d * SEE * 0.00128;
   }, { passive: false });
 
   const eye = new Vector3();
@@ -1054,10 +1054,24 @@ async function start() {
       camera.aspect = W / Hh;
       const tanH = Math.tan((FOV * Math.PI) / 360);
 
-      if (edge && !focus) goal = clampS(goal + edge * dt * SEE * 0.96);
+      if (edge && !focus) goal += edge * dt * SEE * 0.96;
       // Weighted glide: the view eases toward its goal, never jumps.
       const ease = 1 - Math.exp(-dt * (reduced ? 30 : 4.2));
       at += (goal - at) * ease;
+      // Every screen and section name moves to the round of the wall nearest the view (the
+      // screen stepped up to stays on its own).
+      screens.forEach((it) => {
+        if (it !== focus) it.s = wrapNear(it.s0, at);
+        it.holder.rotation.y = -angleAt(it.s);
+        const g = fU.glowP.value[it.i];
+        onArc(it.s, R - 0.42, 0, g);
+        g.set(g.x, g.z, angleAt(it.s));
+      });
+      groups.forEach((gp) => {
+        const d = wrapNear(gp.from, at);
+        gp.label.rotation.y = -angleAt(d);
+        onArc(d, R - 0.4, 0.002, gp.label.position);
+      });
       zoom += ((focus ? 1 : 0) - zoom) * (1 - Math.exp(-dt * (reduced ? 30 : 3.6)));
       if (mouse.x < 5) lean.lerp(mouse, 1 - Math.exp(-dt * 2.5));
 
@@ -1214,7 +1228,9 @@ async function start() {
         }
       }
       // The section in view is marked in the menu.
-      groups.forEach((gp) => gp.button.classList.toggle('on', at >= gp.from - GROUP_GAP / 2 && at <= gp.to + GROUP_GAP / 2));
+      const m = ((at % L) + L) % L;
+      const inside = (gp, d) => d >= gp.from - GROUP_GAP / 2 && d <= gp.to + GROUP_GAP / 2;
+      groups.forEach((gp) => gp.button.classList.toggle('on', inside(gp, m) || inside(gp, m - L)));
       document.body.classList.toggle('lf-near', Boolean(focus));
 
       if (hot && hot !== focus) {
