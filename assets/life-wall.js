@@ -366,10 +366,9 @@ async function start() {
   // The full-window view: the clip itself, over a blurred copy of its own colours.
   const view = document.createElement('div');
   view.className = 'lf-view';
-  view.innerHTML = '<canvas class="lf-amb" width="96" height="60"></canvas><div class="lf-frame"></div><p class="lf-view-cap"></p><p class="lf-view-keys">Scroll or arrow keys for the next clip</p><button type="button" class="lf-back">Step back</button>';
+  view.innerHTML = '<canvas class="lf-amb" width="96" height="60"></canvas><p class="lf-view-cap"></p><p class="lf-view-keys">Scroll or arrow keys for the next clip</p><button type="button" class="lf-back">Step back</button>';
   const amb = view.querySelector('.lf-amb');
   const ag = amb.getContext('2d');
-  const frameEl = view.querySelector('.lf-frame');
   const capEl = view.querySelector('.lf-view-cap');
   document.body.append(stage, view);
   document.body.classList.add('stage-on');
@@ -434,43 +433,71 @@ async function start() {
 
   // The clip in the full-window view is the very same video as on the wall, moved into the
   // page, so it carries on without a jump; a stand-in shows its picture.
-  const hide = () => {
-    if (!showing) return;
-    const it = showing;
-    showing = null;
-    view.classList.remove('on');
-    if (it.el) it.el.muted = true;
-    setTimeout(() => {
-      if (showing === it) return;
-      if (it.el && it.el.parentNode === frameEl) { it.el.remove(); it.el.play().catch(() => {}); }
-      if (!showing) frameEl.replaceChildren();
-    }, 450);
+  let frameEl = null;
+  let viewSince = 0;
+  const release = (it, el) => {
+    // Back on the wall (a video taken out of the page pauses, so it is started again).
+    if (it.el && it.el.parentNode === el) { it.el.remove(); it.el.muted = true; it.el.play().catch(() => {}); }
   };
-  const show = (it) => {
-    if (showing !== it) it.since = performance.now();
-    showing = it;
+  const makeFrame = (it) => {
     const r = fitRect(it);
-    frameEl.style.width = `${r.w}px`;
-    frameEl.style.height = `${r.h}px`;
-    frameEl.style.borderRadius = `${(0.028 / it.h) * r.h}px`;
+    const el = document.createElement('div');
+    el.className = 'lf-frame';
+    el.style.width = `${r.w}px`;
+    el.style.height = `${r.h}px`;
+    el.style.borderRadius = `${(0.028 / it.h) * r.h}px`;
     if (it.el) {
-      frameEl.replaceChildren(it.el);
+      el.append(it.el);
       it.el.muted = false;
       it.el.play().catch(() => {});
     } else {
       if (!it.pic) { it.pic = new Image(); it.pic.src = it.U.map.value.image.toDataURL('image/jpeg', 0.9); }
-      frameEl.replaceChildren(it.pic);
+      el.append(it.pic);
     }
-    capEl.textContent = it.cap;
-    view.classList.add('on');
+    // A click on the clip pauses or plays it.
+    el.addEventListener('click', () => { if (it.el) { if (it.el.paused) it.el.play().catch(() => {}); else it.el.pause(); } });
+    return el;
   };
-  const goTo = (it) => {
+  const hide = () => {
+    if (!showing) return;
+    const it = showing;
+    const el = frameEl;
+    showing = null;
+    frameEl = null;
+    view.classList.remove('on');
+    if (it.el) it.el.muted = true;
+    setTimeout(() => { release(it, el); el.remove(); }, 450);
+  };
+  // Shows a clip full-window. With `dir`, the clip on show slides away that way and this one
+  // slides in from the other side, at once.
+  const show = (it, dir = 0) => {
+    const old = showing;
+    const oldEl = frameEl;
+    showing = it;
+    frameEl = makeFrame(it);
+    view.insertBefore(frameEl, capEl);
+    capEl.textContent = it.cap;
+    if (!view.classList.contains('on')) { viewSince = performance.now(); view.classList.add('on'); }
+    if (oldEl) {
+      frameEl.style.transform = `translateX(${dir * 28}vw)`;
+      frameEl.style.opacity = '0';
+      void frameEl.offsetWidth;
+      frameEl.style.transform = '';
+      frameEl.style.opacity = '';
+      oldEl.style.transform = `translateX(${-dir * 28}vw)`;
+      oldEl.style.opacity = '0';
+      oldEl.style.pointerEvents = 'none';
+      setTimeout(() => { release(old, oldEl); oldEl.remove(); }, 420);
+    }
+  };
+  const goTo = (it, dir = 0) => {
     if (it === focus) return;
     if (!focus) { near.s = it.s; near.y = LIFT + it.h / 2; near.d = distFor(it); }
-    hide();
     focus = it;
     hot = null;
     goal = clampS(it.s);
+    // Already full-window: change clip there and then; the wall catches up out of sight.
+    if (showing) show(it, dir || Math.sign(it.i - showing.i));
   };
   const stepBack = () => {
     hide();
@@ -483,22 +510,23 @@ async function start() {
     goTo(it);
   });
   view.querySelector('.lf-back').addEventListener('click', stepBack);
-  // A click on the blurred colours steps back; a click on the clip pauses or plays it.
+  // A click on the blurred colours steps back.
   view.addEventListener('click', (e) => { if (e.target === view || e.target === amb || e.target === capEl) stepBack(); });
-  frameEl.addEventListener('click', () => { if (showing && showing.el) { if (showing.el.paused) showing.el.play().catch(() => {}); else showing.el.pause(); } });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') stepBack();
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const dir = e.key === 'ArrowRight' ? 1 : -1;
-    if (focus) goTo(neighbour(dir));
+    if (focus) goTo(neighbour(dir), dir);
     else goal = clampS(goal + dir * 1.2);
   });
   // Two-finger scrolls and the wheel move along the wall, or from clip to clip when one is
-  // stepped up to.
-  // One swipe moves one clip: after a move, the rest of that gesture (a trackpad keeps
-  // sending scrolls as it coasts) is ignored until the scrolling pauses.
+  // stepped up to. There, one swipe moves one clip: a trackpad keeps sending scrolls while a
+  // swipe coasts, and those are skipped, but a pause or a fresh push (scrolls suddenly
+  // growing again) starts the next swipe straight away.
   let swipe = 0;
   let lastWheel = 0;
+  let lastAbs = 0;
+  let movedAt = 0;
   let locked = false;
   window.addEventListener('wheel', (e) => {
     if (e.ctrlKey || !document.body.classList.contains('stage-on')) return;
@@ -507,11 +535,18 @@ async function start() {
     const d = (e.deltaX + e.deltaY) * px;
     if (focus) {
       const now = performance.now();
-      if (now - lastWheel > 250) { locked = false; swipe = 0; }
+      const a = Math.abs(d);
+      if (now - lastWheel > 110 || (a > lastAbs * 1.5 && a > 4 && now - movedAt > 260)) { locked = false; swipe = 0; }
       lastWheel = now;
+      lastAbs = a;
       if (locked) return;
       swipe += d;
-      if (Math.abs(swipe) > 60) { goTo(neighbour(Math.sign(swipe))); locked = true; }
+      if (Math.abs(swipe) > 30) {
+        const dir = Math.sign(swipe);
+        goTo(neighbour(dir), dir);
+        locked = true;
+        movedAt = now;
+      }
       return;
     }
     goal = clampS(goal + d * 0.0032);
@@ -633,7 +668,7 @@ async function start() {
       }
       hint.classList.toggle('on', Boolean(hot) && hot !== focus);
       // Once the full-window view covers it, the wall rests.
-      if (!showing || now - showing.since < 600) renderer.render(scene, camera);
+      if (!showing || now - viewSince < 600) renderer.render(scene, camera);
       if (!shown) { shown = true; requestAnimationFrame(unveil); }
     }
     requestAnimationFrame(frame);
