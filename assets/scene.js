@@ -55,6 +55,23 @@ const AH = Math.round((AW * SH) / SW);
 const BLUE = '#2F6BEA';
 const INK = '#14171C';
 const PAPER = '#F7F9FD';
+const PAGE_BG = '#F4F6FA';
+
+// The inner pages' background: three soft glows over PAGE_BG (see body in styles.css), drawn
+// for a window W x H in the canvas's current transform.
+function pageGlows(g, W, H) {
+  [[0.5, -0.1, 0.6, 0.5, 'rgba(120,165,255,0.35)'], [1, 0.3, 0.4, 0.4, 'rgba(160,190,255,0.22)'], [0, 0.8, 0.4, 0.5, 'rgba(170,200,255,0.2)']].forEach(([x, y, rx, ry, col]) => {
+    g.save();
+    g.translate(x * W, y * H);
+    g.scale(rx * W, ry * H);
+    const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    r.addColorStop(0, col);
+    r.addColorStop(0.7, col.replace(/[\d.]+\)$/, '0)'));
+    g.fillStyle = r;
+    g.fillRect(-1.2, -1.2, 2.4, 2.4);
+    g.restore();
+  });
+}
 
 // Each screen is a canvas (picture, bottom gradient, title). With a video, the canvas is
 // see-through above the gradient and the clip plays behind it.
@@ -508,6 +525,37 @@ async function start() {
   skFloorMesh.renderOrder = 1.5;     // after the glass, before the web
   skFloor.add(skFloorMesh);
   sk.add(skFloor);
+  // The page's own background, behind the floor. It fades in while stepping in, so the view
+  // lands on exactly the colours the page opens with; at rest the glass keeps its own look.
+  const skSkyArt = document.createElement('canvas');
+  skSkyArt.width = 768;
+  skSkyArt.height = Math.round((768 * SH) / SW);
+  const skSkyTex = new CanvasTexture(skSkyArt);
+  skSkyTex.colorSpace = SRGBColorSpace;
+  const skSky = new Mesh(new PlaneGeometry(SW, SH), new MeshBasicMaterial({
+    map: skSkyTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
+    stencilWrite: true, stencilRef: 1, stencilFunc: 514,   // EQUAL: only through the glass
+  }));
+  skSky.position.z = -0.001;
+  skSky.renderOrder = 1.2;           // after the glass, before the floor
+  sk.add(skSky);
+  let skSkyFor = '';
+  // Paints the background as the window will see it at the end of the step in.
+  const paintSkSky = () => {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const to = landing();
+    const px = skSkyArt.width / SW;   // canvas pixels per metre of glass
+    const g = skSkyArt.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = PAGE_BG;
+    g.fillRect(0, 0, skSkyArt.width, skSkyArt.height);
+    // The window's top-left corner on the glass, then one window pixel per `up` metres.
+    g.setTransform(to.up * px, 0, 0, to.up * px, (SW / 2 + to.x - (W / 2) * to.up) * px, (SH / 2 - to.y - (H / 2) * to.up) * px);
+    pageGlows(g, W, H);
+    skSkyTex.needsUpdate = true;
+    skSkyFor = `${W}x${H}`;
+  };
   // The title sits on a layer over the web and the floor. The reflection is a picture of the
   // whole window, title included, drawn a few times a second.
   const skTitle = titleLayer(sk, 0.74, 0.9);
@@ -591,6 +639,7 @@ async function start() {
       g.fillText(label, tx, ty);
     });
     sheets.forEach((sh) => { sh.tex.needsUpdate = true; sh.mesh.visible = true; });
+    paintSkSky();
   };
   probe.addEventListener('load', () => {
     const fonts = probe.contentDocument.fonts;
@@ -626,6 +675,7 @@ async function start() {
     skFloor.scale.setScalar(unit);
     skFloorU.on.value = on;
     skFloorU.boost.value = 1.6 - 0.6 * k;   // stronger at rest, the page's own strength once in
+    skSky.material.opacity = leaving && leaving.to ? k * on : 0;
     // At rest the two layers of the web float a little, each its own way; stepping in
     // settles them exactly where the page draws them.
     const drift = reduced ? 0 : 1 - k;
@@ -682,21 +732,10 @@ async function start() {
     const g = skyArt.getContext('2d');
     const k = skyArt.width / SKY_OVER / W;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.fillStyle = '#F4F6FA';
+    g.fillStyle = PAGE_BG;
     g.fillRect(0, 0, skyArt.width, skyArt.height);
     g.setTransform(k, 0, 0, k, (skyArt.width - skyArt.width / SKY_OVER) / 2, (skyArt.height - skyArt.height / SKY_OVER) / 2);
-    // The same three soft glows as the page background (see body in styles.css).
-    [[0.5, -0.1, 0.6, 0.5, 'rgba(120,165,255,0.35)'], [1, 0.3, 0.4, 0.4, 'rgba(160,190,255,0.22)'], [0, 0.8, 0.4, 0.5, 'rgba(170,200,255,0.2)']].forEach(([x, y, rx, ry, col]) => {
-      g.save();
-      g.translate(x * W, y * H);
-      g.scale(rx * W, ry * H);
-      const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-      r.addColorStop(0, col);
-      r.addColorStop(0.7, col.replace(/[\d.]+\)$/, '0)'));
-      g.fillStyle = r;
-      g.fillRect(-1.2, -1.2, 2.4, 2.4);
-      g.restore();
-    });
+    pageGlows(g, W, H);
     skyTex.needsUpdate = true;
   };
   const aim = new PerspectiveCamera();
@@ -985,24 +1024,48 @@ async function start() {
   let cubeAt = pads[1];
   cube.position.copy(cubeAt.p).y = BH / 2;
 
-  // Soft contact shadows, so the arm and the cube sit on the floor instead of floating.
-  const shadow = (size) => {
-    const m = new Mesh(new PlaneGeometry(size, size), new ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: { strength: { value: 0.55 } },
-      vertexShader: basicVert,
-      fragmentShader: 'uniform float strength; varying vec2 vUv; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.05, 0.09, 0.22, strength * smoothstep(1.0, 0.15, d)); }',
-    }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.y = 0.001;
-    m.renderOrder = 2;
-    scene.add(m);
-    return m;
+  // Reflections in the floor, like the screens': a mirrored copy of the arm and the block that
+  // fades the further it reaches below the floor. Each copy is drawn solid and blended toward
+  // the background in its own shader, so the arm's inner parts never show through its shell.
+  const reflMats = new Map();
+  const reflOf = (m) => {
+    if (!reflMats.has(m)) {
+      const r = m.clone();
+      r.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vDeep;')
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvDeep = -(modelMatrix * vec4(transformed, 1.0)).y;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vDeep;')
+          // The background colour, as the canvas shows it (see setClearColor).
+          .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = mix(vec3(0.890, 0.918, 0.973), gl_FragColor.rgb, 0.35 * pow(clamp(1.0 - vDeep / 0.32, 0.0, 1.0), 2.0));');
+      };
+      reflMats.set(m, r);
+    }
+    return reflMats.get(m);
   };
-  const armShadow = shadow(0.36);
-  armShadow.position.z = RAIL_Z;
-  const cubeShadow = shadow(BW * 3.4);
+  const below = new Group();
+  below.scale.y = -1;
+  scene.add(below);
+  const mountR = mount.clone();
+  mountR.traverse((o) => { if (o.isMesh) o.material = reflOf(o.material); });
+  below.add(mountR);
+  // The copy's joints, matched to the arm's by their place in the tree.
+  const armNodes = [];
+  mount.traverse((o) => armNodes.push(o));
+  const reflNodes = [];
+  mountR.traverse((o) => reflNodes.push(o));
+  const moving = [mount, ...Object.values(J).map((j) => j.turn)].map((o) => [o, reflNodes[armNodes.indexOf(o)]]);
+  // The block, the rail and the sled the arm rides on.
+  const copies = [cube, sled, ...scene.children.filter((o) => o.isMesh && o.material === railMat && o !== sled)].map((o) => {
+    const r = new Mesh(o.geometry, reflOf(o.material));
+    below.add(r);
+    return [o, r];
+  });
+  const syncRefl = () => {
+    moving.forEach(([a, r]) => { r.position.copy(a.position); r.quaternion.copy(a.quaternion); });
+    copies.forEach(([a, r]) => { r.position.copy(a.position); });
+  };
 
   // Where a held cube sits between the jaws, in the gripper's own frame, and the tip
   // height that puts that point at the middle of a cube resting on the floor.
@@ -1078,7 +1141,6 @@ async function start() {
     baseVel += (wb * wb * (baseGoal - mount.position.x) - 2 * wb * baseVel) * dt;
     mount.position.x += baseVel * dt;
     sled.position.set(mount.position.x + 0.02, 0.008, RAIL_Z + 0.02);
-    armShadow.position.x = mount.position.x - 0.02;
 
     // The target is kept relative to the sled, so sliding along the rail carries the arm
     // with it instead of dragging the fingertip behind.
@@ -1094,9 +1156,6 @@ async function start() {
     set('gripper', jaw);
     solve(target, dt);
     if (holding) palm.localToWorld(cube.position.copy(held));
-    cubeShadow.position.x = cube.position.x;
-    cubeShadow.position.z = cube.position.z;
-    cubeShadow.material.uniforms.strength.value = 0.55 / (1 + (cube.position.y - BH / 2) * 14);
 
     wait -= dt;
     // A step counts as reached only when the real fingertip is there, not just the target
@@ -1280,6 +1339,7 @@ async function start() {
     if (!hit) return;
     const m = hit.object;
     if (reduced) { location.href = m.userData.href; return; }
+    if (m === sk && skSkyFor !== `${window.innerWidth}x${window.innerHeight}`) paintSkSky();
     leaving = { m, t: 0, gone: false, to: m === sk ? landing() : null, portal: m === pj && pw && window.innerWidth > 980 ? through() : null };
     camFrom.copy(camera.position);
     lookFrom.copy(lookNow);
@@ -1438,13 +1498,13 @@ async function start() {
       feedU.on.value = camOn;
       if (!compact && (tick % 2 === 0 || reduced) && !leaving) {
         if (pw) pw.root.visible = false;
-        rig.visible = false; feed.visible = false; sight.visible = false;
+        rig.visible = false; feed.visible = false; sight.visible = false; below.visible = false;
         sheets.forEach((sh) => { sh.mesh.material.visible = false; });
         skFloorMesh.material.visible = false;
         renderer.setRenderTarget(feedTarget);
         renderer.render(scene, eye);
         renderer.setRenderTarget(null);
-        rig.visible = true; feed.visible = true; sight.visible = true;
+        rig.visible = true; feed.visible = true; sight.visible = true; below.visible = true;
         sheets.forEach((sh) => { sh.mesh.material.visible = true; });
         skFloorMesh.material.visible = true;
         if (pw) pw.root.visible = true;
@@ -1466,6 +1526,7 @@ async function start() {
         pw.warm = true;
         pw.root.traverse((o) => { if (o.frustumCulled) { warm.push(o); o.frustumCulled = false; } });
       }
+      syncRefl();
       renderer.render(scene, camera);
       warm.forEach((o) => { o.frustumCulled = true; });
       if (leaving && leaving.snap && !leaving.gone) {
@@ -1489,8 +1550,6 @@ async function start() {
   if (reduced) {
     set('shoulder_lift', -0.6); set('elbow_flex', 0.7); set('wrist_flex', 1.2);
     sled.position.set(mount.position.x + 0.02, 0.008, RAIL_Z + 0.02);
-    armShadow.position.x = mount.position.x - 0.02;
-    cubeShadow.position.set(cube.position.x, 0.001, cube.position.z);
   }
   requestAnimationFrame(frame);
   document.body.classList.add('scene-ready');
