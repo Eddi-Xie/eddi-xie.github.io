@@ -247,7 +247,7 @@ export const build = {
   // A phone showing the Coddle app: a flat slab with four rounded corners.
   async phone(g, floor) {
     const W = 0.64, H = 1.32, R = 0.1, B = 0.022;
-    const t = await screenTex('assets/coddle-poster.jpg', (H - 2 * B) / (W - 2 * B), 0, (R - B) / (W - 2 * B));
+    const t = await screenTex('assets/coddle-cook.jpg', (H - 2 * B) / (W - 2 * B), 0, (R - B) / (W - 2 * B));
     const p = new Group();
     p.add(slab(W, H, 0.06, R, MATTE), at(screen(W - 2 * B, H - 2 * B, t), 0, 0, 0.0306));
     p.position.y = H / 2; p.rotation.y = -0.3; g.add(p);

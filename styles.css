@@ -2651,3 +2651,24 @@ canvas.scene {
 .doc > figure {
   margin-top: 40px;
 }
+
+/* Pictures beside text are cropped to a calmer shape so they do not run far past the text. */
+.doc .crop img {
+  object-fit: cover;
+}
+
+.doc .crop.r45 img { aspect-ratio: 4 / 5; }
+.doc .crop.r34 img { aspect-ratio: 3 / 4; }
+.doc .crop.r21 img { aspect-ratio: 2 / 1; }
+
+/* The model names are kept for keyboard and screen readers only; the hover card names them. */
+.wk-tag,
+.wk-tag.on,
+.wk-tag.hot {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}

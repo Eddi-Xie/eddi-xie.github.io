@@ -104,6 +104,22 @@ async function start() {
   scene.add(ped);
 
   // Each project: a holder that moves between its place on the floor and the pedestal.
+  const HIT = { arm: [1.5, 1.5, 1.0, 0.1], drone: [1.75, 0.66, 1.75], printer: [1.3, 1.36, 1.1], shutter: [1.2, 1.5, 0.16], phone: [0.66, 1.32, 0.1], laptop: [1.5, 1.0, 1.05] };
+  // Reflection materials: the same look, see-through, and fading the further below the floor.
+  const ghosts = new Map();
+  const ghost = (m) => {
+    if (!ghosts.has(m)) {
+      const g = m.clone();
+      g.transparent = true;
+      g.depthWrite = false;
+      g.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDeep;').replace('#include <project_vertex>', '#include <project_vertex>\nvDeep = -(modelMatrix * vec4(transformed, 1.0)).y;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDeep;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= 0.3 * pow(clamp(1.0 - vDeep / 0.9, 0.0, 1.0), 2.0);');
+      };
+      ghosts.set(m, g);
+    }
+    return ghosts.get(m);
+  };
   const SIZE = { arm: 1.0, drone: 1.0, printer: 0.82, shutter: 0.8, phone: 0.9, laptop: 0.85 };
   await Promise.all(items.map(async (it) => {
     it.holder = new Group();
@@ -111,10 +127,24 @@ async function start() {
     it.shade = new Group();
     await build[it.model](it.spin, it.shade);
     it.holder.add(it.spin, it.shade);
-    it.hit = new Mesh(new BoxGeometry(1.7, 1.7, 1.7), new MeshBasicMaterial({ visible: false }));
-    it.hit.position.y = 0.85;
+    // A faint copy under the floor, fading with depth, as on the home page.
+    it.mirrorSpin = it.spin.clone(true);
+    it.mirrorSpin.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = ghost(o.material);
+      o.renderOrder = -1;
+    });
+    // The click area is a box the size of the model, and it turns with the model.
+    const [bw, bh, bd, bx = 0] = HIT[it.model];
+    it.hit = new Mesh(new BoxGeometry(bw, bh, bd), new MeshBasicMaterial({ visible: false }));
+    it.hit.position.set(bx, bh / 2, 0);
     it.hit.userData.it = it;
-    it.holder.add(it.hit);
+    it.spin.add(it.hit);
+    it.mirror = new Group();
+    it.mirror.scale.y = -1;
+    it.mirror.add(it.mirrorSpin);
+    it.holder.add(it.mirror);
+    it.shade.visible = false;
     it.pos = new Vector3();
     it.size = 0.01;
     it.turn = -0.5;
@@ -252,10 +282,11 @@ async function start() {
         const want = SIZE[it.model] * (on ? 1.3 : 0.8) * (it === hot && !on ? 1.08 : 1);
         it.size += (want - it.size) * ease;
         it.holder.scale.setScalar(it.size);
-        it.shade.visible = !on;
         if (!reduced && (on || it === hot)) it.turn += dt * (on ? 0.35 : 0.9);
         const sway = it.model === 'phone' || it.model === 'laptop';
         it.spin.rotation.y = sway ? Math.sin(it.turn * 1.3) * 0.5 : it.turn;
+        it.mirrorSpin.rotation.y = it.spin.rotation.y;
+        it.mirror.position.y = (-2 * it.holder.position.y) / Math.max(it.size, 0.01);
         // Name tag under each model.
         v.set(it.pos.x, it.pos.y - 0.02, it.pos.z + (on ? 1.5 : 0.75)).project(camera);
         it.tag.style.transform = `translate(${((v.x + 1) / 2) * W}px, ${((1 - v.y) / 2) * H}px) translate(-50%, 0)`;
