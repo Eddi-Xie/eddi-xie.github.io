@@ -236,6 +236,12 @@
     clampCam(cam, cam.s, '');
     svg.setAttribute('viewBox', `${cam.x - w / cam.s / 2} ${cam.y - hh / cam.s / 2} ${w / cam.s} ${hh / cam.s}`);
   };
+  // The view, for the floor behind the web (floor.js): the drawing point at the middle of
+  // the web's area, the scale, and where that middle is on screen (without the tilt).
+  window.skillsView = () => {
+    const r = wrap.getBoundingClientRect();
+    return { x: cam.x, y: cam.y, s: cam.s || homeScale(), cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+  };
   // The view has weight: input only moves a target, and the view glides after it and
   // coasts to a stop (the feel of the Lenis smooth-scroll library).
   const GLIDE = 6.5;     // how quickly the view catches its target, per second

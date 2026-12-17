@@ -95,8 +95,9 @@ async function artwork(s, video) {
         g.fillRect(0, 0, AW, AH);
       });
     }
-    // The Projects screen draws its title on a separate layer, over the world behind it.
-    if (s.portal) { t.needsUpdate = true; return; }
+    // The Projects and Skills screens draw their title on a separate layer, over the world
+    // behind the glass (see titleLayer).
+    if (s.portal || s.web) { t.needsUpdate = true; return; }
     const fade = g.createLinearGradient(0, AH * 0.5, 0, AH);
     fade.addColorStop(0, 'rgba(247,249,253,0)');
     fade.addColorStop(0.72, 'rgba(247,249,253,0.94)');
@@ -217,6 +218,41 @@ const gridFrag = `
     #include <colorspace_fragment>
   }`;
 
+// The Skills page's floor (floor.js draws the same pattern there: keep the two in step). It
+// is in the web's drawing units: the web is the plane z = 0, the floor 360 units below its
+// centre.
+const SKILLS_FLOOR = `
+  varying vec2 vP;
+  uniform float time;
+  uniform float on;
+  uniform float boost;
+  float lines(vec2 p, float cell) {
+    vec2 q = p / cell;
+    vec2 g = abs(fract(q - 0.5) - 0.5) / fwidth(q);
+    return 1.0 - min(min(g.x, g.y), 1.0);
+  }
+  void main() {
+    vec2 p = vP;
+    float fade = exp(-length(p * vec2(0.55, 1.0)) * 0.0012) * 0.85;
+    vec2 q = p - time * vec2(5.0, 14.0);
+    float minor = lines(q, 64.0);
+    float major = lines(q, 320.0);
+    vec2 c = (fract(q / 64.0 - 0.5) - 0.5) * 64.0;
+    float wave = 0.5 + 0.5 * sin(q.x * 0.0055 + q.y * 0.0031 + time * 0.9);
+    float dotv = smoothstep(5.8, 2.6, length(c)) * (0.35 + 1.1 * wave);
+    // Lines too fine to draw (toward the horizon) fade out instead of shimmering.
+    vec2 wm = fwidth(q / 64.0);
+    vec2 wM = fwidth(q / 320.0);
+    float lm = 1.0 - smoothstep(0.2, 0.5, max(wm.x, wm.y));
+    float lM = 1.0 - smoothstep(0.2, 0.5, max(wM.x, wM.y));
+    float ink = min((minor * 0.2 * lm + major * 0.38 * lM + dotv * 0.5 * lm) * fade, 1.0) * on;
+    ink = min(ink * boost, 1.0);
+    if (ink < 0.002) discard;
+    gl_FragColor = vec4(0.03, 0.14, 0.82, ink);
+    #include <colorspace_fragment>
+  }`;
+const SK_F = 360;
+
 const ease = (x) => { const k = Math.min(1, Math.max(0, x)); return 1 - (1 - k) ** 3; };
 
 const GX = 0.0132;  // from the fixed fingertip to the middle of the gap between the jaws
@@ -327,6 +363,95 @@ async function start() {
     return m;
   }));
 
+  // A screen's title and the soft fade under it, on a layer over whatever is behind its glass.
+  // `from` and `to` are where the fade starts and where it is full, down the screen.
+  const titleLayer = (m, from, to) => {
+    const art = document.createElement('canvas');
+    art.width = AW;
+    art.height = AH;
+    const g = art.getContext('2d');
+    const fade = g.createLinearGradient(0, AH * from, 0, AH);
+    fade.addColorStop(0, 'rgba(247,249,253,0)');
+    fade.addColorStop((to - from) / (1 - from), 'rgba(247,249,253,0.94)');
+    g.fillStyle = fade;
+    g.fillRect(0, 0, AW, AH);
+    g.fillStyle = INK;
+    g.font = '400 124px "Instrument Serif", Georgia, serif';
+    g.fillText(m.userData.name, 44, AH - 58);
+    const tex = new CanvasTexture(art);
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 8;
+    const U = { map: { value: tex }, on: m.userData.uniforms.on, size: m.userData.uniforms.size, show: { value: 1 } };
+    const mesh = new Mesh(m.geometry, new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: U,
+      vertexShader: basicVert,
+      fragmentShader: `
+        uniform sampler2D map;
+        uniform float on;
+        uniform float show;
+        uniform vec2 size;
+        varying vec2 vUv;
+        float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+        void main() {
+          vec4 c = texture2D(map, vUv);
+          vec2 p = (vUv - 0.5) * size;
+          float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * c.a * on * show;
+          if (a < 0.003) discard;
+          gl_FragColor = vec4(c.rgb, a);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    mesh.position.z = 0.0008;
+    mesh.renderOrder = 6;
+    mesh.raycast = () => {};
+    m.add(mesh);
+    return { tex, U };
+  };
+  // A window screen's reflection on the floor: a picture of what is behind its glass (drawn a
+  // few times a second), with `title` on top when the picture does not hold it, fading with
+  // depth like the other screens' reflections.
+  const reflLayer = (m, title) => {
+    const U = { map: { value: blank }, title: { value: title }, on: m.userData.uniforms.on, hover: m.userData.uniforms.hover, size: m.userData.uniforms.size };
+    m.userData.refl.material = new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+      uniforms: U,
+      vertexShader: basicVert,
+      fragmentShader: `
+        uniform sampler2D map;
+        uniform sampler2D title;
+        uniform float on;
+        uniform float hover;
+        uniform vec2 size;
+        varying vec2 vUv;
+        float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+        void main() {
+          vec4 w = texture2D(map, vUv);
+          vec4 t = texture2D(title, vUv);
+          vec3 col = mix(mix(vec3(0.93, 0.95, 0.99), w.rgb, w.a), t.rgb, t.a);
+          col *= (0.9 + 0.22 * hover) * on;
+          vec2 p = (vUv - 0.5) * size;
+          float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * on * 0.22 * pow(1.0 - vUv.y, 2.5);
+          if (a < 0.002) discard;
+          gl_FragColor = vec4(col, a);
+          #include <colorspace_fragment>
+        }`,
+    });
+    return U;
+  };
+  // Square-on views of a screen's glass, for those pictures.
+  const PEEK_D = 1.4;
+  const peek = new PerspectiveCamera((2 * Math.atan(SH / 2 / PEEK_D) * 180) / Math.PI, SW / SH, 0.01, 30);
+  const peekAt = new Vector3();
+  const aimPeek = (m) => {
+    m.getWorldPosition(peekAt);
+    peek.position.set(Math.sin(m.rotation.y), 0, Math.cos(m.rotation.y)).multiplyScalar(PEEK_D).add(peekAt);
+    peek.lookAt(peekAt);
+  };
+
   // ---------- The Skills screen is a window onto the real Skills page ----------
   // The page is loaded out of sight, and its web is copied on to two sheets set back behind
   // the glass: the centre and the six areas on the near one, the skill groups on the far one.
@@ -363,6 +488,35 @@ async function start() {
     sk.add(mesh);
     return { mesh, c, tex, z };
   });
+  // The Skills page's floor runs back behind the web, in the web's own units, scaled with
+  // the sheets: stepping in ends on the page's own view of it.
+  const skFloorU = { time: floorU.time, on: { value: 0 }, boost: { value: 1.6 } };
+  const skFloor = new Group();
+  const skFloorMesh = new Mesh(new PlaneGeometry(9000, 11000).translate(0, 2500, 0), new ShaderMaterial({
+    vertexShader: 'varying vec2 vP; void main() { vP = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: SKILLS_FLOOR,
+    uniforms: skFloorU,
+    transparent: true,
+    depthWrite: false,
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilFunc: 514,   // EQUAL: only through the glass
+  }));
+  skFloorMesh.rotation.x = -Math.PI / 2;
+  skFloorMesh.renderOrder = 1.5;     // after the glass, before the web
+  skFloor.add(skFloorMesh);
+  sk.add(skFloor);
+  // The title sits on a layer over the web and the floor. The reflection is a picture of the
+  // whole window, title included, drawn a few times a second.
+  const skTitle = titleLayer(sk, 0.74, 0.9);
+  const skRT = new WebGLRenderTarget(200, Math.round((200 * SH) / SW));
+  reflLayer(sk, blank).map.value = skRT.texture;
+  const skPeekNow = () => {
+    aimPeek(sk);
+    renderer.setRenderTarget(skRT);
+    renderer.render(sk, peek);
+    renderer.setRenderTarget(null);
+  };
   const probe = document.createElement('iframe');
   probe.className = 's-probe';
   probe.setAttribute('aria-hidden', 'true');
@@ -466,11 +620,21 @@ async function start() {
     refLocal.copy(refCam);
     sk.worldToLocal(refLocal);
     const unit = Math.exp(Math.log(U_HOME) + (Math.log(leaving && leaving.to ? leaving.to.unit : U_HOME) - Math.log(U_HOME)) * k);
-    sheets.forEach((sh) => {
+    skFloor.position.set(AX, AY - SK_F * unit, 0);
+    skFloor.scale.setScalar(unit);
+    skFloorU.on.value = on;
+    skFloorU.boost.value = 1.6 - 0.6 * k;   // stronger at rest, the page's own strength once in
+    // At rest the two layers of the web float a little, each its own way; stepping in
+    // settles them exactly where the page draws them.
+    const drift = reduced ? 0 : 1 - k;
+    const tt = floorU.time.value;
+    sheets.forEach((sh, i) => {
       // Seen from the resting view, each sheet is scaled so both look the same size and line
       // up; any sideways move of the real view then slides them apart.
       const f = (refLocal.z + sh.z) / refLocal.z;
-      sh.mesh.position.set(refLocal.x + (AX - refLocal.x) * f, refLocal.y + (AY - refLocal.y) * f, -sh.z);
+      const fx = Math.sin(tt * 0.37 + i * 2.1) * 0.0035 * drift;
+      const fy = Math.cos(tt * 0.29 + i * 1.3) * 0.0025 * drift;
+      sh.mesh.position.set(refLocal.x + (AX - refLocal.x) * f + fx, refLocal.y + (AY - refLocal.y) * f + fy, -sh.z);
       sh.mesh.scale.set(UX * 2 * unit * f, UY * 2 * unit * f, 1);
       sh.mesh.material.opacity = on;
     });
@@ -487,79 +651,10 @@ async function start() {
   pj.material.stencilFunc = 519;        // ALWAYS
   pj.material.stencilZPass = 7681;      // REPLACE
   pj.renderOrder = 1;
-  // The title and the soft fade at the bottom, on a layer over the world behind the glass.
-  const titleArt = document.createElement('canvas');
-  titleArt.width = AW;
-  titleArt.height = AH;
-  {
-    const g = titleArt.getContext('2d');
-    const fade = g.createLinearGradient(0, AH * 0.5, 0, AH);
-    fade.addColorStop(0, 'rgba(247,249,253,0)');
-    fade.addColorStop(0.72, 'rgba(247,249,253,0.94)');
-    g.fillStyle = fade;
-    g.fillRect(0, 0, AW, AH);
-    g.fillStyle = INK;
-    g.font = '400 124px "Instrument Serif", Georgia, serif';
-    g.fillText(pj.userData.name, 44, AH - 58);
-  }
-  const titleTex = new CanvasTexture(titleArt);
-  titleTex.colorSpace = SRGBColorSpace;
-  titleTex.anisotropy = 8;
-  const titleU = { map: { value: titleTex }, on: pj.userData.uniforms.on, size: pj.userData.uniforms.size, show: { value: 1 } };
-  const title = new Mesh(pj.geometry, new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: titleU,
-    vertexShader: basicVert,
-    fragmentShader: `
-      uniform sampler2D map;
-      uniform float on;
-      uniform float show;
-      uniform vec2 size;
-      varying vec2 vUv;
-      float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
-      void main() {
-        vec4 c = texture2D(map, vUv);
-        vec2 p = (vUv - 0.5) * size;
-        float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * c.a * on * show;
-        if (a < 0.003) discard;
-        gl_FragColor = vec4(c.rgb, a);
-        #include <colorspace_fragment>
-      }`,
-  }));
-  title.position.z = 0.0008;
-  title.renderOrder = 6;
-  title.raycast = () => {};
-  pj.add(title);
-  // Its reflection on the floor: the world behind the glass (a picture of it, drawn a few
-  // times a second once the world is built) with the title on top, fading with depth.
-  const reflU = { map: { value: blank }, title: { value: titleTex }, on: pj.userData.uniforms.on, hover: pj.userData.uniforms.hover, size: pj.userData.uniforms.size };
-  pj.userData.refl.material = new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: DoubleSide,
-    uniforms: reflU,
-    vertexShader: basicVert,
-    fragmentShader: `
-      uniform sampler2D map;
-      uniform sampler2D title;
-      uniform float on;
-      uniform float hover;
-      uniform vec2 size;
-      varying vec2 vUv;
-      float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
-      void main() {
-        vec4 w = texture2D(map, vUv);
-        vec4 t = texture2D(title, vUv);
-        vec3 col = mix(mix(vec3(0.93, 0.95, 0.99), w.rgb, w.a), t.rgb, t.a);
-        col *= (0.9 + 0.22 * hover) * on;
-        vec2 p = (vUv - 0.5) * size;
-        float a = smoothstep(0.0, -0.0015, box(p, size * 0.5, 0.012)) * on * 0.22 * pow(1.0 - vUv.y, 2.5);
-        if (a < 0.002) discard;
-        gl_FragColor = vec4(col, a);
-        #include <colorspace_fragment>
-      }`,
-  });
+  // The title and the soft fade at the bottom, on a layer over the world behind the glass,
+  // and the reflection: the world behind the glass with the title on top.
+  const { tex: titleTex, U: titleU } = titleLayer(pj, 0.5, 0.72);
+  const reflU = reflLayer(pj, titleTex);
 
   // Its floor is level with this one, so it reads as the same floor carrying on behind the
   // glass, and the view the page opens with stands just behind the glass, up high: stepping
@@ -571,9 +666,6 @@ async function start() {
   scene.add(portalSun);
   let pw = null;         // the world, once it is built
   let peekRT = null;     // the picture the screen's floor reflection shows
-  const PEEK_D = 1.4;
-  const peek = new PerspectiveCamera((2 * Math.atan(SH / 2 / PEEK_D) * 180) / Math.PI, SW / SH, 0.01, 30);
-  const peekAt = new Vector3();
   let sky = null;
   // The sky of that world: the Projects page's own background, drawn on a far sheet that
   // exactly fills the view the page opens with.
@@ -1161,9 +1253,7 @@ async function start() {
   };
   // Draws the world behind the Projects glass, seen square-on, for the floor reflection.
   const peekNow = () => {
-    pj.getWorldPosition(peekAt);
-    peek.position.set(Math.sin(pj.rotation.y), 0, Math.cos(pj.rotation.y)).multiplyScalar(PEEK_D).add(peekAt);
-    peek.lookAt(peekAt);
+    aimPeek(pj);
     crossOver(true);
     pw.items.forEach((it) => { it.mirror.visible = false; });
     renderer.setRenderTarget(peekRT);
@@ -1199,7 +1289,7 @@ async function start() {
     if (e.persisted) {
       if (leaving && leaving.portal) comeBack();
       leaving = null;
-      sk.userData.art.draw();
+      skTitle.U.show.value = 1;
       document.body.classList.remove('scene-leave');
     }
   });
@@ -1263,7 +1353,7 @@ async function start() {
           m.updateMatrixWorld();
           m.localToWorld(lookTo);
           m.localToWorld(camTo);
-          if (tick % 2 === 0 || k === 1) m.userData.art.draw(1 - k);
+          skTitle.U.show.value = 1 - k;
         } else {
           const half = Math.tan((camera.fov * Math.PI) / 360);
           const d = (SW / (2 * half * Math.max(camera.aspect, SW / SH))) * 0.96;
@@ -1273,7 +1363,12 @@ async function start() {
         camera.position.lerpVectors(camFrom, camTo, k);
         lookNow.lerpVectors(lookFrom, lookTo, k);
         if (leaving.to) refCam.lerp(camTo, k);
-        if (leaving.t >= LEAVE + 0.05 && !leaving.gone) { leaving.gone = true; location.href = m.userData.href; }
+        if (leaving.t >= LEAVE + 0.05 && !leaving.gone) {
+          leaving.gone = true;
+          // The Skills page carries the floor's clock on, so its floor starts where this one is.
+          if (m === sk) try { sessionStorage.setItem('skills-floor', JSON.stringify({ t: floorU.time.value })); } catch (err) { /* private mode */ }
+          location.href = m.userData.href;
+        }
       }
       camera.lookAt(lookNow);
       camera.updateMatrixWorld();
@@ -1343,11 +1438,13 @@ async function start() {
         if (pw) pw.root.visible = false;
         rig.visible = false; feed.visible = false; sight.visible = false;
         sheets.forEach((sh) => { sh.mesh.material.visible = false; });
+        skFloorMesh.material.visible = false;
         renderer.setRenderTarget(feedTarget);
         renderer.render(scene, eye);
         renderer.setRenderTarget(null);
         rig.visible = true; feed.visible = true; sight.visible = true;
         sheets.forEach((sh) => { sh.mesh.material.visible = true; });
+        skFloorMesh.material.visible = true;
         if (pw) pw.root.visible = true;
       }
       // The Projects world: its clock runs, and the model on the turntable turns.
@@ -1361,7 +1458,8 @@ async function start() {
       // The first frame with the Projects world draws all of it, even what is out of view,
       // so nothing new has to be sent to the graphics card halfway through stepping in.
       const warm = [];
-      if (pw && pw.root.visible && !leaving && (!pw.warm || tick % 4 === 1)) peekNow();
+      if (pw && pw.root.visible && !leaving && (!pw.warm || tick % 8 === 1)) peekNow();
+      if (!compact && (tick % 4 === 3 || tick < 3)) skPeekNow();
       if (pw && !pw.warm) {
         pw.warm = true;
         pw.root.traverse((o) => { if (o.frustumCulled) { warm.push(o); o.frustumCulled = false; } });
