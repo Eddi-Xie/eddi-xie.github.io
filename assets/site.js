@@ -51,3 +51,21 @@ window.watchClip = (() => {
   return (el) => io.observe(el);
 })();
 document.querySelectorAll('.frame').forEach(window.watchClip);
+
+// Clip albums in the plain list: a strip of clips swiped sideways. Each clip's still loads
+// once it comes into the strip's view, and the clip plays while it is on screen.
+document.querySelectorAll('.lf-album video').forEach((v) => {
+  if (v.dataset.poster) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting) return;
+        v.poster = v.dataset.poster;
+        io.disconnect();
+      });
+      io.observe(v);
+    } else {
+      v.poster = v.dataset.poster;
+    }
+  }
+  window.watchClip(v);
+});

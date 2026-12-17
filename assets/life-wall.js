@@ -13,6 +13,8 @@
 // - An album is one screen that turns to its next photo every few seconds with a clean
 //   slide. Full-window, scrolling down (or the up and down keys) goes photo to photo, and past
 //   its last photo on to the next screen.
+// - A clip album works the same way with clips: on the wall each clip plays through and the
+//   next slides up after it; full-window, scrolling goes clip to clip and each one loops.
 // The screens come from the list in life.html, which stays what phones and browsers
 // without WebGL get.
 import {
@@ -152,6 +154,9 @@ const screenFrag = `
   }`;
 
 const shapeOf = (s) => { const [w, h] = (s || '9:16').split(':').map(Number); return w / h; };
+// A clip album's stills sit beside its clips, with the same name.
+const stillOf = (clip) => clip.replace(/\.mp4$/, '.jpg');
+const pagesOf = (it) => (it && (it.photos || it.clips)) || null;
 
 // A stand-in picture for a clip that is not in yet: what goes there and its shape.
 function blankArt(item, w, h) {
@@ -240,6 +245,7 @@ async function start() {
       poster: li.querySelector('video') ? li.querySelector('video').getAttribute('poster') : null,
       kind: li.dataset.kind || null,
       photos: li.dataset.photos ? li.dataset.photos.trim().split(/\s+/) : null,
+      clips: li.dataset.clips ? li.dataset.clips.trim().split(/\s+/) : null,
       // The whole edit, for the full-window view: a file (data-full) or a YouTube video
       // (data-youtube), and where in it the wall's loop starts (data-from, in seconds).
       full: li.dataset.full || null,
@@ -366,6 +372,44 @@ async function start() {
     paint(it);
   };
 
+  // Clip albums: two videos take turns, the clip on show and the next one waiting in the
+  // other, which slides up into place as the clip on show ends.
+  const queueNext = (it) => {
+    const o = it.vids[1 - it.cur];
+    const next = it.clips[(it.page + 1) % it.clips.length];
+    if (!o.src.endsWith(next)) { o.src = next; o.preload = 'auto'; }
+    if (!o.paused) o.pause();
+    it.queued = true;
+  };
+  // Puts a clip album on clip k straight away (no slide).
+  const setClip = (it, k) => {
+    const v = it.vids[it.cur];
+    it.page = k;
+    it.sliding = -1;
+    it.arming = 0;
+    it.queued = false;
+    it.U.slide.value = 0;
+    if (!v.src.endsWith(it.clips[k])) {
+      v.poster = stillOf(it.clips[k]);
+      v.src = it.clips[k];
+    }
+    v.loop = true;
+    it.el = v;
+    if (it.live) it.U.map.value = it.films[it.cur];
+    it.U.map2.value = it.films[1 - it.cur];
+  };
+  // A clip on a page of the full-window view.
+  const clipPage = (it, k) => {
+    const v = document.createElement('video');
+    v.className = 'lf-page';
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.poster = stillOf(it.clips[k]);
+    v.src = it.clips[k];
+    return v;
+  };
+
   const meshes = [];
   screens.forEach((it, i) => {
     let map;
@@ -402,6 +446,36 @@ async function start() {
       it.sliding = -1;
       // Albums near each other take turns rather than flipping together.
       it.wait = 2.2 + (i % 3) * 1.25;
+    } else if (it.clips) {
+      it.vids = [0, 1].map(() => {
+        const v = document.createElement('video');
+        v.muted = true;
+        v.loop = true;
+        v.playsInline = true;
+        v.crossOrigin = 'anonymous';
+        v.preload = 'metadata';
+        // Once either clip plays, the screen shows the clips instead of the first still.
+        v.addEventListener('playing', () => {
+          if (it.live) return;
+          it.live = true;
+          it.U.map.value = it.films[it.cur];
+          it.U.film.value = 1;
+        });
+        return v;
+      });
+      it.films = it.vids.map((v) => new VideoTexture(v));
+      it.cur = 0;
+      it.page = 0;
+      it.sliding = -1;
+      it.vids[0].src = it.clips[0];
+      it.el = it.vids[0];
+      // Until its first clip plays, an album shows that clip's still.
+      const still = new Image();
+      still.src = stillOf(it.clips[0]);
+      map = new CanvasTexture(still);
+      map.colorSpace = SRGBColorSpace;
+      still.onload = () => { map.needsUpdate = true; };
+      it.texB = it.films[1];
     } else {
       map = blankArt(it, it.w, it.h);
     }
@@ -474,10 +548,10 @@ async function start() {
   // The caption, with the photo count for an album.
   const setCap = (it) => {
     capEl.textContent = it.cap;
-    if (it.photos) {
+    if (pagesOf(it)) {
       const c = document.createElement('span');
       c.className = 'lf-view-count';
-      c.textContent = `${it.page + 1} / ${it.photos.length}`;
+      c.textContent = `${it.page + 1} / ${pagesOf(it).length}`;
       capEl.append(c);
     }
     if (it.youtube) {
@@ -489,7 +563,7 @@ async function start() {
       a.textContent = 'Watch on YouTube \u2197';
       capEl.append(a);
     }
-    keysEl.textContent = it.photos ? 'Scroll or \u2191 \u2193 for photos, \u2190 \u2192 for the next screen' : 'Scroll or arrow keys for the next clip';
+    keysEl.textContent = pagesOf(it) ? `Scroll or \u2191 \u2193 for ${it.photos ? 'photos' : 'clips'}, \u2190 \u2192 for the next screen` : 'Scroll or arrow keys for the next clip';
   };
   document.body.append(stage, view);
   document.body.classList.add('stage-on');
@@ -558,6 +632,11 @@ async function start() {
   let viewSince = 0;
   const release = (it, el) => {
     if (el.full) el.full.stop();
+    // A clip album's own pages stop loading; its screen goes on from the clip last seen.
+    if (it.clips) {
+      el.querySelectorAll('video').forEach((v) => { if (v !== it.el) { v.removeAttribute('src'); v.load(); } });
+      if (it !== showing) setClip(it, it.page);
+    }
     // Back on the wall (a video taken out of the page pauses, so it is started again).
     if (it.el && it.el.parentNode === el) { it.el.remove(); it.el.muted = true; it.el.play().catch(() => {}); }
   };
@@ -744,6 +823,12 @@ async function start() {
     label();
     return f;
   };
+  const pageEl = (it, k) => {
+    const im = need(it, k).cloneNode();
+    im.className = 'lf-page';
+    im.alt = '';
+    return im;
+  };
   const makeFrame = (it, at = null) => {
     const r = fitRect(it);
     const el = document.createElement('div');
@@ -751,7 +836,16 @@ async function start() {
     el.style.width = `${r.w}px`;
     el.style.height = `${r.h}px`;
     el.style.borderRadius = `${(0.028 / it.h) * r.h}px`;
-    if (it.el) {
+    if (it.clips) {
+      // The clip on the screen carries on full-window; after a resize, the clip last seen.
+      el.classList.add('lf-frame--album');
+      const v = it.el.src.endsWith(it.clips[it.page]) ? it.el : clipPage(it, it.page);
+      v.classList.add('lf-page');
+      v.style.transform = '';
+      el.append(v);
+      v.play().catch(() => {});
+      it.pageVid = v;
+    } else if (it.el) {
       el.append(it.el);
       it.el.muted = false;
       it.el.play().catch(() => {});
@@ -763,9 +857,9 @@ async function start() {
       if (!it.pic) { it.pic = new Image(); it.pic.src = it.U.map.value.image.toDataURL('image/jpeg', 0.9); }
       el.append(it.pic);
     }
-    // A click on a clip pauses or plays it; on an album it turns to the next photo.
+    // A click on a clip pauses or plays it; on an album it turns to the next photo or clip.
     el.addEventListener('click', () => {
-      if (it.photos) pageBy(1);
+      if (pagesOf(it)) pageBy(1);
       else if (el.full) el.full.click();
       else if (it.el) { if (it.el.paused) it.el.play().catch(() => {}); else it.el.pause(); }
     });
@@ -820,29 +914,56 @@ async function start() {
       if (!showing) setPage(it, it.sliding >= 0 ? it.next : it.page);
       else setPage(it, axis === 'y' && dir < 0 ? last : 0);
     }
+    if (it.clips) {
+      const last = it.clips.length - 1;
+      if (!showing) {
+        // A slide under way finishes at once: the clip coming in is the one stepped up to.
+        if (it.sliding >= 0) {
+          it.vids[it.cur].pause();
+          it.cur = 1 - it.cur;
+          setClip(it, it.next);
+        } else if (it.arming) {
+          it.vids[1 - it.cur].pause();
+          setClip(it, it.page);
+        }
+      } else setClip(it, axis === 'y' && dir < 0 ? last : 0);
+    }
     // Already full-window: change clip there and then; the wall catches up out of sight.
     if (showing) show(it, dir || Math.sign(it.i - showing.i), axis);
   };
-  // Photo to photo in an album shown full-window; past either end, on to the next screen.
+  // Photo to photo, or clip to clip, in an album shown full-window; past either end, on to
+  // the next screen.
   const pageBy = (dir) => {
     const it = showing;
-    if (!it || !it.photos || it !== focus) return;
+    if (!pagesOf(it) || it !== focus) return;
     const k = it.page + dir;
-    if (k < 0 || k >= it.photos.length) {
+    if (k < 0 || k >= pagesOf(it).length) {
       const to = neighbour(dir);
       if (to !== it) goTo(to, dir, 'y');
       return;
     }
-    setPage(it, k);
     const old = frameEl.querySelector('.lf-page:last-child');
-    const im = pageEl(it, k);
-    im.style.transform = `translateY(${dir * 100}%)`;
-    frameEl.append(im);
-    void im.offsetWidth;
-    im.style.transform = '';
+    let pg;
+    if (it.photos) {
+      setPage(it, k);
+      pg = pageEl(it, k);
+    } else {
+      it.page = k;
+      pg = clipPage(it, k);
+      it.pageVid = pg;
+    }
+    pg.style.transform = `translateY(${dir * 100}%)`;
+    frameEl.append(pg);
+    void pg.offsetWidth;
+    pg.style.transform = '';
+    if (it.clips) pg.play().catch(() => {});
     if (old) {
       old.style.transform = `translateY(${-dir * 100}%)`;
-      setTimeout(() => old.remove(), 480);
+      setTimeout(() => {
+        old.remove();
+        // A clip page of its own stops loading; the screen's own clip goes back to the wall.
+        if (it.clips && old !== it.el) { old.removeAttribute('src'); old.load(); }
+      }, 480);
     }
     setCap(it);
   };
@@ -864,7 +985,7 @@ async function start() {
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && focus) {
       e.preventDefault();
       const dir = e.key === 'ArrowDown' ? 1 : -1;
-      if (showing && showing === focus && showing.photos) pageBy(dir);
+      if (showing && showing === focus && pagesOf(showing)) pageBy(dir);
       else goTo(neighbour(dir), dir, 'y');
       return;
     }
@@ -899,7 +1020,7 @@ async function start() {
         const dir = Math.sign(swipe);
         // Up and down scrolls page through an album; sideways ones go screen to screen.
         const vert = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
-        if (vert && showing && showing === focus && showing.photos) pageBy(dir);
+        if (vert && showing && showing === focus && pagesOf(showing)) pageBy(dir);
         else goTo(neighbour(dir), dir, vert ? 'y' : 'x');
         locked = true;
         movedAt = now;
@@ -988,7 +1109,9 @@ async function start() {
           // Clips play only while near the view.
           const close = Math.abs(it.s - at) < SEE * 1.6 || it === showing;
           if (!reduced) {
-            if (close && it.el.paused && it !== showing) it.el.play().catch(() => {});
+            // (a clip album's clip held at its end while the next one starts is left be)
+            const held = it.clips && (it.arming || it.sliding >= 0);
+            if (close && it.el.paused && it !== showing && !held) it.el.play().catch(() => {});
             else if (!close && !it.el.paused) it.el.pause();
           }
           if (close && tick % 6 === it.i % 6 && it.el.readyState >= 2) lightOf(it);
@@ -996,10 +1119,53 @@ async function start() {
             it.tiny.getContext('2d').drawImage(it.el, 0, 0, it.tiny.width, it.tiny.height);
             it.tinyTex.needsUpdate = true;
           }
-          it.glow += ((close && !it.el.paused ? 1 : 0) * on - it.glow) * (1 - Math.exp(-dt * 2));
+          const lit = !it.el.paused || (it.clips && (it.arming || it.sliding >= 0));
+          it.glow += ((close && lit ? 1 : 0) * on - it.glow) * (1 - Math.exp(-dt * 2));
           it.light.lerp(it.want, 1 - Math.exp(-dt * 3));
           it.halo.material.uniforms.amt.value = 0.7 * it.glow;
           fU.glowS.value[it.i].y = it.glow;
+        }
+        if (it.clips && it !== showing) {
+          const close = Math.abs(it.s - at) < SEE * 1.6;
+          const v = it.el;
+          const o = it.vids[1 - it.cur];
+          if (close && !it.queued) queueNext(it);
+          if (it.sliding >= 0) {
+            // The next clip slides up into place while the one before plays out.
+            it.sliding = Math.min(1, it.sliding + dt / 0.85);
+            const p = it.sliding;
+            it.U.slide.value = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+            if (p >= 1) {
+              v.pause();
+              it.cur = 1 - it.cur;
+              setClip(it, it.next);
+            }
+          } else if (it.arming) {
+            // The slide waits for the next clip's first frames, so it never brings in a blank;
+            // the clip on show holds its last frame meanwhile.
+            it.arming += dt;
+            if (o.currentTime > 0.04) {
+              it.arming = 0;
+              it.U.map2.value = it.films[1 - it.cur];
+              it.sliding = 0;
+            } else if (it.arming > 2.5 || !close || it === focus) {
+              it.arming = 0;
+              o.pause();
+              v.loop = true;
+              if (v.paused) v.play().catch(() => {});
+            }
+          } else {
+            if (!close && !o.paused) o.pause();
+            // Near the end of the clip on show, the next one (loaded and waiting) starts.
+            const end = v.duration - 1.15;
+            if (!reduced && close && !showing && it !== focus && on >= 1 && it.live && !v.paused && end > 0 && v.currentTime > end && o.readyState >= 2 && it.clips.length > 1) {
+              o.currentTime = 0;
+              o.play().catch(() => {});
+              v.loop = false;
+              it.next = (it.page + 1) % it.clips.length;
+              it.arming = 0.0001;
+            }
+          }
         }
         if (it.photos) {
           const n = it.photos.length;
@@ -1039,7 +1205,7 @@ async function start() {
         full.bar.firstChild.style.transform = `scaleX(${d ? full.time() / d : 0})`;
       }
       if (showing && tick % 2 === 0) {
-        const src = (full && full.started && full.el) || showing.el || showing.pic || showing.imgs[showing.page];
+        const src = (full && full.started && full.el) || (showing.clips && showing.pageVid) || showing.el || showing.pic || showing.imgs[showing.page];
         const sw = src.videoWidth || src.naturalWidth;
         const sh = src.videoHeight || src.naturalHeight;
         if (sw && sh) {
@@ -1055,7 +1221,7 @@ async function start() {
 
       if (hot && hot !== focus) {
         hot.mesh.localToWorld(corner.set(hot.w / 2, hot.h / 2, 0)).project(camera);
-        hint.textContent = hot.photos ? 'Open' : 'Play';
+        hint.textContent = pagesOf(hot) ? 'Open' : 'Play';
         hint.style.transform = `translate(${((corner.x + 1) / 2) * W}px, ${((1 - corner.y) / 2) * Hh}px) translate(-100%, 0)`;
       }
       hint.classList.toggle('on', Boolean(hot) && hot !== focus);

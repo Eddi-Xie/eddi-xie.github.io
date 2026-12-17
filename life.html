@@ -12,7 +12,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=39">
+  <link rel="stylesheet" href="styles.css?v=40">
   <script>if(innerWidth>980){document.documentElement.classList.add("stage-wait");setTimeout(function(){document.documentElement.classList.remove("stage-wait")},8000)}try{if(sessionStorage.getItem("from-home")){sessionStorage.removeItem("from-home");document.documentElement.classList.add("from-home")}}catch(e){}</script>
 </head>
 <body class="wide">
@@ -64,14 +64,37 @@
       </section>
       <section class="lf-group" id="creative">
         <h2 class="lf-name">Creative</h2>
+        <!-- A clip album (data-clips) is one screen that plays its clips one after another; each clip's still has its name with .jpg. -->
         <ul class="lf-list">
-          <li class="lf-item lf-feature" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Nature film</span></li>
-          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Nature</span></li>
-          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Nature</span></li>
+          <li class="lf-item lf-feature" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/iceland-01.mp4 assets/life/nature/iceland-02.mp4 assets/life/nature/iceland-03.mp4 assets/life/nature/iceland-04.mp4 assets/life/nature/iceland-05.mp4 assets/life/nature/iceland-06.mp4 assets/life/nature/iceland-07.mp4 assets/life/nature/iceland-08.mp4 assets/life/nature/iceland-09.mp4">
+            <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/iceland-01.mp4" poster="assets/life/nature/iceland-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-02.mp4" data-poster="assets/life/nature/iceland-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-03.mp4" data-poster="assets/life/nature/iceland-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-04.mp4" data-poster="assets/life/nature/iceland-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-05.mp4" data-poster="assets/life/nature/iceland-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-06.mp4" data-poster="assets/life/nature/iceland-06.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-07.mp4" data-poster="assets/life/nature/iceland-07.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-08.mp4" data-poster="assets/life/nature/iceland-08.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-09.mp4" data-poster="assets/life/nature/iceland-09.jpg" muted loop playsinline preload="none"></video></span>
+            <span class="lf-cap">Iceland</span>
+          </li>
+          <li class="lf-item" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/water-01.mp4 assets/life/nature/water-02.mp4 assets/life/nature/water-03.mp4 assets/life/nature/water-04.mp4 assets/life/nature/water-05.mp4 assets/life/nature/water-06.mp4 assets/life/nature/water-07.mp4">
+            <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/water-01.mp4" poster="assets/life/nature/water-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/water-02.mp4" data-poster="assets/life/nature/water-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/water-03.mp4" data-poster="assets/life/nature/water-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/water-04.mp4" data-poster="assets/life/nature/water-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/water-05.mp4" data-poster="assets/life/nature/water-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/water-06.mp4" data-poster="assets/life/nature/water-06.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/water-07.mp4" data-poster="assets/life/nature/water-07.jpg" muted loop playsinline preload="none"></video></span>
+            <span class="lf-cap">Water and light</span>
+          </li>
+          <li class="lf-item" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/spring-01.mp4 assets/life/nature/spring-02.mp4 assets/life/nature/spring-03.mp4 assets/life/nature/spring-04.mp4 assets/life/nature/spring-05.mp4 assets/life/nature/spring-06.mp4">
+            <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/spring-01.mp4" poster="assets/life/nature/spring-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/spring-02.mp4" data-poster="assets/life/nature/spring-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/spring-03.mp4" data-poster="assets/life/nature/spring-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/spring-04.mp4" data-poster="assets/life/nature/spring-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/spring-05.mp4" data-poster="assets/life/nature/spring-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/spring-06.mp4" data-poster="assets/life/nature/spring-06.jpg" muted loop playsinline preload="none"></video></span>
+            <span class="lf-cap">Cherry blossom season</span>
+          </li>
+          <li class="lf-item" data-shape="16:9" data-video="assets/life/nature/sunset.mp4">
+            <span class="lf-pic frame" style="aspect-ratio:16/9"><video src="assets/life/nature/sunset.mp4" poster="assets/life/nature/sunset.jpg" muted loop playsinline preload="none"></video></span>
+            <span class="lf-cap">Sunset over the city</span>
+          </li>
+          <li class="lf-item" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/small-01.mp4 assets/life/nature/small-02.mp4 assets/life/nature/small-03.mp4 assets/life/nature/small-04.mp4 assets/life/nature/small-05.mp4 assets/life/nature/small-06.mp4">
+            <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/small-01.mp4" poster="assets/life/nature/small-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/small-02.mp4" data-poster="assets/life/nature/small-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/small-03.mp4" data-poster="assets/life/nature/small-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/small-04.mp4" data-poster="assets/life/nature/small-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/small-05.mp4" data-poster="assets/life/nature/small-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/small-06.mp4" data-poster="assets/life/nature/small-06.jpg" muted loop playsinline preload="none"></video></span>
+            <span class="lf-cap">Little things</span>
+          </li>
+          <li class="lf-item" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/dark-01.mp4 assets/life/nature/dark-02.mp4 assets/life/nature/dark-03.mp4 assets/life/nature/dark-04.mp4 assets/life/nature/dark-05.mp4 assets/life/nature/dark-06.mp4 assets/life/nature/dark-07.mp4">
+            <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/dark-01.mp4" poster="assets/life/nature/dark-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-02.mp4" data-poster="assets/life/nature/dark-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-03.mp4" data-poster="assets/life/nature/dark-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-04.mp4" data-poster="assets/life/nature/dark-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-05.mp4" data-poster="assets/life/nature/dark-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-06.mp4" data-poster="assets/life/nature/dark-06.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-07.mp4" data-poster="assets/life/nature/dark-07.jpg" muted loop playsinline preload="none"></video></span>
+            <span class="lf-cap">After dark</span>
+          </li>
           <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Guitar</span></li>
-          <li class="lf-item" data-shape="4:5"><span class="lf-pic lf-blank" style="aspect-ratio:4/5"></span><span class="lf-cap">Nature</span></li>
-          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Nature</span></li>
-          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Nature</span></li>
+          <li class="lf-item" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/way-01.mp4 assets/life/nature/way-02.mp4 assets/life/nature/way-03.mp4 assets/life/nature/way-04.mp4 assets/life/nature/way-05.mp4 assets/life/nature/way-06.mp4">
+            <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/way-01.mp4" poster="assets/life/nature/way-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-02.mp4" data-poster="assets/life/nature/way-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-03.mp4" data-poster="assets/life/nature/way-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-04.mp4" data-poster="assets/life/nature/way-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-05.mp4" data-poster="assets/life/nature/way-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-06.mp4" data-poster="assets/life/nature/way-06.jpg" muted loop playsinline preload="none"></video></span>
+            <span class="lf-cap">On the way</span>
+          </li>
         </ul>
       </section>
       <section class="lf-group" id="cooking">
@@ -120,7 +143,7 @@
       <a href="resume.pdf">Resume (PDF)</a>
     </div>
   </footer>
-  <script src="assets/site.js"></script>
-  <script type="module" src="assets/life-wall.js?v=7"></script>
+  <script src="assets/site.js?v=2"></script>
+  <script type="module" src="assets/life-wall.js?v=8"></script>
 </body>
 </html>

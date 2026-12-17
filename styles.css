@@ -2841,7 +2841,7 @@ canvas.scene {
   object-fit: cover;
 }
 
-/* An album in the plain list: its photos side by side, one at a time, swiped sideways. */
+/* An album in the plain list: its photos or clips side by side, one at a time, swiped sideways. */
 .lf-pic.lf-album {
   display: flex;
   overflow-x: auto;
@@ -2854,7 +2854,9 @@ canvas.scene {
   display: none;
 }
 
-.lf-album img {
+.lf-album img,
+.lf-album video {
+  position: static;
   flex: 0 0 100%;
   width: 100%;
   height: 100%;
