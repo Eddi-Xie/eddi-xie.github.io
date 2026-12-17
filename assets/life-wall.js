@@ -6,6 +6,9 @@
 // - Each playing clip casts its own colours on the floor and the air around its screen.
 // - Hovering a screen brings it forward. Clicking steps up to it until the clip fills the
 //   window over a soft, blurred copy of its own colours; scrolling then moves clip to clip.
+// - A clip cut from a longer edit plays the whole edit, with sound, in the full-window view,
+//   carrying on from where the loop was: from a file, or from YouTube (with the site's own
+//   progress bar, so scrolling and the arrow keys keep working over it).
 // - An album is one screen that turns to its next photo every few seconds with a clean
 //   slide. Full-window, scrolling down (or the up and down keys) goes photo to photo, and past
 //   its last photo on to the next screen.
@@ -236,6 +239,11 @@ async function start() {
       poster: li.querySelector('video') ? li.querySelector('video').getAttribute('poster') : null,
       kind: li.dataset.kind || null,
       photos: li.dataset.photos ? li.dataset.photos.trim().split(/\s+/) : null,
+      // The whole edit, for the full-window view: a file (data-full) or a YouTube video
+      // (data-youtube), and where in it the wall's loop starts (data-from, in seconds).
+      full: li.dataset.full || null,
+      youtube: li.dataset.youtube || null,
+      from: Number(li.dataset.from || 0),
       cap: li.querySelector('.lf-cap').textContent.trim(),
     })),
   }));
@@ -471,6 +479,15 @@ async function start() {
       c.textContent = `${it.page + 1} / ${it.photos.length}`;
       capEl.append(c);
     }
+    if (it.youtube) {
+      const a = document.createElement('a');
+      a.className = 'lf-yt-link';
+      a.href = `https://www.youtube.com/watch?v=${encodeURIComponent(it.youtube)}`;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Watch on YouTube \u2197';
+      capEl.append(a);
+    }
     keysEl.textContent = it.photos ? 'Scroll or \u2191 \u2193 for photos, \u2190 \u2192 for the next screen' : 'Scroll or arrow keys for the next clip';
   };
   document.body.append(stage, view);
@@ -539,8 +556,116 @@ async function start() {
   let frameEl = null;
   let viewSince = 0;
   const release = (it, el) => {
+    if (el.full) el.full.stop();
     // Back on the wall (a video taken out of the page pauses, so it is started again).
     if (it.el && it.el.parentNode === el) { it.el.remove(); it.el.muted = true; it.el.play().catch(() => {}); }
+  };
+
+  // The whole edit behind a loop. It loads over the loop, starts at the moment the loop is
+  // showing, and takes over once it is playing; until then (or if it never loads) the loop
+  // carries on. Sound comes on with it; where the browser holds sound back, it starts muted
+  // and the first click turns the sound on.
+  let ytApi = null;
+  const loadYT = () => {
+    if (!ytApi) {
+      ytApi = new Promise((resolve, reject) => {
+        if (window.YT && window.YT.Player) { resolve(window.YT); return; }
+        const was = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { if (was) was(); resolve(window.YT); };
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.onerror = () => { ytApi = null; reject(new Error('YouTube unavailable')); };
+        document.head.append(tag);
+        setTimeout(() => reject(new Error('YouTube too slow')), 9000);
+      });
+    }
+    return ytApi;
+  };
+  const makeFull = (it, el, at) => {
+    const box = document.createElement('div');
+    box.className = 'lf-full';
+    el.append(box);
+    const bar = document.createElement('div');
+    bar.className = 'lf-bar';
+    bar.innerHTML = '<i></i>';
+    el.append(bar);
+    const f = { started: false, muted: false, dead: false, box, bar };
+    const startAt = () => (at != null ? at : it.from + (it.el ? it.el.currentTime : 0) + 0.25);
+    const takeOver = () => {
+      if (f.started || f.dead) return;
+      f.started = true;
+      box.classList.add('on');
+      bar.classList.add('on');
+      if (it.el) it.el.pause();
+    };
+    if (it.full) {
+      const v = document.createElement('video');
+      v.src = it.full;
+      v.preload = 'auto';
+      v.playsInline = true;
+      v.loop = true;
+      box.append(v);
+      f.el = v;
+      const go = () => {
+        v.play().catch(() => { v.muted = true; f.muted = true; v.play().catch(() => {}); });
+      };
+      v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(Math.max(0, v.duration - 0.2), startAt()); v.addEventListener('seeked', go, { once: true }); }, { once: true });
+      v.addEventListener('playing', takeOver);
+      f.time = () => v.currentTime;
+      f.dur = () => v.duration || 0;
+      f.seek = (t) => { v.currentTime = t; };
+      f.toggle = () => { if (f.muted) { v.muted = false; f.muted = false; if (v.paused) v.play().catch(() => {}); } else if (v.paused) v.play().catch(() => {}); else v.pause(); };
+      f.stop = () => { f.dead = true; v.pause(); v.removeAttribute('src'); v.load(); };
+    } else {
+      const slot = document.createElement('div');
+      box.append(slot);
+      f.time = () => (f.player && f.player.getCurrentTime ? f.player.getCurrentTime() : 0);
+      f.dur = () => (f.player && f.player.getDuration ? f.player.getDuration() : 0);
+      f.seek = (t) => { if (f.player) f.player.seekTo(t, true); };
+      f.toggle = () => {
+        const p = f.player;
+        if (!p || !f.started) return;
+        if (f.muted) { p.unMute(); f.muted = false; p.playVideo(); } else if (p.getPlayerState() === 1) p.pauseVideo(); else p.playVideo();
+      };
+      f.stop = () => { f.dead = true; if (f.player && f.player.destroy) f.player.destroy(); };
+      loadYT().then((YT) => {
+        if (f.dead) return;
+        const t0 = startAt();
+        f.player = new YT.Player(slot, {
+          host: 'https://www.youtube-nocookie.com',
+          videoId: it.youtube,
+          width: '100%',
+          height: '100%',
+          playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0, start: Math.floor(t0) },
+          events: {
+            onReady: (e) => {
+              if (f.dead) return;
+              e.target.seekTo(t0, true);
+              e.target.playVideo();
+              // Sound held back: play muted; a click turns it on.
+              setTimeout(() => { if (!f.started && !f.dead) { e.target.mute(); f.muted = true; e.target.playVideo(); } }, 2500);
+            },
+            onStateChange: (e) => { if (e.data === 1) takeOver(); },
+          },
+        });
+      }).catch(() => {});
+    }
+    // The progress bar: click or drag along it to move through the edit.
+    const scrub = (e) => {
+      const r = bar.getBoundingClientRect();
+      const d = f.dur();
+      if (d) f.seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * d);
+    };
+    bar.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      bar.setPointerCapture(e.pointerId);
+      scrub(e);
+      const move = (m) => scrub(m);
+      bar.addEventListener('pointermove', move);
+      bar.addEventListener('pointerup', () => bar.removeEventListener('pointermove', move), { once: true });
+    });
+    bar.addEventListener('click', (e) => e.stopPropagation());
+    return f;
   };
   const pageEl = (it, k) => {
     const im = need(it, k).cloneNode();
@@ -548,7 +673,7 @@ async function start() {
     im.alt = '';
     return im;
   };
-  const makeFrame = (it) => {
+  const makeFrame = (it, at = null) => {
     const r = fitRect(it);
     const el = document.createElement('div');
     el.className = 'lf-frame';
@@ -559,6 +684,7 @@ async function start() {
       el.append(it.el);
       it.el.muted = false;
       it.el.play().catch(() => {});
+      if (it.full || it.youtube) el.full = makeFull(it, el, at);
     } else if (it.photos) {
       el.classList.add('lf-frame--album');
       el.append(pageEl(it, it.page));
@@ -569,6 +695,7 @@ async function start() {
     // A click on a clip pauses or plays it; on an album it turns to the next photo.
     el.addEventListener('click', () => {
       if (it.photos) pageBy(1);
+      else if (el.full && el.full.started) el.full.toggle();
       else if (it.el) { if (it.el.paused) it.el.play().catch(() => {}); else it.el.pause(); }
     });
     return el;
@@ -589,7 +716,9 @@ async function start() {
     const old = showing;
     const oldEl = frameEl;
     showing = it;
-    frameEl = makeFrame(it);
+    // Remade for the same clip (the window was resized): the whole edit carries on.
+    const at = old === it && oldEl && oldEl.full && oldEl.full.started ? oldEl.full.time() : null;
+    frameEl = makeFrame(it, at);
     view.insertBefore(frameEl, capEl);
     setCap(it);
     if (!view.classList.contains('on')) { viewSince = performance.now(); view.classList.add('on'); }
@@ -833,10 +962,15 @@ async function start() {
         }
       });
       // The full-window view's backdrop: the clip, tiny and blurred, filling the window.
+      const full = frameEl && frameEl.full;
+      if (full && full.started) {
+        const d = full.dur();
+        full.bar.firstChild.style.transform = `scaleX(${d ? full.time() / d : 0})`;
+      }
       if (showing && tick % 2 === 0) {
-        const src = showing.el || showing.pic || showing.imgs[showing.page];
-        const sw = showing.el ? showing.el.videoWidth : src.naturalWidth;
-        const sh = showing.el ? showing.el.videoHeight : src.naturalHeight;
+        const src = (full && full.started && full.el) || showing.el || showing.pic || showing.imgs[showing.page];
+        const sw = src.videoWidth || src.naturalWidth;
+        const sh = src.videoHeight || src.naturalHeight;
         if (sw && sh) {
           const a = W / Hh;
           const cw = Math.min(sw, sh * a);

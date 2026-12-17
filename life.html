@@ -12,7 +12,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=37">
+  <link rel="stylesheet" href="styles.css?v=38">
   <script>if(innerWidth>980){document.documentElement.classList.add("stage-wait");setTimeout(function(){document.documentElement.classList.remove("stage-wait")},8000)}try{if(sessionStorage.getItem("from-home")){sessionStorage.removeItem("from-home");document.documentElement.classList.add("from-home")}}catch(e){}</script>
 </head>
 <body class="wide">
@@ -33,26 +33,28 @@
       <nav class="lf-jump" aria-label="Life sections" hidden></nav>
     </div>
 
-    <!-- Each clip keeps its own shape (data-shape is width:height). data-feature makes a
-         screen larger. Blank entries stand in for clips that are not in yet. -->
+    <!-- Each clip keeps its own shape (data-shape is width:height). lf-feature makes a
+         screen larger. Blank entries stand in for clips that are not in yet. A clip cut from
+         a longer edit names the whole edit (data-full: a file, or data-youtube: a video id)
+         and where in it the loop starts (data-from, seconds); the full-window view plays it. -->
     <div class="lf-groups">
       <section class="lf-group" id="sport">
         <h2 class="lf-name">Sport</h2>
         <ul class="lf-list">
-          <li class="lf-item lf-feature" data-shape="9:16" data-video="assets/life/sport-recap.mp4">
+          <li class="lf-item lf-feature" data-shape="9:16" data-video="assets/life/sport-recap.mp4" data-youtube="F36JWQe8YDI" data-from="124">
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/sport-recap.mp4" poster="assets/life/sport-recap-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">UBC Muay Thai Club recap, my edit</span>
           </li>
           <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Snowboarding</span></li>
-          <li class="lf-item" data-shape="9:16" data-video="assets/life/sport-class.mp4">
+          <li class="lf-item" data-shape="9:16" data-video="assets/life/sport-class.mp4" data-from="1">
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/sport-class.mp4" poster="assets/life/sport-class-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">A club class night, my edit</span>
           </li>
-          <li class="lf-item" data-shape="36:25" data-video="assets/life/sport-kick.mp4">
+          <li class="lf-item" data-shape="36:25" data-video="assets/life/sport-kick.mp4" data-youtube="PXNieQg_daw" data-from="30">
             <span class="lf-pic frame" style="aspect-ratio:36/25"><video src="assets/life/sport-kick.mp4" poster="assets/life/sport-kick-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">How to throw a roundhouse kick, animated</span>
           </li>
-          <li class="lf-item" data-shape="9:16" data-video="assets/life/sport-seminar.mp4">
+          <li class="lf-item" data-shape="9:16" data-video="assets/life/sport-seminar.mp4" data-from="2">
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/sport-seminar.mp4" poster="assets/life/sport-seminar-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">Seminar promo for the club</span>
           </li>
@@ -119,6 +121,6 @@
     </div>
   </footer>
   <script src="assets/site.js"></script>
-  <script type="module" src="assets/life-wall.js?v=5"></script>
+  <script type="module" src="assets/life-wall.js?v=6"></script>
 </body>
 </html>

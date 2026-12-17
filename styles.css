@@ -2979,6 +2979,87 @@ canvas.scene {
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+/* The whole edit, over its loop, and its progress bar. */
+.lf-full {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.lf-full.on {
+  opacity: 1;
+}
+
+.lf-full video,
+.lf-full iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.lf-bar {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 18px;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.3s ease;
+}
+
+.lf-bar.on {
+  opacity: 1;
+}
+
+.lf-bar::before,
+.lf-bar i {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  transition: height 0.15s ease;
+}
+
+.lf-bar::before {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.lf-bar i {
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.lf-bar:hover::before,
+.lf-bar:hover i {
+  height: 6px;
+}
+
+.lf-yt-link {
+  margin-left: 16px;
+  color: #fff;
+  font: 400 11.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  vertical-align: 0.35em;
+  opacity: 0.85;
+}
+
+.lf-yt-link:hover {
+  text-decoration: underline;
+  opacity: 1;
+}
+
 .lf-view-count {
   margin-left: 14px;
   font: 400 11.5px/1 var(--mono);
