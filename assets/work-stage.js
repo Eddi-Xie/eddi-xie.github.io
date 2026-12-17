@@ -77,32 +77,30 @@ async function start() {
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
-  // The pedestal: a low white disc with a thin blue line around it.
+  // The chosen project's spot: a turntable drawn on the floor in the same blue line as the
+  // grid (a ring, a fainter inner ring and tick marks that turn with the model).
   const PED = new Vector3(0, 0, 0.7);
-  const PED_H = 0.14;
-  const ped = new Group();
-  ped.position.copy(PED);
-  const disc = (r1, r2, h, y, mat) => { const m = new Mesh(new CylinderGeometry(r1, r2, h, 72), mat); m.position.y = y; return m; };
-  ped.add(
-    disc(1.25, 1.3, PED_H, PED_H / 2, new MeshStandardMaterial({ color: 0xdfe6f4, roughness: 0.55, metalness: 0.0 })),
-    disc(1.266, 1.266, 0.016, PED_H * 0.5, new MeshBasicMaterial({ color: 0x2f6bea })),
-    disc(1.2, 1.2, 0.012, PED_H + 0.003, new MeshStandardMaterial({ color: 0xeef2fa, roughness: 0.7, metalness: 0.0 })),
-  );
-  // A soft shadow so the white disc stands out from the white floor.
-  {
-    const c = document.createElement('canvas');
-    c.width = c.height = 256;
-    const g2 = c.getContext('2d');
-    const gr = g2.createRadialGradient(128, 128, 60, 128, 128, 128);
-    gr.addColorStop(0, 'rgba(30,55,130,0.34)');
-    gr.addColorStop(1, 'rgba(30,55,130,0)');
-    g2.fillStyle = gr;
-    g2.fillRect(0, 0, 256, 256);
-    const sh = new Mesh(new PlaneGeometry(4.4, 4.4), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
-    sh.rotation.x = -Math.PI / 2;
-    sh.position.set(PED.x, 0.004, PED.z);
-    scene.add(sh);
-  }
+  const PED_H = 0;
+  const ped = new Mesh(new PlaneGeometry(3.6, 3.6), new ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      varying vec2 vUv;
+      float ring(float r, float at, float w) { float f = abs(r - at) / fwidth(r); return 1.0 - min(f / w, 1.0); }
+      void main() {
+        vec2 p = (vUv - 0.5) * 3.6;
+        float r = length(p);
+        float ang = atan(p.y, p.x);
+        float a = ring(r, 1.3, 1.6) * 0.75 + ring(r, 1.12, 1.0) * 0.28;
+        float tick = 1.0 - min(abs(fract(ang / 6.2831853 * 48.0 + 0.5) - 0.5) * 48.0 / 6.2831853 * r / fwidth(r) / 1.2, 1.0);
+        a += tick * step(1.3, r) * step(r, 1.4) * 0.5;
+        a += smoothstep(1.3, 0.0, r) * 0.07 * step(r, 1.3);
+        gl_FragColor = vec4(vec3(0.03, 0.14, 0.82), a);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  ped.rotation.x = -Math.PI / 2;
+  ped.position.set(PED.x, 0.006, PED.z);
   scene.add(ped);
 
   // Each project: a holder that moves between its place on the floor and the pedestal.
@@ -224,16 +222,18 @@ async function start() {
     if (!document.hidden && document.body.classList.contains('stage-on')) {
       t += dt;
       const ease = 1 - Math.exp(-dt * 5);
-      share += ((open ? 0.38 : 1) - share) * ease;
+      share += ((open ? 0.36 : 1) - share) * ease;
       need += ((open ? 2.5 : 5.2) - need) * ease;
-      const W = Math.round(window.innerWidth * share);
+      // The canvas always fills the window, so the grid runs on under the project. With a
+      // project open the view is shifted so the scene sits in the left part.
+      const W = window.innerWidth;
       const H = window.innerHeight;
       if (canvas.width !== Math.round(W * renderer.getPixelRatio()) || canvas.height !== Math.round(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
       camera.aspect = W / H;
-      camera.updateProjectionMatrix();
-      const dist = need / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+      camera.setViewOffset(W, H, (W * (1 - share)) / 2, 0, W, H);
+      const dist = need / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * share);
       eyeAt.set(0, 1.2 + dist * 0.3, PED.z + dist * 0.95);
       camera.position.lerp(eyeAt, camera.position.lengthSq() ? ease : 1);
       camera.lookAt(0, 0.75, -0.6);
@@ -249,7 +249,7 @@ async function start() {
         // A model on its way to or from the pedestal lifts over the others.
         const far = it.pos.distanceTo(v);
         it.holder.position.set(it.pos.x, it.pos.y + Math.min(0.5, far * 0.35), it.pos.z);
-        const want = SIZE[it.model] * (on ? 1.25 : 0.8) * (it === hot && !on ? 1.08 : 1);
+        const want = SIZE[it.model] * (on ? 1.3 : 0.8) * (it === hot && !on ? 1.08 : 1);
         it.size += (want - it.size) * ease;
         it.holder.scale.setScalar(it.size);
         it.shade.visible = !on;
@@ -263,12 +263,12 @@ async function start() {
         it.tag.classList.toggle('hot', it === hot);
         it.tag.classList.toggle('quiet', open && !on && it !== hot);
       });
-      if (!reduced) ped.rotation.y = featured.turn;
+      if (!reduced) ped.rotation.z = featured.turn;
 
       if (hot) {
         v.set(hot.pos.x, hot.pos.y + 1.9 * hot.size, hot.pos.z).project(camera);
         tip.innerHTML = `<b>${hot.name}</b><span>${hot.role}</span><p>${hot.line}</p><i>${hot === featured && open ? 'Open beside the stage' : 'Click to open'}</i>`;
-        tip.style.transform = `translate(${Math.min(Math.max(((v.x + 1) / 2) * W, 170), W - 170)}px, ${Math.max(((1 - v.y) / 2) * H, 150)}px) translate(-50%, -100%)`;
+        tip.style.transform = `translate(${Math.min(Math.max(((v.x + 1) / 2) * W, 170), W * share - 170)}px, ${Math.max(((1 - v.y) / 2) * H, 150)}px) translate(-50%, -100%)`;
       }
       tip.classList.toggle('on', Boolean(hot));
       renderer.render(scene, camera);

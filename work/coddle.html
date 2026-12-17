@@ -12,7 +12,7 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../styles.css?v=26">
+  <link rel="stylesheet" href="../styles.css?v=27">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -35,16 +35,14 @@
       <div class="facts"><div><p class="label">Role</p><p>Co-founder and project lead</p></div><div><p class="label">When</p><p>Aug 2025 to now</p></div><div><p class="label">Status</p><p>TestFlight closed beta, summer 2026</p></div><div><p class="label">Stack</p><p>Backend · API · PostHog</p></div></div>
       <div class="links-row"><a class="btn" href="https://www.coddle.app/">coddle.app</a></div>
     </div>
-    <div class="prose p-about">
-        <p>Coddle is an AI cooking companion app my co-founder and I shipped to a closed beta. It keeps track of your kitchen inventory after an initial input from a photo of your fridge or a receipt, or by typing. It matches your inventory against existing recipes to tell you what you can make, or generates new recipes just for you. Cooking mode walks you through the steps with tips and independent timers, so you can work on several steps at once, and then updates your inventory with what you used. Photographing your inventory was our best feature: it put in 202 of the 211 ingredients our testers added, and of the 202 items the model read off their shelves, they corrected two.</p>
-        <p>I built the <b>backend</b> for the app: the <b>database design</b> and 19 of its 23 migrations, the <b>API</b>, <b>authentication</b>, rate limiting, search and the deployment. On the app I own most of the <b>UI/UX</b>, including the inventory, browse, cook and cookbook tabs, the recipe page, cooking mode and the food icons.</p>
-        <p>I also built our <b>PostHog</b> analytics, which we use to monitor usage and features. In our beta I found a validation-cap bug that was blocking a tester through our dashboard, traced it, and wrote the fix with six <b>regression tests</b>. We hope to develop Coddle further for a larger audience.</p>
-    </div>
-    <figure class="p-media glass reveal" style="margin-inline:0">
+    <div class="doc">
+      <div class="duo narrow"><div class="prose"><p>Coddle is an AI cooking companion app my co-founder and I shipped to a closed beta. It keeps track of your kitchen inventory after an initial input from a photo of your fridge or a receipt, or by typing. It matches your inventory against existing recipes to tell you what you can make, or generates new recipes just for you. Cooking mode walks you through the steps with tips and independent timers, so you can work on several steps at once, and then updates your inventory with what you used. Photographing your inventory was our best feature: it put in 202 of the 211 ingredients our testers added, and of the 202 items the model read off their shelves, they corrected two.</p><p>I built the <b>backend</b> for the app: the <b>database design</b> and 19 of its 23 migrations, the <b>API</b>, <b>authentication</b>, rate limiting, search and the deployment. On the app I own most of the <b>UI/UX</b>, including the inventory, browse, cook and cookbook tabs, the recipe page, cooking mode and the food icons.</p></div><figure class="fig">
       <div class="frame" style="max-width:340px;margin:0 auto"><video width="600" height="1224" muted loop playsinline preload="metadata" poster="../assets/coddle-poster.jpg" controls aria-label="Stocking the kitchen from a fridge photo, picking a generated recipe, cooking against three timers, then clearing what was used."><source src="../assets/coddle-demo.mp4" type="video/mp4"></video><button type="button" class="play" hidden>Play</button></div>
-      <figcaption class="muted" style="padding:10px 6px 2px;font-size:14px">Stocking the kitchen from a fridge photo, picking a generated recipe, cooking against three timers, then clearing what was used.</figcaption>
-    </figure>
-    <ul class="points"><li class="glass reveal"><span class="num">202 / 211</span><p>ingredients our testers added came from photographing their fridge. They corrected two.</p></li><li class="glass reveal"><span class="num">Backend</span><p>database design, 19 of its 23 migrations, the API, authentication, rate limiting, search and deployment.</p></li><li class="glass reveal"><span class="num">6</span><p>regression tests shipped with my fix for a validation-cap bug I traced through our analytics.</p></li></ul>
+      <figcaption class="muted">Stocking the kitchen from a fridge photo, picking a generated recipe, cooking against three timers, then clearing what was used.</figcaption>
+    </figure></div>
+      <ul class="points"><li><span class="num">202 / 211</span><p>ingredients our testers added came from photographing their fridge. They corrected two.</p></li><li><span class="num">Backend</span><p>database design, 19 of its 23 migrations, the API, authentication, rate limiting, search and deployment.</p></li><li><span class="num">6</span><p>regression tests shipped with my fix for a validation-cap bug I traced through our analytics.</p></li></ul>
+      <div class="prose"><p>I also built our <b>PostHog</b> analytics, which we use to monitor usage and features. In our beta I found a validation-cap bug that was blocking a tester through our dashboard, traced it, and wrote the fix with six <b>regression tests</b>. We hope to develop Coddle further for a larger audience.</p></div>
+    </div>
     <nav class="pager" aria-label="More projects">
       <a class="pcard small" href="capstone.html"><img class="tile-bg" src="../assets/capstone-gradients.jpg" alt="" loading="lazy" decoding="async"><span class="pcard-body"><span class="label">Previous</span><span class="pcard-title">3D-printed radioactive imaging phantoms</span></span></a>
       <a class="pcard small" href="shutters.html"><span class="tile-bg ph-bg"></span><span class="pcard-body"><span class="label">Next</span><span class="pcard-title">Motorized shutter prototype</span></span></a>

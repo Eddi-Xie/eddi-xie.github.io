@@ -5,6 +5,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry,
   MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, CanvasTexture,
   SRGBColorSpace, PMREMGenerator, ACESFilmicToneMapping, GLTFLoader, MeshoptDecoder, RoomEnvironment, Euler,
+  Vector3, Quaternion, BufferGeometry, BufferAttribute,
 } from './vendor/three-gltf.min.js';
 
 const M = (color, o = {}) => new MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, ...o });
@@ -17,6 +18,7 @@ const METAL = M(0x9aa3b5, { roughness: 0.28, metalness: 0.85 });
 const STEEL = M(0xcfd5e2, { roughness: 0.2, metalness: 0.9 });
 const RUBBER = M(0x0b0c0f, { roughness: 0.9, metalness: 0 });
 const GLASS = new MeshStandardMaterial({ color: 0xbfd2ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.28 });
+const MATTE = M(0x17191e, { roughness: 0.92, metalness: 0, envMapIntensity: 0.25 });
 const GLOW = M(0x8fb1ff, { emissive: 0x2f6bea, emissiveIntensity: 0.9 });
 
 const at = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); return o; };
@@ -43,6 +45,40 @@ const rbox = (w, h, d, r, m, x = 0, y = 0, z = 0) => {
 const cyl = (r, h, m, x = 0, y = 0, z = 0, r2 = r, seg = 48) => at(new Mesh(new CylinderGeometry(r2, r, h, seg), m), x, y, z);
 // A cylinder lying along x or z.
 const rod = (r, len, m, axis, x = 0, y = 0, z = 0) => { const o = cyl(r, len, m, x, y, z, r, 24); if (axis === 'x') o.rotation.z = Math.PI / 2; else o.rotation.x = Math.PI / 2; return o; };
+// A rod between two points, so parts always meet.
+const strut = (a, b, r, m, seg = 14) => {
+  const A = new Vector3(...a), B = new Vector3(...b);
+  const o = new Mesh(new CylinderGeometry(r, r, A.distanceTo(B), seg), m);
+  o.position.copy(A).add(B).multiplyScalar(0.5);
+  o.quaternion.copy(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), B.clone().sub(A).normalize()));
+  return o;
+};
+// A flat slab with four rounded corners, like a phone: flat front and back, square sides.
+const slab = (w, h, d, r, m, x = 0, y = 0, z = 0) => {
+  const pts = [];
+  const N = 10;
+  [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], q) => {
+    for (let i = 0; i <= N; i += 1) {
+      const a = (q + i / N) * Math.PI / 2;
+      pts.push([sx * (w / 2 - r) + Math.cos(a) * r, sy * (h / 2 - r) + Math.sin(a) * r, Math.cos(a), Math.sin(a)]);
+    }
+  });
+  const pos = [], nor = [];
+  const tri = (a, b, c, n) => { [a, b, c].forEach((v, k) => { pos.push(...v); nor.push(...(Array.isArray(n[0]) ? n[k] : n)); }); };
+  const L = pts.length;
+  for (let i = 0; i < L; i += 1) {
+    const p = pts[i], q = pts[(i + 1) % L];
+    tri([0, 0, d / 2], [p[0], p[1], d / 2], [q[0], q[1], d / 2], [0, 0, 1]);
+    tri([0, 0, -d / 2], [q[0], q[1], -d / 2], [p[0], p[1], -d / 2], [0, 0, -1]);
+    const np = [p[2], p[3], 0], nq = [q[2], q[3], 0];
+    tri([p[0], p[1], d / 2], [p[0], p[1], -d / 2], [q[0], q[1], -d / 2], [np, np, nq]);
+    tri([p[0], p[1], d / 2], [q[0], q[1], -d / 2], [q[0], q[1], d / 2], [np, nq, nq]);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+  return at(new Mesh(geo, m), x, y, z);
+};
 const shadow = (rx, rz, y = 0, a = 0.3) => {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -139,10 +175,11 @@ export const build = {
       // LED under the arm tip
       g.add(rbox(0.03, 0.012, 0.03, 0.004, i < 2 ? GLOW : M(0xff5a52, { emissive: 0xd6352c, emissiveIntensity: 0.8 }), x * 0.8, Y + 0.03, z * 0.8));
     });
-    // landing skids
-    [1, -1].forEach((s) => {
-      g.add(rod(0.016, 0.62, RUBBER, 'x', 0, 0.016, s * 0.22));
-      [0.16, -0.16].forEach((x) => { const leg = cyl(0.011, 0.41, CARBON, x, 0.2, s * 0.185, 0.011, 12); leg.rotation.x = s * 0.18; g.add(leg); });
+    // landing gear: each leg runs from the lower plate down to its skid
+    [1, -1].forEach((sz) => {
+      g.add(rod(0.016, 0.62, RUBBER, 'x', 0, 0.016, sz * 0.25));
+      [0.17, -0.17].forEach((x) => g.add(strut([x, Y, sz * 0.13], [x, 0.016, sz * 0.25], 0.012, CARBON)));
+      g.add(strut([0.17, 0.2, sz * 0.19], [-0.17, 0.2, sz * 0.19], 0.008, CARBON));
     });
     floor.add(shadow(1.2, 1.2)); return { eye: [3.3, 2.3, 3.9], look: [0, 0.3, 0] };
   },
@@ -158,17 +195,20 @@ export const build = {
     });
     [1, -1].forEach((s) => {
       g.add(rbox(W * 2, P, P, 0.008, WHITE, 0, H, s * D), rbox(P, P, D * 2, 0.008, WHITE, s * W, H, 0), rbox(W * 2, P, P, 0.008, WHITE, 0, 0.06, s * D), rbox(P, P, D * 2, 0.008, WHITE, s * W, 0.06, 0));
-      // lead screws and guide rods for the bed
-      g.add(cyl(0.012, H - 0.12, STEEL, s * (W - 0.09), H / 2, 0, 0.012, 16), cyl(0.008, H - 0.12, METAL, s * (W - 0.09), H / 2, 0.12, 0.008, 12), cyl(0.008, H - 0.12, METAL, s * (W - 0.09), H / 2, -0.12, 0.008, 12));
-      g.add(rbox(0.09, 0.09, 0.09, 0.012, DARK, s * (W - 0.09), 0.13, 0));
-      g.add(rbox(0.14, 0.035, 0.36, 0.008, DARK, s * (W - 0.11), 0.3, 0));
-      // side rails the gantry rides on
-      g.add(rod(0.012, D * 2 - 0.1, STEEL, 'z', s * (W - 0.03), 1.06, 0));
+      // lead screw and two guide rods for the bed, held by a plate on the bottom and top beams
+      const rx = s * (W - 0.1);
+      g.add(rbox(0.16, 0.02, 0.36, 0.006, DARK, s * (W - 0.06), 0.097, 0), rbox(0.16, 0.02, 0.36, 0.006, DARK, s * (W - 0.06), H - 0.037, 0));
+      g.add(strut([rx, 0.1, 0], [rx, H - 0.03, 0], 0.012, STEEL), strut([rx, 0.1, 0.13], [rx, H - 0.03, 0.13], 0.008, METAL), strut([rx, 0.1, -0.13], [rx, H - 0.03, -0.13], 0.008, METAL));
+      g.add(rbox(0.09, 0.09, 0.09, 0.012, DARK, rx, 0.15, 0));
+      // the bed's arm, riding the three rods
+      g.add(rbox(0.16, 0.04, 0.34, 0.008, DARK, s * (W - 0.13), 0.3, 0));
+      // side rail the gantry rides on, from post to post
+      g.add(strut([s * (W - 0.03), 1.06, -D], [s * (W - 0.03), 1.06, D], 0.012, STEEL));
     });
     // bed: carrier, plate, glass
     g.add(rbox(1.0, 0.025, 0.78, 0.008, DARK, 0, 0.31, 0), rbox(0.86, 0.02, 0.7, 0.006, METAL, 0, 0.335, 0), rbox(0.82, 0.008, 0.66, 0.002, GLASS, 0, 0.35, 0));
     // gantry
-    g.add(rod(0.011, W * 2 - 0.1, STEEL, 'x', 0, 1.085, 0.07), rod(0.011, W * 2 - 0.1, STEEL, 'x', 0, 1.035, 0.07));
+    g.add(rod(0.011, W * 2 - 0.06, STEEL, 'x', 0, 1.085, 0.07), rod(0.011, W * 2 - 0.06, STEEL, 'x', 0, 1.035, 0.07));
     [1, -1].forEach((s) => g.add(rbox(0.07, 0.11, 0.12, 0.012, DARK, s * (W - 0.03), 1.06, 0.07)));
     // print head with two syringes
     const hx = 0.06, hz = 0.07;
@@ -187,50 +227,42 @@ export const build = {
     g.add(rbox(0.3, 0.16, 0.06, 0.014, DARK, 0.3, 0.17, D + 0.05), rbox(0.14, 0.08, 0.01, 0.003, GLOW, 0.25, 0.18, D + 0.082), cyl(0.022, 0.03, METAL, 0.39, 0.18, D + 0.09).rotateX(Math.PI / 2));
     floor.add(shadow(1.25, 1.1)); return { eye: [3.6, 2.4, 4.6], look: [0, 0.62, 0] };
   },
-  // A louvred shutter panel in its frame, with the tilt rod and the motor that drives it.
+  // A louvred shutter panel in its frame. The drive unit sits inside the bottom rail, as in
+  // the real prototype, so only a status light and the tilt rod show.
   async shutter(g, floor) {
-    const w = 1.1, h = 1.5, t = 0.085, d = 0.11;
-    g.add(rbox(t, h, d, 0.014, WHITE, -w / 2, h / 2 + 0.03, 0), rbox(t, h, d, 0.014, WHITE, w / 2, h / 2 + 0.03, 0), rbox(w + t, t * 1.3, d, 0.014, WHITE, 0, h, 0), rbox(w + t, t * 1.3, d, 0.014, WHITE, 0, 0.085, 0));
-    g.add(rbox(w + 0.3, 0.03, 0.2, 0.012, DARK, 0, 0.015, 0));
-    const slats = 11;
+    const w = 1.1, h = 1.5, t = 0.085, d = 0.11, rail = 0.15;
+    g.add(rbox(t, h, d, 0.012, WHITE, -w / 2, h / 2, 0), rbox(t, h, d, 0.012, WHITE, w / 2, h / 2, 0), rbox(w + t, t * 1.2, d, 0.012, WHITE, 0, h - t * 0.6, 0), rbox(w + t, rail, d, 0.012, WHITE, 0, rail / 2, 0));
+    const slats = 11, y0 = rail + 0.07, y1 = h - t * 1.2 - 0.07;
     for (let i = 0; i < slats; i += 1) {
-      const y = 0.22 + i * ((h - 0.34) / (slats - 1));
-      const l = rbox(w - t - 0.015, 0.014, 0.125, 0.007, i === 4 ? BLUE : DARK, 0, y, 0); l.rotation.x = -0.7; g.add(l);
-      g.add(rod(0.006, w - t + 0.03, STEEL, 'x', 0, y, 0));
-      g.add(rbox(0.016, 0.022, 0.016, 0.004, METAL, 0.26, y + 0.035, 0.048));
+      const y = y0 + i * ((y1 - y0) / (slats - 1));
+      const l = rbox(w - t - 0.012, 0.014, 0.125, 0.007, DARK, 0, y, 0); l.rotation.x = -0.7; g.add(l);
+      g.add(rbox(0.016, 0.03, 0.016, 0.004, METAL, 0.26, y + 0.03, 0.05));
     }
-    g.add(rbox(0.016, h - 0.42, 0.012, 0.005, METAL, 0.26, h / 2 + 0.06, 0.062));
-    // motor housing, gear and a cable down to the sill
-    g.add(rbox(0.13, 0.26, 0.12, 0.02, CARBON, w / 2 + 0.1, 0.52, 0.0), rod(0.045, 0.02, METAL, 'z', w / 2 + 0.1, 0.56, 0.07), rod(0.016, 0.03, BLUE, 'z', w / 2 + 0.1, 0.56, 0.085), rbox(0.03, 0.012, 0.012, 0.004, GLOW, w / 2 + 0.1, 0.44, 0.061));
-    g.add(cyl(0.008, 0.37, RUBBER, w / 2 + 0.1, 0.2, 0.0, 0.008, 10));
-    floor.add(shadow(1.1, 0.7)); return { eye: [2.3, 1.5, 4.3], look: [0, 0.76, 0] };
+    // tilt rod, running down into the rail where the motor is
+    g.add(strut([0.26, rail - 0.01, 0.062], [0.26, y1 + 0.05, 0.062], 0.007, METAL));
+    // the drive unit's face, set flush into the rail
+    g.add(rbox(0.3, 0.07, 0.006, 0.003, CARBON, 0.26, rail / 2, d / 2), rbox(0.02, 0.012, 0.004, 0.002, GLOW, 0.37, rail / 2, d / 2 + 0.004), rbox(0.14, 0.008, 0.004, 0.002, BLUE, 0.22, rail / 2, d / 2 + 0.004));
+    floor.add(shadow(1.0, 0.5)); return { eye: [2.3, 1.5, 4.3], look: [0, 0.76, 0] };
   },
-  // A phone showing the Coddle app.
+  // A phone showing the Coddle app: a flat slab with four rounded corners.
   async phone(g, floor) {
-    const t = await screenTex('assets/coddle-poster.jpg', 2.1, 0, 0.1);
+    const W = 0.64, H = 1.32, R = 0.1, B = 0.022;
+    const t = await screenTex('assets/coddle-poster.jpg', (H - 2 * B) / (W - 2 * B), 0, (R - B) / (W - 2 * B));
     const p = new Group();
-    p.add(rbox(0.64, 1.32, 0.062, 0.031, CARBON), rbox(0.655, 1.2, 0.03, 0.014, METAL));
-    p.add(at(screen(0.59, 1.24, t), 0, 0, 0.0318));
-    p.add(rbox(0.012, 0.16, 0.022, 0.005, METAL, 0.326, 0.2, 0), rbox(0.012, 0.09, 0.022, 0.005, METAL, -0.326, 0.3, 0), rbox(0.012, 0.09, 0.022, 0.005, METAL, -0.326, 0.17, 0));
-    // camera bump on the back
-    p.add(rbox(0.26, 0.26, 0.02, 0.01, DARK, -0.15, 0.48, -0.036));
-    [[-0.2, 0.53], [-0.1, 0.43]].forEach(([x, y]) => p.add(rod(0.045, 0.012, RUBBER, 'z', x, y, -0.05), rod(0.026, 0.014, M(0x1a2c66, { roughness: 0.1, metalness: 0.6 }), 'z', x, y, -0.051)));
-    p.position.y = 0.74; p.rotation.set(-0.16, -0.38, 0.05); g.add(p);
-    // a small stand so it is not floating
-    g.add(rbox(0.3, 0.03, 0.26, 0.012, DARK, 0.02, 0.015, -0.06), at(rbox(0.05, 0.36, 0.03, 0.01, DARK), 0.04, 0.2, -0.13).rotateX(0.35));
-    floor.add(shadow(0.75, 0.45, 0, 0.26)); return { eye: [0.9, 1.05, 3.9], look: [0, 0.7, 0] };
+    p.add(slab(W, H, 0.06, R, MATTE), at(screen(W - 2 * B, H - 2 * B, t), 0, 0, 0.0306));
+    p.position.y = H / 2; p.rotation.y = -0.3; g.add(p);
+    floor.add(shadow(0.7, 0.4, 0, 0.26)); return { eye: [0.9, 1.05, 3.9], look: [0, 0.7, 0] };
   },
-  // A laptop showing Lock-In.
+  // A laptop showing Lock-In: two matte slabs, a keyboard and a trackpad.
   async laptop(g, floor) {
     const t = await screenTex('assets/lockin-career.jpg', 0.625, 0, 0.02);
-    g.add(rbox(1.5, 0.05, 1.0, 0.022, CARBON, 0, 0.03, 0));
+    const base = slab(1.5, 1.0, 0.045, 0.06, MATTE); base.rotation.x = -Math.PI / 2; base.position.y = 0.0225; g.add(base);
     const deck = new Mesh(new PlaneGeometry(1.3, 0.5), new MeshBasicMaterial({ map: keysTex(), toneMapped: false }));
-    deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0.0556, -0.15); g.add(deck);
-    g.add(rbox(0.5, 0.004, 0.3, 0.002, M(0x23262e, { roughness: 0.25, metalness: 0.3 }), 0, 0.0545, 0.3));
-    [0.45, -0.45].forEach((x) => g.add(cyl(0.03, 0.008, RUBBER, x, 0.004, 0.4), cyl(0.03, 0.008, RUBBER, x, 0.004, -0.4)));
-    g.add(rod(0.022, 1.1, DARK, 'x', 0, 0.055, -0.49));
-    const lid = new Group(); lid.position.set(0, 0.055, -0.49); lid.rotation.x = -0.3;
-    lid.add(rbox(1.5, 0.98, 0.026, 0.013, CARBON, 0, 0.5, 0), at(screen(1.42, 0.8875, t), 0, 0.505, 0.0135), rod(0.007, 0.004, M(0x1a2c66, { roughness: 0.1 }), 'z', 0, 0.965, 0.0135));
+    deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0.0456, -0.15); g.add(deck);
+    const pad = new Mesh(new PlaneGeometry(0.5, 0.3), M(0x22252c, { roughness: 0.95, metalness: 0, envMapIntensity: 0.2 }));
+    pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.0456, 0.3); g.add(pad);
+    const lid = new Group(); lid.position.set(0, 0.045, -0.5); lid.rotation.x = -0.3;
+    lid.add(slab(1.5, 0.98, 0.024, 0.06, MATTE, 0, 0.49, 0.012), at(screen(1.42, 0.8875, t), 0, 0.495, 0.0245));
     g.add(lid); floor.add(shadow(1.3, 1.0)); return { eye: [2.6, 1.9, 4.6], look: [0, 0.42, -0.1] };
   },
   async arm(g, floor) {

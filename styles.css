@@ -2511,3 +2511,143 @@ canvas.scene {
   border-radius: 8px;
   background: rgba(246, 248, 253, 0.92);
 }
+
+/* ---- Project pages as a document: text and pictures take turns ---- */
+.doc {
+  margin-top: 34px;
+}
+
+.doc > * + * {
+  margin-top: 40px;
+}
+
+.doc .prose p {
+  max-width: none;
+}
+
+.doc figure {
+  margin: 0;
+}
+
+.doc figure img,
+.doc figure video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.doc figcaption {
+  padding: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+/* A paragraph with its picture beside it. */
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 34px;
+  align-items: start;
+}
+
+.duo.flip > .prose {
+  order: 2;
+}
+
+.duo.narrow {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+
+.duo.narrow.flip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+}
+
+.duo .frame {
+  max-width: none !important;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.doc .points {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 40px;
+}
+
+.doc .points li {
+  padding: 0;
+}
+
+.doc .points .num {
+  font-size: 34px;
+}
+
+.doc .points p {
+  font-size: 14.5px;
+}
+
+.doc .chart svg {
+  max-width: 620px;
+}
+
+@media (max-width: 760px) {
+  .duo,
+  .duo.narrow,
+  .duo.narrow.flip,
+  .pair,
+  .doc .points {
+    grid-template-columns: 1fr;
+  }
+
+  .duo.flip > .prose {
+    order: 0;
+  }
+}
+
+/* ---- Work stage, round three ---- */
+/* The project sits in one centred column, so text and pictures share the same edges. */
+.stage-on .wk-panel {
+  width: 64vw;
+  padding: 8px clamp(24px, 3vw, 48px) 90px;
+}
+
+.wk-panel-body {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.wk-panel .doc {
+  margin-top: 26px;
+}
+
+.wk-close {
+  position: fixed;
+  top: 84px;
+  right: clamp(14px, 2vw, 30px);
+  float: none;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.panel-open .wk-close {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The grid runs on under the project and fades out gradually, with no edge. */
+.stage-on .wk-stage-wrap::after {
+  inset: 0;
+  width: auto;
+  background: linear-gradient(to right, rgba(246, 248, 253, 0) 24vw, rgba(246, 248, 253, 0.55) 34vw, rgba(246, 248, 253, 0.9) 42vw, rgba(246, 248, 253, 0.96) 52vw);
+}
+
+.doc > figure {
+  margin-top: 40px;
+}
