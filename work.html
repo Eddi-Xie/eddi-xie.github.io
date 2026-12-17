@@ -12,7 +12,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body class="wide">
   <a class="skip" href="#main">Skip to content</a>
@@ -27,37 +27,43 @@
   </header>
 
   <main id="main" class="page">
-    <h1 class="title wk-title">Work</h1>
+    <div class="wk-head"><h1 class="title wk-title">Work</h1><button type="button" class="wk-view" hidden>List view</button></div>
     <ul class="wk-grid">
       <li><a class="wk" href="work/active-vision.html">
         <span class="wk-pic" data-model="arm"><img src="assets/covers/arm.jpg" alt="" width="900" height="1040" decoding="async"><img class="wk-real" src="assets/rig-camera-arm.jpg" alt="" loading="lazy" decoding="async"></span>
         <span class="wk-name">Active vision for imitation learning</span>
-        <span class="wk-role">Robot learning</span>
+        <span class="wk-role">Robot learning · 2026</span>
+        <span class="wk-line">A study of whether a robot that aims its own camera does tasks better: 53 simulated and 10 real-robot policies trained and tested.</span>
       </a></li>
       <li><a class="wk" href="work/drone.html">
         <span class="wk-pic" data-model="drone"><img src="assets/covers/drone.jpg" alt="" width="900" height="1040" decoding="async"><img class="wk-real" src="assets/drone-hardware.jpg" alt="" loading="lazy" decoding="async"></span>
         <span class="wk-name">Autonomous object-tracking drone</span>
-        <span class="wk-role">Flight control</span>
+        <span class="wk-role">Flight control · 2025 to 2026</span>
+        <span class="wk-line">C++ flight control, YOLO vision and a React ground station for a quadcopter. Bench-tested, not yet flown.</span>
       </a></li>
       <li><a class="wk" href="work/capstone.html">
         <span class="wk-pic" data-model="printer"><img src="assets/covers/printer.jpg" alt="" width="900" height="1040" decoding="async"><img class="wk-real" src="assets/capstone-printer.jpg" alt="" loading="lazy" decoding="async"></span>
         <span class="wk-name">3D-printed radioactive imaging phantoms</span>
-        <span class="wk-role">Mechanical and software</span>
+        <span class="wk-role">Mechanical and software · 2024 to 2025</span>
+        <span class="wk-line">Converted a paste printer to UV-curable resin so a cancer research lab can print scanner calibration objects.</span>
       </a></li>
       <li><a class="wk" href="work/coddle.html">
         <span class="wk-pic" data-model="phone"><img src="assets/covers/phone.jpg" alt="" width="900" height="1040" decoding="async"><img class="wk-real" src="assets/coddle-poster.jpg" alt="" loading="lazy" decoding="async"></span>
         <span class="wk-name">Coddle</span>
-        <span class="wk-role">Co-founder, mobile app</span>
+        <span class="wk-role">Co-founder, mobile app · 2025 to now</span>
+        <span class="wk-line">An AI cooking assistant shipped to a TestFlight beta. I own the backend and four of its five tabs.</span>
       </a></li>
       <li><a class="wk" href="work/shutters.html">
         <span class="wk-pic" data-model="shutter"><img src="assets/covers/shutter.jpg" alt="" width="900" height="1040" decoding="async"></span>
         <span class="wk-name">Motorized shutter prototype</span>
-        <span class="wk-role">R&D internship</span>
+        <span class="wk-role">R&D internship · 2025</span>
+        <span class="wk-line">A proof-of-concept motor drive that fits inside an existing shutter frame, built solo as an intern.</span>
       </a></li>
       <li><a class="wk" href="work/lock-in.html">
         <span class="wk-pic" data-model="laptop"><img src="assets/covers/laptop.jpg" alt="" width="900" height="1040" decoding="async"><img class="wk-real" src="assets/lockin-career.jpg" alt="" loading="lazy" decoding="async"></span>
         <span class="wk-name">Lock-In</span>
-        <span class="wk-role">Web app</span>
+        <span class="wk-role">Web app · 2026</span>
+        <span class="wk-line">A personal dashboard for habits, goals, budget and job search, built in about eight weeks.</span>
       </a></li>
     </ul>
   </main>
@@ -76,6 +82,6 @@
   </footer>
   <script src="assets/site.js"></script>
 
-  <script type="module" src="assets/covers.js?v=1"></script>
+  <script type="module" src="assets/work-stage.js?v=1"></script>
 </body>
 </html>

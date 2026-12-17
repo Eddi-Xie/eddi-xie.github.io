@@ -1,15 +1,11 @@
-// Work page covers: a simple model of each project, in black, turning slowly.
-// One WebGL renderer draws every visible card in turn and copies the picture into that
-// card's own canvas. The still picture in the HTML shows until the model is ready, and
-// stays if WebGL is missing or the visitor asked for reduced motion.
+// Simple models of each project for the Work page, in black with blue accents.
+// Each builder fills `g` with the model (standing on y = 0, centred on the origin) and
+// returns the view it was framed for; the Work stage only uses the model.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry,
   MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, CanvasTexture,
   SRGBColorSpace, PMREMGenerator, ACESFilmicToneMapping, GLTFLoader, MeshoptDecoder, RoomEnvironment, Euler,
 } from './vendor/three-gltf.min.js';
-
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pics = [...document.querySelectorAll('.wk-pic[data-model]')];
 
 const M = (color, o = {}) => new MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, ...o });
 const WHITE = M(0x15171c, { roughness: 0.42, metalness: 0.25 });   // the main body colour: black
@@ -54,7 +50,7 @@ const screenTex = (src, ratio, pos = 0) => new Promise((res) => {
 
 // Each builder fills `g` (the part that turns) and `floor` (the shadow, which stays put),
 // and returns where the camera sits and looks.
-const build = {
+export const build = {
   async drone(g, floor) {
     [45, -45].forEach((a) => { const arm = box(1.5, 0.045, 0.085, WHITE, 0, 0.42, 0); arm.rotation.y = (a * Math.PI) / 180; g.add(arm); });
     [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz], i) => {
@@ -121,69 +117,3 @@ const build = {
     floor.add(shadow(1.1, 1.0)); return { eye: [2.5, 1.45, 3.3], look: [0, 0.45, 0] };
   },
 };
-// The phone and the laptop only have a front, so they sway instead of turning right round.
-const SWAY = { phone: 0.55, laptop: 0.5 };
-
-async function start() {
-  if (!pics.length) return;
-  let renderer;
-  try {
-    renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  } catch (err) { return; }
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
-  const env = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  const cards = [];
-  await Promise.all(pics.map(async (pic, i) => {
-    const name = pic.dataset.model;
-    if (!build[name]) return;
-    const scene = new Scene();
-    scene.environment = env;
-    scene.add(new HemisphereLight(0xffffff, 0xc9d6f2, 1.0));
-    const sun = new DirectionalLight(0xffffff, 2.2);
-    sun.position.set(2, 4, 3);
-    scene.add(sun);
-    const g = new Group();
-    const floor = new Group();
-    scene.add(g, floor);
-    const view = await build[name](g, floor);
-    const cam = new PerspectiveCamera(26, 0.9, 0.05, 50);
-    cam.position.set(...view.eye);
-    cam.lookAt(...view.look);
-    const canvas = document.createElement('canvas');
-    canvas.className = 'wk-3d';
-    canvas.setAttribute('aria-hidden', 'true');
-    pic.insertBefore(canvas, pic.querySelector('.wk-real'));
-    cards.push({ pic, name, scene, g, cam, canvas, ctx: canvas.getContext('2d'), seen: true, turn: i * 0.9, drawn: false });
-  }));
-  const io = new IntersectionObserver((es) => es.forEach((e) => { const c = cards.find((k) => k.pic === e.target); if (c) c.seen = e.isIntersecting; }), { rootMargin: '80px' });
-  cards.forEach((c) => io.observe(c.pic));
-
-  let prev = performance.now();
-  const frame = (now) => {
-    const dt = Math.min(0.05, (now - prev) / 1000);
-    prev = now;
-    if (!document.hidden) {
-      cards.forEach((c) => {
-        if (!c.seen && c.drawn) return;
-        const r = c.pic.getBoundingClientRect();
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const w = Math.max(2, Math.round(r.width * dpr));
-        const h = Math.max(2, Math.round(r.height * dpr));
-        if (c.canvas.width !== w || c.canvas.height !== h) { c.canvas.width = w; c.canvas.height = h; }
-        renderer.setSize(w, h, false);
-        c.cam.aspect = w / h;
-        c.cam.updateProjectionMatrix();
-        c.turn += dt * 0.32;                       // one full turn in about 20 seconds
-        c.g.rotation.y = SWAY[c.name] ? Math.sin(c.turn * 1.4) * SWAY[c.name] : c.turn;
-        renderer.render(c.scene, c.cam);
-        c.ctx.clearRect(0, 0, w, h);
-        c.ctx.drawImage(renderer.domElement, 0, 0);
-        if (!c.drawn) { c.drawn = true; c.pic.classList.add('live'); }
-      });
-    }
-    if (!reduced) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-}
-start();

@@ -2077,28 +2077,257 @@ canvas.scene {
   }
 }
 
-/* Work covers: the live model sits over the still picture once it is ready. */
+/* Work: the card grid is the plain version (phones, no WebGL, "List view"). */
 .wk-pic {
   background: radial-gradient(120% 90% at 50% 38%, #F6F8FD 0%, #E6ECF9 55%, #D5E0F6 100%);
 }
 
-.wk-pic .wk-3d {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 0.5s ease;
+.wk-pic .wk-real {
+  z-index: 1;
 }
 
-.wk-pic.live .wk-3d {
+.wk-line {
+  display: block;
+  margin-top: 6px;
+  max-width: 46ch;
+  color: #4A5263;
+  font: 400 14.5px/1.45 var(--sans);
+}
+
+.wk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wk-view {
+  position: relative;
+  z-index: 6;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: #1F56D0;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.wk-view[hidden] {
+  display: none;
+}
+
+/* Work: the 3D stage. */
+.wk-stage-wrap,
+.wk-panel {
+  display: none;
+}
+
+.stage-on {
+  height: 100svh;
+  overflow: hidden;
+}
+
+.stage-on .wk-grid,
+.stage-on .footer {
+  display: none;
+}
+
+.stage-on .s-top--page,
+.stage-on .wk-head {
+  position: relative;
+  z-index: 6;
+}
+
+.stage-on .wk-stage-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  overflow: hidden;
+}
+
+.wk-stage {
+  display: block;
+}
+
+.wk-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 190px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: #1F56D0;
+  font: 400 13px/1.3 var(--sans);
+  text-align: center;
+  cursor: pointer;
+  will-change: transform;
+  transition: opacity 0.3s;
+}
+
+.wk-tag.on {
+  max-width: 340px;
+  color: var(--ink);
+  font: 400 26px/1.15 var(--serif);
+}
+
+.wk-tag.quiet {
+  opacity: 0;
+}
+
+.wk-tag.hot {
+  text-decoration: underline;
+}
+
+.wk-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 18px 50px rgba(30, 60, 140, 0.18);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.wk-tip.on {
   opacity: 1;
 }
 
-.wk-pic.live > img:first-child {
+.wk-tip b {
+  display: block;
+  font: 400 21px/1.15 var(--serif);
+}
+
+.wk-tip span,
+.wk-tip i {
+  display: block;
+  margin-top: 5px;
+  color: #6B7486;
+  font: 400 11.5px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wk-tip i {
+  color: #1F56D0;
+}
+
+.wk-tip p {
+  margin: 8px 0 2px;
+  font: 400 14px/1.45 var(--sans);
+}
+
+.stage-on .wk-panel {
+  position: fixed;
+  top: 64px;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: block;
+  width: 48vw;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px clamp(20px, 3vw, 44px) 60px;
+  border-left: 1px solid rgba(47, 107, 234, 0.14);
+  border-top: 1px solid rgba(47, 107, 234, 0.14);
+  border-top-left-radius: 18px;
+  background: rgba(247, 249, 253, 0.9);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  transform: translateX(102%);
+  visibility: hidden;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s 0.6s;
+}
+
+.panel-open .wk-panel {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.panel-open .wk-view {
+  visibility: hidden;
+}
+
+.wk-close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  float: right;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  color: #1F56D0;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.wk-panel-body {
+  transition: opacity 0.25s;
+}
+
+.wk-panel-body.swap {
   opacity: 0;
 }
 
-.wk-pic .wk-real {
-  z-index: 1;
+.wk-panel .title {
+  font-size: clamp(30px, 3vw, 44px);
+}
+
+.wk-panel .facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wk-panel .points,
+.wk-panel .gallery {
+  grid-template-columns: 1fr;
+}
+
+.wk-full {
+  margin-top: 28px;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-panel {
+    transition: none !important;
+  }
+}
+
+/* Eddi prefers no small pills: the discipline chips are left out of the side panel. */
+.wk-panel .chiprow {
+  display: none;
+}
+
+/* The heading row sits above the scene but must not swallow clicks meant for it or the panel. */
+.stage-on .wk-head {
+  pointer-events: none;
+}
+
+.stage-on .wk-head > * {
+  pointer-events: auto;
+}
+
+.panel-open .wk-head {
+  width: 50vw;
+}
+
+@media (max-width: 980px) {
+  .wk-view {
+    display: none;
+  }
 }
