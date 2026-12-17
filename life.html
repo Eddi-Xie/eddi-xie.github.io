@@ -12,7 +12,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=40">
+  <link rel="stylesheet" href="styles.css?v=41">
   <script>if(innerWidth>980){document.documentElement.classList.add("stage-wait");setTimeout(function(){document.documentElement.classList.remove("stage-wait")},8000)}try{if(sessionStorage.getItem("from-home")){sessionStorage.removeItem("from-home");document.documentElement.classList.add("from-home")}}catch(e){}</script>
 </head>
 <body class="wide">
@@ -33,19 +33,18 @@
       <nav class="lf-jump" aria-label="Life sections" hidden></nav>
     </div>
 
-    <!-- Each clip keeps its own shape (data-shape is width:height). lf-feature makes a
-         screen larger. Blank entries stand in for clips that are not in yet. A clip cut from
-         a longer edit names the whole edit (data-full: a file, or data-youtube: a video id)
-         and where in it the loop starts (data-from, seconds); the full-window view plays it. -->
+    <!-- Each clip keeps its own shape (data-shape is width:height); every screen is the same
+         height. A clip cut from a longer edit names the whole edit (data-full: a file, or
+         data-youtube: a video id) and where in it the loop starts (data-from, seconds); the
+         full-window view plays it. -->
     <div class="lf-groups">
       <section class="lf-group" id="sport">
         <h2 class="lf-name">Sport</h2>
         <ul class="lf-list">
-          <li class="lf-item lf-feature" data-shape="9:16" data-video="assets/life/sport-recap.mp4" data-youtube="F36JWQe8YDI" data-from="124">
+          <li class="lf-item" data-shape="9:16" data-video="assets/life/sport-recap.mp4" data-youtube="F36JWQe8YDI" data-from="124">
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/sport-recap.mp4" poster="assets/life/sport-recap-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">UBC Muay Thai Club recap, my edit</span>
           </li>
-          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Snowboarding</span></li>
           <li class="lf-item" data-shape="9:16" data-video="assets/life/sport-class.mp4" data-youtube="KpANGD_1T-s" data-from="1">
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/sport-class.mp4" poster="assets/life/sport-class-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">A club class night, my edit</span>
@@ -58,15 +57,13 @@
             <span class="lf-pic frame" style="aspect-ratio:9/16"><video src="assets/life/sport-seminar.mp4" poster="assets/life/sport-seminar-poster.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">Seminar promo for the club</span>
           </li>
-          <li class="lf-item" data-shape="16:9"><span class="lf-pic lf-blank" style="aspect-ratio:16/9"></span><span class="lf-cap">Football</span></li>
-          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Tennis</span></li>
         </ul>
       </section>
       <section class="lf-group" id="creative">
         <h2 class="lf-name">Creative</h2>
         <!-- A clip album (data-clips) is one screen that plays its clips one after another; each clip's still has its name with .jpg. -->
         <ul class="lf-list">
-          <li class="lf-item lf-feature" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/iceland-01.mp4 assets/life/nature/iceland-02.mp4 assets/life/nature/iceland-03.mp4 assets/life/nature/iceland-04.mp4 assets/life/nature/iceland-05.mp4 assets/life/nature/iceland-06.mp4 assets/life/nature/iceland-07.mp4 assets/life/nature/iceland-08.mp4 assets/life/nature/iceland-09.mp4">
+          <li class="lf-item" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/iceland-01.mp4 assets/life/nature/iceland-02.mp4 assets/life/nature/iceland-03.mp4 assets/life/nature/iceland-04.mp4 assets/life/nature/iceland-05.mp4 assets/life/nature/iceland-06.mp4 assets/life/nature/iceland-07.mp4 assets/life/nature/iceland-08.mp4 assets/life/nature/iceland-09.mp4">
             <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/iceland-01.mp4" poster="assets/life/nature/iceland-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-02.mp4" data-poster="assets/life/nature/iceland-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-03.mp4" data-poster="assets/life/nature/iceland-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-04.mp4" data-poster="assets/life/nature/iceland-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-05.mp4" data-poster="assets/life/nature/iceland-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-06.mp4" data-poster="assets/life/nature/iceland-06.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-07.mp4" data-poster="assets/life/nature/iceland-07.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-08.mp4" data-poster="assets/life/nature/iceland-08.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/iceland-09.mp4" data-poster="assets/life/nature/iceland-09.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">Iceland</span>
           </li>
@@ -90,7 +87,6 @@
             <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/dark-01.mp4" poster="assets/life/nature/dark-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-02.mp4" data-poster="assets/life/nature/dark-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-03.mp4" data-poster="assets/life/nature/dark-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-04.mp4" data-poster="assets/life/nature/dark-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-05.mp4" data-poster="assets/life/nature/dark-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-06.mp4" data-poster="assets/life/nature/dark-06.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/dark-07.mp4" data-poster="assets/life/nature/dark-07.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">After dark</span>
           </li>
-          <li class="lf-item" data-shape="9:16"><span class="lf-pic lf-blank" style="aspect-ratio:9/16"></span><span class="lf-cap">Guitar</span></li>
           <li class="lf-item" data-shape="9:16" data-kind="Album" data-clips="assets/life/nature/way-01.mp4 assets/life/nature/way-02.mp4 assets/life/nature/way-03.mp4 assets/life/nature/way-04.mp4 assets/life/nature/way-05.mp4 assets/life/nature/way-06.mp4">
             <span class="lf-pic lf-album" style="aspect-ratio:9/16"><video src="assets/life/nature/way-01.mp4" poster="assets/life/nature/way-01.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-02.mp4" data-poster="assets/life/nature/way-02.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-03.mp4" data-poster="assets/life/nature/way-03.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-04.mp4" data-poster="assets/life/nature/way-04.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-05.mp4" data-poster="assets/life/nature/way-05.jpg" muted loop playsinline preload="none"></video><video src="assets/life/nature/way-06.mp4" data-poster="assets/life/nature/way-06.jpg" muted loop playsinline preload="none"></video></span>
             <span class="lf-cap">On the way</span>
@@ -101,7 +97,7 @@
         <h2 class="lf-name">Cooking</h2>
         <!-- An album (data-photos) is one screen that flips through its photos. -->
         <ul class="lf-list">
-          <li class="lf-item lf-feature" data-shape="3:4" data-kind="Album" data-photos="assets/life/food/fancy-01.jpg assets/life/food/fancy-02.jpg assets/life/food/fancy-03.jpg assets/life/food/fancy-04.jpg assets/life/food/fancy-05.jpg assets/life/food/fancy-06.jpg assets/life/food/fancy-07.jpg assets/life/food/fancy-08.jpg assets/life/food/fancy-09.jpg assets/life/food/fancy-10.jpg assets/life/food/fancy-11.jpg assets/life/food/fancy-12.jpg assets/life/food/fancy-13.jpg assets/life/food/fancy-14.jpg assets/life/food/fancy-15.jpg assets/life/food/fancy-16.jpg assets/life/food/fancy-17.jpg assets/life/food/fancy-18.jpg assets/life/food/fancy-19.jpg">
+          <li class="lf-item" data-shape="3:4" data-kind="Album" data-photos="assets/life/food/fancy-01.jpg assets/life/food/fancy-02.jpg assets/life/food/fancy-03.jpg assets/life/food/fancy-04.jpg assets/life/food/fancy-05.jpg assets/life/food/fancy-06.jpg assets/life/food/fancy-07.jpg assets/life/food/fancy-08.jpg assets/life/food/fancy-09.jpg assets/life/food/fancy-10.jpg assets/life/food/fancy-11.jpg assets/life/food/fancy-12.jpg assets/life/food/fancy-13.jpg assets/life/food/fancy-14.jpg assets/life/food/fancy-15.jpg assets/life/food/fancy-16.jpg assets/life/food/fancy-17.jpg assets/life/food/fancy-18.jpg assets/life/food/fancy-19.jpg">
             <span class="lf-pic lf-album" style="aspect-ratio:3/4"><img src="assets/life/food/fancy-01.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-02.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-03.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-04.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-05.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-06.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-07.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-08.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-09.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-10.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-11.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-12.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-13.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-14.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-15.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-16.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-17.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-18.jpg" alt="" loading="lazy" decoding="async"><img src="assets/life/food/fancy-19.jpg" alt="" loading="lazy" decoding="async"></span>
             <span class="lf-cap">I just add toppings until it looks nice</span>
           </li>
@@ -144,6 +140,6 @@
     </div>
   </footer>
   <script src="assets/site.js?v=2"></script>
-  <script type="module" src="assets/life-wall.js?v=8"></script>
+  <script type="module" src="assets/life-wall.js?v=9"></script>
 </body>
 </html>

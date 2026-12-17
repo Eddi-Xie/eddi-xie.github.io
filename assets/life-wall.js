@@ -1,6 +1,6 @@
 // Life page: one long wall of glass screens on the grid floor, in the home page's style.
 // - Sport, Creative and Cooking stand side by side along a gentle curve. Each screen takes
-//   its own clip's shape, all on one floor line; a feature screen is taller.
+//   its own clip's shape, all the same height on one floor line.
 // - Glide along the wall with a scroll (two fingers or the wheel), by moving the pointer to
 //   an edge, with the arrow keys, or with the section menu.
 // - Each playing clip casts its own colours on the floor and the air around its screen.
@@ -27,14 +27,13 @@ const wide = () => window.innerWidth > 980;
 const unveil = () => document.documentElement.classList.remove('stage-wait');
 
 // Sizes, in metres of this world.
-const H = 1;            // height of an ordinary screen
-const H_FEATURE = 1.42; // height of a group's feature screen
+const H = 1;            // height of every screen
 const LIFT = 0.07;      // every screen floats this far above the floor
 const GAP = 0.16;       // between screens
 const GROUP_GAP = 1.0;  // between groups
 const R = 16;           // radius of the wall's curve (the viewer stands on the inside)
 const FOV = 34;
-const SEE = 2.5;        // half the width of wall the view takes in
+const SEE = 1.65;       // half the width of wall the view takes in (smaller: bigger screens)
 const EYE_Y = 1.12;
 const LOOK_Y = 0.66;
 const PAPER = '#F7F9FD';
@@ -193,7 +192,7 @@ function blankArt(item, w, h) {
   g.font = '400 19px "JetBrains Mono", ui-monospace, Menlo, monospace';
   g.fillText(`${item.shape.replace(':', ' : ')}  ·  ${(item.kind || 'Clip').toUpperCase()}`, 30, 46);
   g.fillStyle = INK;
-  g.font = `400 ${item.feature ? 64 : 56}px "Instrument Serif", Georgia, serif`;
+  g.font = '400 56px "Instrument Serif", Georgia, serif';
   const words = item.cap.split(' ');
   // Wrap the caption to the screen's width, bottom left like the home screens' titles.
   const lines = [];
@@ -203,7 +202,7 @@ function blankArt(item, w, h) {
     if (g.measureText(next).width > c.width - 60 && line) { lines.push(line); line = wd; } else line = next;
   });
   lines.push(line);
-  const lh = item.feature ? 64 : 58;
+  const lh = 58;
   lines.forEach((l, i) => g.fillText(l, 30, c.height - 34 - (lines.length - 1 - i) * lh));
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
@@ -240,7 +239,6 @@ async function start() {
     name: sec.querySelector('.lf-name').textContent,
     items: [...sec.querySelectorAll('.lf-item')].map((li) => ({
       shape: li.dataset.shape || '9:16',
-      feature: li.classList.contains('lf-feature'),
       video: li.dataset.video || null,
       poster: li.querySelector('video') ? li.querySelector('video').getAttribute('poster') : null,
       kind: li.dataset.kind || null,
@@ -271,7 +269,7 @@ async function start() {
     if (gi) s += GROUP_GAP - GAP;
     gp.from = s;
     gp.items.forEach((it) => {
-      it.h = it.feature ? H_FEATURE : H;
+      it.h = H;
       it.w = it.h * shapeOf(it.shape);
       it.s = s + it.w / 2;
       it.group = gp;
@@ -992,7 +990,7 @@ async function start() {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const dir = e.key === 'ArrowRight' ? 1 : -1;
     if (focus) goTo(neighbour(dir), dir);
-    else goal = clampS(goal + dir * 1.2);
+    else goal = clampS(goal + dir * SEE * 0.48);
   });
   // Two-finger scrolls and the wheel move along the wall, or from clip to clip when one is
   // stepped up to. There, one swipe moves one clip: a trackpad keeps sending scrolls while a
@@ -1027,7 +1025,7 @@ async function start() {
       }
       return;
     }
-    goal = clampS(goal + d * 0.0032);
+    goal = clampS(goal + d * SEE * 0.00128);
   }, { passive: false });
 
   const eye = new Vector3();
@@ -1056,7 +1054,7 @@ async function start() {
       camera.aspect = W / Hh;
       const tanH = Math.tan((FOV * Math.PI) / 360);
 
-      if (edge && !focus) goal = clampS(goal + edge * dt * 2.4);
+      if (edge && !focus) goal = clampS(goal + edge * dt * SEE * 0.96);
       // Weighted glide: the view eases toward its goal, never jumps.
       const ease = 1 - Math.exp(-dt * (reduced ? 30 : 4.2));
       at += (goal - at) * ease;

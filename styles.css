@@ -2828,10 +2828,6 @@ canvas.scene {
   box-shadow: var(--shadow);
 }
 
-.lf-feature .lf-pic {
-  height: 340px;
-}
-
 .lf-pic video {
   position: absolute;
   inset: 0;
@@ -2878,8 +2874,7 @@ canvas.scene {
 }
 
 @media (max-width: 600px) {
-  .lf-pic { height: 190px; }
-  .lf-feature .lf-pic { height: 260px; }
+  .lf-pic { height: 220px; }
 }
 
 
