@@ -7,7 +7,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, PlaneGeometry, BoxGeometry, CylinderGeometry,
   MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, HemisphereLight, DirectionalLight,
-  Vector3, Vector2, Raycaster, PMREMGenerator, ACESFilmicToneMapping, RoomEnvironment,
+  Vector3, Vector2, Raycaster, CanvasTexture, PMREMGenerator, ACESFilmicToneMapping, RoomEnvironment,
 } from './vendor/three-gltf.min.js';
 import { build } from './models.js';
 
@@ -23,21 +23,36 @@ const items = [...document.querySelectorAll('.wk-grid .wk')].map((a) => ({
 }));
 const wide = () => window.innerWidth > 980;
 
+// The same floor as the home page (fine and bold lines, a dot at each crossing with a slow
+// wave of brightness, drifting toward the viewer), four times larger to suit this scene.
 const gridVert = `
-  varying vec3 vPos;
-  void main() { vPos = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.0); }`;
-const gridFrag = `
-  varying vec3 vPos;
-  uniform float time;
-  float line(float v, float w) { float f = abs(fract(v - 0.5) - 0.5) / fwidth(v); return 1.0 - min(f / w, 1.0); }
+  varying vec3 vP;
   void main() {
-    vec2 p = vPos.xz + vec2(time * 0.03, time * 0.02);
-    float fine = max(line(p.x * 2.0, 1.0), line(p.y * 2.0, 1.0));
-    float bold = max(line(p.x * 0.5, 1.4), line(p.y * 0.5, 1.4));
-    float d = length(vPos.xz - vec2(0.0, -1.0));
-    float fade = smoothstep(11.0, 2.0, d);
-    float a = (fine * 0.16 + bold * 0.3) * fade;
-    gl_FragColor = vec4(0.18, 0.42, 0.92, a);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vP = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }`;
+const gridFrag = `
+  varying vec3 vP;
+  uniform float time;
+  float lines(vec2 p, float cell) {
+    vec2 q = p / cell;
+    vec2 g = abs(fract(q - 0.5) - 0.5) / fwidth(q);
+    return 1.0 - min(min(g.x, g.y), 1.0);
+  }
+  void main() {
+    vec2 p = vP.xz / 4.0;
+    float d = length(p - vec2(0.0, 0.0));
+    float fade = exp(-d * 1.15);
+    vec2 q = p - time * vec2(0.004, 0.011);
+    float minor = lines(q, 0.05);
+    float major = lines(q, 0.25);
+    vec2 c = (fract(q / 0.05 - 0.5) - 0.5) * 0.05;
+    float wave = 0.5 + 0.5 * sin(q.x * 7.0 + q.y * 4.0 + time * 0.9);
+    float dotv = smoothstep(0.0045, 0.002, length(c)) * (0.35 + 1.1 * wave);
+    float ink = (minor * 0.2 + major * 0.38 + dotv * 0.5) * fade;
+    gl_FragColor = vec4(vec3(0.03, 0.14, 0.82), min(ink, 1.0));
+    #include <colorspace_fragment>
   }`;
 
 async function start() {
@@ -58,21 +73,36 @@ async function start() {
   const camera = new PerspectiveCamera(34, 1, 0.1, 80);
 
   const floorU = { time: { value: 0 } };
-  const floor = new Mesh(new PlaneGeometry(40, 40), new ShaderMaterial({ vertexShader: gridVert, fragmentShader: gridFrag, uniforms: floorU, transparent: true, depthWrite: false }));
+  const floor = new Mesh(new PlaneGeometry(56, 56), new ShaderMaterial({ vertexShader: gridVert, fragmentShader: gridFrag, uniforms: floorU, transparent: true, depthWrite: false }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
-  // The pedestal: a low black disc with a blue rim.
+  // The pedestal: a low white disc with a thin blue line around it.
   const PED = new Vector3(0, 0, 0.7);
   const PED_H = 0.14;
   const ped = new Group();
   ped.position.copy(PED);
   const disc = (r1, r2, h, y, mat) => { const m = new Mesh(new CylinderGeometry(r1, r2, h, 72), mat); m.position.y = y; return m; };
   ped.add(
-    disc(1.25, 1.32, PED_H, PED_H / 2, new MeshStandardMaterial({ color: 0x15171c, roughness: 0.4, metalness: 0.3 })),
-    disc(1.27, 1.27, 0.018, PED_H + 0.002, new MeshBasicMaterial({ color: 0x2f6bea })),
-    disc(1.2, 1.2, 0.02, PED_H + 0.004, new MeshStandardMaterial({ color: 0x1b1e25, roughness: 0.35, metalness: 0.3 })),
+    disc(1.25, 1.3, PED_H, PED_H / 2, new MeshStandardMaterial({ color: 0xdfe6f4, roughness: 0.55, metalness: 0.0 })),
+    disc(1.266, 1.266, 0.016, PED_H * 0.5, new MeshBasicMaterial({ color: 0x2f6bea })),
+    disc(1.2, 1.2, 0.012, PED_H + 0.003, new MeshStandardMaterial({ color: 0xeef2fa, roughness: 0.7, metalness: 0.0 })),
   );
+  // A soft shadow so the white disc stands out from the white floor.
+  {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g2 = c.getContext('2d');
+    const gr = g2.createRadialGradient(128, 128, 60, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(30,55,130,0.34)');
+    gr.addColorStop(1, 'rgba(30,55,130,0)');
+    g2.fillStyle = gr;
+    g2.fillRect(0, 0, 256, 256);
+    const sh = new Mesh(new PlaneGeometry(4.4, 4.4), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.set(PED.x, 0.004, PED.z);
+    scene.add(sh);
+  }
   scene.add(ped);
 
   // Each project: a holder that moves between its place on the floor and the pedestal.
@@ -117,8 +147,8 @@ async function start() {
   // Every project has its own place on the floor, three each side, so the space behind the
   // pedestal stays clear. The one on the pedestal leaves its place empty.
   const HOMES = {
-    wide: [[-4.1, 0.3], [-3.2, -1.9], [-1.8, -3.9], [1.8, -3.9], [3.2, -1.9], [4.1, 0.3]],
-    tight: [[-2.5, -0.3], [-2.1, -2.3], [-1.1, -4.2], [1.1, -4.2], [2.1, -2.3], [2.5, -0.3]],
+    wide: [[-4.3, 0.7], [-3.0, -2.2], [-1.7, -4.3], [1.7, -4.3], [3.0, -2.2], [4.3, 0.7]],
+    tight: [[-1.9, -1.9], [-1.75, -4.3], [-0.65, -6.4], [0.65, -6.4], [1.75, -4.3], [1.9, -1.9]],
   };
   const ORDER = [2, 0, 1, 4, 3, 5];
   items.forEach((it, i) => { it.home = ORDER[i % 6]; });
@@ -150,7 +180,7 @@ async function start() {
       body.classList.add('swap');
       load(it).then((html) => {
         if (panel.dataset.slug !== it.slug) return;
-        body.innerHTML = `${html}<p class="wk-full"><a href="${it.href}">Open this project as its own page ↗</a></p>`;
+        body.innerHTML = html;
         panel.scrollTop = 0;
         body.classList.remove('swap');
       });
@@ -194,8 +224,8 @@ async function start() {
     if (!document.hidden && document.body.classList.contains('stage-on')) {
       t += dt;
       const ease = 1 - Math.exp(-dt * 5);
-      share += ((open ? 0.52 : 1) - share) * ease;
-      need += ((open ? 3.3 : 5.2) - need) * ease;
+      share += ((open ? 0.38 : 1) - share) * ease;
+      need += ((open ? 2.5 : 5.2) - need) * ease;
       const W = Math.round(window.innerWidth * share);
       const H = window.innerHeight;
       if (canvas.width !== Math.round(W * renderer.getPixelRatio()) || canvas.height !== Math.round(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);

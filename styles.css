@@ -2331,3 +2331,183 @@ canvas.scene {
     display: none;
   }
 }
+
+/* Project media keeps its own shape (a fixed height attribute used to leave a blank band). */
+.p-media video,
+.p-media img,
+.gallery figure img,
+.gallery figure video {
+  height: auto;
+}
+
+/* The description now sits straight under the heading, with no "read more" step. */
+.p-about {
+  margin-top: 30px;
+}
+
+/* ---- Work stage, round two ---- */
+.wk-tag,
+.wk-tag.on {
+  color: #1F56D0;
+  font-family: var(--serif);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.wk-tag {
+  max-width: 210px;
+  font-size: 17px;
+  line-height: 1.2;
+  opacity: 0.82;
+  transition: opacity 0.25s;
+}
+
+.wk-tag.on {
+  font-size: 26px;
+  opacity: 1;
+}
+
+.wk-tag.hot {
+  text-decoration: none;
+  opacity: 1;
+}
+
+.wk-tag.quiet {
+  opacity: 0;
+}
+
+.wk-links {
+  display: none;
+}
+
+.stage-on .wk-links {
+  display: flex;
+  z-index: 6;
+}
+
+/* The project takes most of the window once it is opened. No frame: it sits on a soft
+   white wash that fades into the stage. */
+.stage-on .wk-panel {
+  top: 72px;
+  width: 62vw;
+  padding: 8px clamp(28px, 5vw, 84px) 80px clamp(28px, 4vw, 64px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.stage-on .wk-stage-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 66vw;
+  background: linear-gradient(to right, rgba(246, 248, 253, 0), rgba(246, 248, 253, 0.97) 9vw);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+.panel-open .wk-stage-wrap::after {
+  opacity: 1;
+}
+
+.panel-open .wk-head {
+  width: 36vw;
+}
+
+.wk-close {
+  background: none;
+  padding: 6px 0;
+}
+
+.wk-panel .p-hero {
+  margin-top: 0;
+}
+
+.wk-panel .title {
+  font-size: clamp(34px, 3.6vw, 54px);
+}
+
+.wk-panel .lead {
+  max-width: 60ch;
+}
+
+/* Role, dates and context on one quiet line instead of a block of four. */
+.wk-panel .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.wk-panel .facts .label {
+  display: none;
+}
+
+.wk-panel .p-about {
+  margin-top: 26px;
+}
+
+.wk-panel .prose p {
+  max-width: 72ch;
+}
+
+.wk-panel .glass {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.wk-panel .p-media {
+  margin-top: 34px;
+  padding: 0;
+}
+
+.wk-panel .points {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 34px;
+}
+
+.wk-panel .points li {
+  padding: 0;
+}
+
+.wk-panel .points .num {
+  font-size: 34px;
+}
+
+.wk-panel .points p {
+  font-size: 14.5px;
+}
+
+.wk-panel .gallery {
+  display: block;
+  columns: 2;
+  column-gap: 18px;
+  margin-top: 34px;
+}
+
+.wk-panel .gallery figure {
+  padding: 0;
+  margin-bottom: 18px;
+}
+
+.wk-panel .gallery figcaption,
+.wk-panel .p-media figcaption {
+  padding: 8px 0 0 !important;
+}
+
+.wk-close {
+  margin: 0 -10px 0 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(246, 248, 253, 0.92);
+}

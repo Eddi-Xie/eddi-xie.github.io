@@ -12,7 +12,7 @@
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../styles.css?v=25">
+  <link rel="stylesheet" href="../styles.css?v=26">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -35,20 +35,17 @@
       <div class="facts"><div><p class="label">Role</p><p>Flight Control Lead</p></div><div><p class="label">When</p><p>Sept 2025–Sept 2026</p></div><div><p class="label">Context</p><p>UBC MECH410G, then independent</p></div><div><p class="label">Status</p><p>Bench-tested, not yet flown</p></div></div>
       <div class="links-row"><a class="btn" href="https://youtu.be/yqiiV8uiTjg">Watch the demo on YouTube</a><a class="btn ghost" href="https://github.com/Eddi-Xie/AOT_DRONE">AOT_DRONE on GitHub</a></div>
     </div>
+    <div class="prose p-about">
+        <p>On a three-person mechatronics software course team I wrote the <b>C++</b> flight control while my teammates wrote the vision (Python) and a desktop ground station (C#). One of them led the hardware for the drone frame, and I <b>soldered</b> the motors to the ESCs and the UART connections for our tests. He and I carried on after the course, and I rebuilt the entire software stack on my own.</p>
+        <p>The current software stack includes a <b>C++17</b> flight-control system written for the drone's Raspberry Pi 4. It runs a 50 Hz loop with a four-mode <b>state machine</b> (Manual, Takeoff, Tracking, LandSafely) and fail-closed safety gates, commanding the <b>Betaflight</b> firmware over MSP. For vision I wrote a <b>Python</b> pipeline using <b>YOLOv8n</b> detection and <b>OpenCV</b> KCF/CSRT tracking, which feeds the loop through a <b>FastAPI</b> gateway. The ground station UI is <b>React</b> and <b>TypeScript</b>, showing me live video and telemetry. All the inter-process messaging runs as JSON over UDP or TCP.</p>
+        <p>If the drone loses its command link for 0.5 s, the stack drops to the LandSafely state. The whole stack is tested in <b>CI</b> with 9 C++ test binaries, about 190 <b>pytest</b> tests and the web app's vitest suite. I also ran a <b>hardware-in-the-loop (HIL)</b> bench test against the real board, which caught a channel-ordering bug the unit tests had missed.</p>
+    </div>
     <figure class="p-media glass reveal" style="margin-inline:0">
       <div class="frame"><video width="1302" height="720" muted loop playsinline preload="metadata" poster="../assets/drone-station.jpg" controls aria-label="The ground station&#x27;s vision feed following me around the room."><source src="../assets/drone-track.mp4" type="video/mp4"></video><button type="button" class="play" hidden>Play</button></div>
       <figcaption class="muted" style="padding:10px 6px 2px;font-size:14px">The ground station&#x27;s vision feed following me around the room.</figcaption>
     </figure>
     <ul class="points"><li class="glass reveal"><span class="num">50 Hz</span><p>C++17 flight-control loop on a Raspberry Pi, with a four-mode state machine and fail-closed safety gates.</p></li><li class="glass reveal"><span class="num">~200</span><p>automated tests in CI: 9 C++ test binaries and about 190 pytest tests, plus a hardware-in-the-loop bench test.</p></li><li class="glass reveal"><span class="num">0.5 s</span><p>after losing its command link, the stack drops into its LandSafely state.</p></li></ul>
     <div class="gallery"><figure class="glass reveal"><img src="../assets/drone-hardware.jpg" width="800" height="770" alt="The airframe on the bench, with the flight controller&#x27;s configurator behind it." loading="lazy" decoding="async"><figcaption>The airframe on the bench, with the flight controller&#x27;s configurator behind it.</figcaption></figure></div>
-    <details class="more glass">
-      <summary>Read the full write-up</summary>
-      <div class="prose">
-        <p>On a three-person mechatronics software course team I wrote the <b>C++</b> flight control while my teammates wrote the vision (Python) and a desktop ground station (C#). One of them led the hardware for the drone frame, and I <b>soldered</b> the motors to the ESCs and the UART connections for our tests. He and I carried on after the course, and I rebuilt the entire software stack on my own.</p>
-        <p>The current software stack includes a <b>C++17</b> flight-control system written for the drone's Raspberry Pi 4. It runs a 50 Hz loop with a four-mode <b>state machine</b> (Manual, Takeoff, Tracking, LandSafely) and fail-closed safety gates, commanding the <b>Betaflight</b> firmware over MSP. For vision I wrote a <b>Python</b> pipeline using <b>YOLOv8n</b> detection and <b>OpenCV</b> KCF/CSRT tracking, which feeds the loop through a <b>FastAPI</b> gateway. The ground station UI is <b>React</b> and <b>TypeScript</b>, showing me live video and telemetry. All the inter-process messaging runs as JSON over UDP or TCP.</p>
-        <p>If the drone loses its command link for 0.5 s, the stack drops to the LandSafely state. The whole stack is tested in <b>CI</b> with 9 C++ test binaries, about 190 <b>pytest</b> tests and the web app's vitest suite. I also ran a <b>hardware-in-the-loop (HIL)</b> bench test against the real board, which caught a channel-ordering bug the unit tests had missed.</p>
-      </div>
-    </details>
     <nav class="pager" aria-label="More projects">
       <a class="pcard small" href="active-vision.html"><img class="tile-bg" src="../assets/sim-tracking-poster.jpg" alt="" loading="lazy" decoding="async"><span class="pcard-body"><span class="label">Previous</span><span class="pcard-title">Active vision for imitation learning</span></span></a>
       <a class="pcard small" href="capstone.html"><img class="tile-bg" src="../assets/capstone-gradients.jpg" alt="" loading="lazy" decoding="async"><span class="pcard-body"><span class="label">Next</span><span class="pcard-title">3D-printed radioactive imaging phantoms</span></span></a>
