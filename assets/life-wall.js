@@ -33,9 +33,9 @@ const GAP = 0.16;       // between screens
 const GROUP_GAP = 1.0;  // between groups
 const R = 16;           // radius of the wall's curve (the viewer stands on the inside)
 const FOV = 34;
-const SEE = 1.65;       // half the width of wall the view takes in (smaller: bigger screens)
+const SEE = 1.26;       // half the width of wall the view takes in (smaller: bigger screens)
 const EYE_Y = 1.12;
-const LOOK_Y = 0.66;
+const LOOK_Y = 0.58;
 const PAPER = '#F7F9FD';
 const INK = '#14171C';
 
@@ -525,7 +525,7 @@ async function start() {
     const label = floorLabel(gp.name);
     const holder = new Group();
     holder.rotation.y = -angleAt(gp.from);
-    onArc(gp.from, R - 0.55, 0.002, holder.position);
+    onArc(gp.from, R - 0.4, 0.002, holder.position);
     holder.add(label);
     scene.add(holder);
   });
