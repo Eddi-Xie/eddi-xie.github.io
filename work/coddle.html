@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coddle · Eddi Xie</title>
+  <meta name="description" content="An AI cooking companion I co-founded. I built the backend, most of the UI/UX and the analytics.">
+  <meta property="og:title" content="Coddle · Eddi Xie">
+  <meta property="og:description" content="An AI cooking companion I co-founded. I built the backend, most of the UI/UX and the analytics.">
+  <meta property="og:image" content="https://eddi-xie.github.io/assets/teleop-poster.jpg">
+  <meta name="theme-color" content="#E3EAF8">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts2/InstrumentSerif-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts2/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../styles.css?v=41">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="s-top s-top--page">
+    <a class="s-name" href="../index.html">Eddi Xie</a>
+    <nav aria-label="Site">
+      <a href="../work.html" aria-current="page">Projects</a>
+      <a href="../skills.html">Skills</a>
+      <a href="../life.html">Life</a>
+    </nav>
+    <a href="../resume.pdf">Resume</a>
+  </header>
+
+  <main id="main" class="page">
+    <a class="crumb label" href="../work.html">← All projects</a>
+    <div class="p-hero">
+      <ul class="chiprow"><li class="tag b-prod"><i></i>Product</li><li class="tag b-soft"><i></i>Software</li></ul>
+      <h1 class="title"><em>Coddle</em></h1>
+      <p class="lead">An AI cooking companion I co-founded. I built the backend, most of the UI/UX and the analytics.</p>
+      <div class="facts"><div><p class="label">Role</p><p>Co-founder and project lead</p></div><div><p class="label">When</p><p>Aug 2025 to now</p></div><div><p class="label">Status</p><p>TestFlight closed beta, summer 2026</p></div><div><p class="label">Stack</p><p>Backend · API · PostHog</p></div></div>
+      <div class="links-row"><a class="btn" href="https://www.coddle.app/">coddle.app</a></div>
+    </div>
+    <div class="doc">
+      <div class="duo narrow"><div class="prose"><p>Coddle is an AI cooking companion app my co-founder and I shipped to a closed beta. It keeps track of your kitchen inventory after an initial input from a photo of your fridge or a receipt, or by typing. It matches your inventory against existing recipes to tell you what you can make, or generates new recipes just for you. Cooking mode walks you through the steps with tips and independent timers, so you can work on several steps at once, and then updates your inventory with what you used. Photographing your inventory was our best feature: it put in 202 of the 211 ingredients our testers added, and of the 202 items the model read off their shelves, they corrected two.</p><p>I built the <b>backend</b> for the app: the <b>database design</b> and 19 of its 23 migrations, the <b>API</b>, <b>authentication</b>, rate limiting, search and the deployment. On the app I own most of the <b>UI/UX</b>, including the inventory, browse, cook and cookbook tabs, the recipe page, cooking mode and the food icons.</p><p>I also built our <b>PostHog</b> analytics, which we use to monitor usage and features. In our beta I found a validation-cap bug that was blocking a tester through our dashboard, traced it, and wrote the fix with six <b>regression tests</b>. We hope to develop Coddle further for a larger audience.</p></div><figure class="fig">
+      <div class="frame" style="max-width:340px;margin:0 auto"><video width="600" height="1224" muted loop playsinline preload="metadata" poster="../assets/coddle-poster.jpg" controls aria-label="Stocking the kitchen from a fridge photo, picking a generated recipe, cooking against three timers, then clearing what was used."><source src="../assets/coddle-demo.mp4" type="video/mp4"></video><button type="button" class="play" hidden>Play</button></div>
+      <figcaption class="muted">Stocking the kitchen from a fridge photo, picking a generated recipe, cooking against three timers, then clearing what was used.</figcaption>
+    </figure></div>
+      <ul class="points"><li><span class="num">202 / 211</span><p>ingredients our testers added came from photographing their fridge. They corrected two.</p></li><li><span class="num">Backend</span><p>database design, 19 of its 23 migrations, the API, authentication, rate limiting, search and deployment.</p></li><li><span class="num">6</span><p>regression tests shipped with my fix for a validation-cap bug I traced through our analytics.</p></li></ul>
+    </div>
+    <nav class="pager" aria-label="More projects">
+      <a class="pcard small" href="capstone.html"><img class="tile-bg" src="../assets/capstone-gradients.jpg" alt="" loading="lazy" decoding="async"><span class="pcard-body"><span class="label">Previous</span><span class="pcard-title">3D-printed radioactive imaging phantoms</span></span></a>
+      <a class="pcard small" href="shutters.html"><span class="tile-bg ph-bg"></span><span class="pcard-body"><span class="label">Next</span><span class="pcard-title">Motorized shutter prototype</span></span></a>
+    </nav>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <p class="label"><span class="blue">Eddi Xie</span> · Toronto</p>
+      <p class="muted" style="margin-top:6px">Looking for an 8-month co-op, May–December 2027, or other opportunities.</p>
+    </div>
+    <div class="links">
+      <a href="mailto:eddi.xie@mail.utoronto.ca">eddi.xie@mail.utoronto.ca</a>
+      <a href="https://www.linkedin.com/in/eddixie/">LinkedIn</a>
+      <a href="https://github.com/Eddi-Xie">GitHub</a>
+      <a href="../resume.pdf">Resume (PDF)</a>
+    </div>
+  </footer>
+  <script src="../assets/site.js"></script>
+
+</body>
+</html>

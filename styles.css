@@ -1,509 +1,3146 @@
 /* eddi-xie.github.io
-   One page, plain CSS, no build step.
-   Colours, type and layout follow tasks/design-proposal.md ("Print on the wall"). */
+   Plain HTML, CSS and JS, no build step. Look: light, white on a soft blue glow, with a
+   serif display face, blue italics and small mono labels. Blue, white, a bit of red.
+   Fonts are self-hosted Latin subsets under the SIL OFL (assets/fonts2/OFL-NOTE.txt). */
 
-/* Fonts: B612 Regular and Bold, self-hosted, Latin subset. SIL OFL, see assets/fonts/OFL.txt. */
 @font-face {
-  font-family: "B612";
+  font-family: "Instrument Serif";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("assets/fonts/B612-Regular-latin.woff2") format("woff2");
-  ascent-override: 96.5%;
-  descent-override: 25%;
-  line-gap-override: 0%;
+  src: url("assets/fonts2/InstrumentSerif-Regular-latin.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "B612";
-  font-style: normal;
-  font-weight: 700;
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
   font-display: swap;
-  src: url("assets/fonts/B612-Bold-latin.woff2") format("woff2");
-  ascent-override: 96.5%;
-  descent-override: 25%;
-  line-gap-override: 0%;
+  src: url("assets/fonts2/InstrumentSerif-Italic-latin.woff2") format("woff2");
 }
 
-/* Metric-matched fallback: B612 is about 9% wider than the system sans, so without
-   size-adjust every line would reflow the moment the web font arrives. B612 Bold shares
-   Regular's widths, while the system bold is wider, so the bold fallback is adjusted less. */
 @font-face {
-  font-family: "B612 Fallback";
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts2/Inter-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
   font-style: normal;
   font-weight: 400;
-  src: local("Helvetica Neue"), local("Arial");
-  size-adjust: 109%;
-  ascent-override: 96.5%;
-  descent-override: 25%;
-  line-gap-override: 0%;
-}
-
-@font-face {
-  font-family: "B612 Fallback";
-  font-style: normal;
-  font-weight: 700;
-  src: local("Helvetica Neue Bold"), local("Arial Bold");
-  size-adjust: 102%;
-  ascent-override: 96.5%;
-  descent-override: 25%;
-  line-gap-override: 0%;
+  font-display: swap;
+  src: url("assets/fonts2/JetBrainsMono-latin.woff2") format("woff2");
 }
 
 :root {
-  --pla-white: #F3F4F2;   /* the only page background */
-  --servo-black: #1A1C1E; /* text, links, focus rings, the one button */
-  --aluminium: #525960;   /* picture captions and the chart's axis */
-  --mat-green: #27724F;   /* the word "done", nothing else; unused since the milestone list went (Dec 2026) */
-  --measure: 575px;       /* keeps body lines under about 72 characters */
+  --bg: #F4F6FA;
+  --ink: #14171C;
+  --ink-2: #4A5260;        /* secondary text */
+  --ink-3: #6B7383;        /* labels */
+  --blue: #2F6BEA;         /* the accent */
+  --blue-soft: #DCE7FD;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --line: rgba(20, 23, 28, 0.08);
+  --shadow: 0 1px 2px rgba(20, 30, 60, 0.04), 0 12px 32px rgba(30, 60, 140, 0.08);
+  --radius: 22px;
+  --serif: "Instrument Serif", "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --page: min(1180px, 100% - 40px);
+
+  /* Skill branches */
+  --mech: #6D8FE0;
+  --elec: #93AEEA;
+  --soft: #2F6BEA;
+  --robo: #D6263C;
+  --prod: #14171C;
+  --crea: #8A93A6;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 html {
-  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
   margin: 0;
-  background: var(--pla-white);
-  color: var(--servo-black);
-  font-family: "B612", "B612 Fallback", system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.55;
-  -webkit-text-size-adjust: 100%;
-}
-
-h1,
-h2 {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-p,
-figure,
-figcaption,
-ul,
-ol,
-li {
-  margin: 0;
-  padding: 0;
-}
-
-p,
-li,
-figcaption {
-  max-width: var(--measure);
-}
-
-.small {
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.caption {
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--aluminium);
-}
-
-a {
-  color: var(--servo-black);
-  text-decoration: underline 2px currentColor;
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-}
-
-a:hover {
-  text-decoration-thickness: 3px;
-}
-
-:focus-visible {
-  outline: 2px solid var(--servo-black);
-  outline-offset: 3px;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 400 16px/1.6 var(--sans);
+  background:
+    radial-gradient(60vw 50vh at 50% -10%, rgba(120, 165, 255, 0.35), transparent 70%),
+    radial-gradient(40vw 40vh at 100% 30%, rgba(160, 190, 255, 0.22), transparent 70%),
+    radial-gradient(40vw 50vh at 0% 80%, rgba(170, 200, 255, 0.2), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
 }
 
 img,
-video {
+video,
+canvas {
   display: block;
   max-width: 100%;
-  height: auto;
 }
 
-/* Skip link: the nav has nine links, so keyboard users get a way past them. */
+a {
+  color: inherit;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
 .skip {
   position: absolute;
   top: -100px;
   left: 16px;
-  z-index: 3;
+  z-index: 50;
   padding: 10px 16px;
-  background: var(--servo-black);
-  color: var(--pla-white);
-  font-weight: 700;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
 }
 
 .skip:focus {
   top: 16px;
 }
 
-/* Navigation: static on phones, sticky from 900px up. Same colour as the page, no rule under it. */
-.nav {
-  background: var(--pla-white);
+/* ---------- Type ---------- */
+
+.label {
+  font: 400 12px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
-.nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  width: min(1120px, 100% - 32px);
-  margin-inline: auto;
-  padding-block: 6px;
-  list-style: none;
+.label .blue,
+.blue {
+  color: var(--blue);
 }
 
-.nav li {
-  max-width: none;
+.display {
+  margin: 0;
+  font: 400 clamp(48px, 8vw, 96px)/0.98 var(--serif);
+  letter-spacing: -0.02em;
 }
 
-/* Nav links are the one place without a resting underline: nine underlined words in a row read as noise. */
-.nav a {
-  display: inline-block;
-  padding-block: 12px;
-  font-size: 14px;
-  font-weight: 700;
+.display em,
+.title em,
+.h2 em {
+  color: var(--blue);
+}
+
+.title {
+  margin: 0;
+  font: 400 clamp(40px, 6vw, 68px)/1.02 var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.h2 {
+  margin: 0;
+  font: 400 clamp(30px, 4vw, 40px)/1.1 var(--serif);
+}
+
+.tagline {
+  font: italic 400 clamp(22px, 3vw, 30px)/1.2 var(--serif);
+  color: var(--ink-2);
+}
+
+.lead {
+  font-size: 18px;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  position: relative;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  width: var(--page);
+  margin: 0 auto;
+  padding: 16px 0;
+}
+
+.brand {
   text-decoration: none;
 }
 
-.nav a:hover,
-.nav a:focus-visible {
-  text-decoration: underline 2px currentColor;
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-/* Page column: one column with 16px gutters on phones, a 12-column grid from 900px. */
-.grid {
-  width: min(1120px, 100% - 32px);
-  margin-inline: auto;
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  font: 500 15px/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s;
 }
 
-.grid > * + *,
-.text > * + *,
-.side > * + * {
-  margin-top: 24px;
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(47, 107, 234, 0.3);
 }
 
-.head > * + *,
-.card > * + *,
-.stack > * + *,
-.contact .text > * + * {
+.btn.ghost {
+  border-color: rgba(255, 255, 255, 0.9);
+  background: var(--glass);
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.btn.ghost:hover {
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Layout ---------- */
+
+.page {
+  width: var(--page);
+  margin: 0 auto;
+}
+
+.section {
+  margin-top: 120px;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 28px;
+}
+
+.section-head > div > * + * {
   margin-top: 8px;
 }
 
-.hero > .card {
-  margin-top: 32px;
+.glass {
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius);
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
 }
 
-section,
-footer {
-  margin-top: 96px;
+.chiprow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Room below the end card so the last line doesn't sit on the bottom edge. */
-footer {
-  padding-bottom: 96px;
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  font: 400 11.5px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
 }
 
-.hero {
-  margin-top: 24px;
+.tag i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c, var(--blue));
 }
 
-figure figcaption {
-  margin-top: 12px;
+.b-mech { --c: var(--mech); }
+.b-elec { --c: var(--elec); }
+.b-soft { --c: var(--soft); }
+.b-robo { --c: var(--robo); }
+.b-prod { --c: var(--prod); }
+.b-crea { --c: var(--crea); }
+
+/* Reveal on scroll (added by site.js; without JS everything is simply visible). */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Hero: the clip, then the title card under it. Full bleed on phones. */
-.film {
-  margin-inline: -16px;
+.js .reveal.in {
+  opacity: 1;
+  transform: none;
 }
 
-.film figcaption {
-  padding-inline: 16px;
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  width: var(--page);
+  margin: 140px auto 0;
+  padding: 32px 0 48px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.footer a {
+  text-decoration: none;
+  color: var(--ink-2);
+}
+
+.footer a:hover {
+  color: var(--blue);
+}
+
+.footer .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+/* ---------- Home ---------- */
+
+/* About-me sits top centre; under it the section tiles fill the rest of the screen,
+   sized by importance like a game's move menu. A small rover drives over all of it. */
+.home .topbar {
+  padding: 12px 0;
+}
+
+.menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-areas:
+    "me me"
+    "work skills"
+    "work life";
+  gap: 10px;
+  height: calc(100vh - 82px);
+  height: calc(100svh - 82px);
+  min-height: 600px;
+  max-height: 1100px;
+}
+
+.me {
+  grid-area: me;
+  padding: 2px 16px 14px;
+  text-align: center;
+}
+
+.me > * + * {
+  margin-top: 8px;
+}
+
+.me .display {
+  font-size: clamp(44px, 5.4vw, 80px);
+}
+
+.me-line {
+  margin-inline: auto;
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+
+.me-links {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  font: 400 12px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.me-links a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.me-links a:hover {
+  text-decoration: underline;
+}
+
+@media (max-height: 760px) and (min-width: 861px) {
+  .me > .label {
+    display: none;
+  }
+}
+
+.mtile {
+  --c: var(--blue);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 0;
+  padding: 20px 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, rgba(255, 255, 255, 0.75)), rgba(255, 255, 255, 0.7) 65%);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.2s;
+}
+
+.mtile:hover,
+.mtile:focus-visible {
+  transform: translateY(-3px);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--c), 0 22px 44px rgba(30, 60, 140, 0.16);
+}
+
+.t-work { grid-area: work; }
+.t-skills { grid-area: skills; }
+.t-life { grid-area: life; }
+
+.tile-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.mtile:hover .tile-bg {
+  transform: scale(1.03);
+}
+
+/* Photo tiles get a soft light gradient at the bottom for the text to sit on. */
+.mtile:has(.tile-bg)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(244, 246, 250, 0) 52%, rgba(244, 246, 250, 0.94) 88%);
+}
+
+.mtile > span {
+  position: relative;
+  z-index: 2;
+}
+
+.mtile-name {
+  font: 400 clamp(34px, 3.6vw, 52px)/1 var(--serif);
+}
+
+.t-work .mtile-name {
+  font-size: clamp(48px, 5.4vw, 84px);
+}
+
+.mtile-line {
+  max-width: 40ch;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.t-skills::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(244, 246, 250, 0) 45%, rgba(244, 246, 250, 0.95) 80%);
+}
+
+/* A small web drawn behind the Skills tile. */
+.tile-web {
+  position: absolute;
+  right: -6%;
+  top: 34%;
+  height: 120%;
+  transform: translateY(-50%);
+  opacity: 0.9;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.mtile:hover .tile-web {
+  transform: translateY(-50%) rotate(8deg);
+}
+
+.tile-web path {
+  fill: none;
+  stroke-width: 1.4;
+  opacity: 0.45;
+}
+
+.tile-web .hub {
+  fill: var(--ink);
+}
+
+.s-robo { stroke: var(--robo); } .f-robo { fill: var(--robo); }
+.s-soft { stroke: var(--soft); } .f-soft { fill: var(--soft); }
+.s-elec { stroke: var(--elec); } .f-elec { fill: var(--elec); }
+.s-mech { stroke: var(--mech); } .f-mech { fill: var(--mech); }
+.s-prod { stroke: var(--prod); } .f-prod { fill: var(--prod); }
+.s-crea { stroke: var(--crea); } .f-crea { fill: var(--crea); }
+
+/* Until Eddi's own photos are in, the Life tiles carry a soft colour wash. */
+.t-life {
+  background:
+    radial-gradient(60% 90% at 12% 10%, color-mix(in srgb, var(--crea) 30%, transparent), transparent 70%),
+    radial-gradient(55% 90% at 55% 100%, color-mix(in srgb, var(--elec) 26%, transparent), transparent 70%),
+    radial-gradient(50% 90% at 95% 10%, color-mix(in srgb, var(--mech) 26%, transparent), transparent 70%),
+    rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 860px) {
+  .menu {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 340px 230px 190px;
+    grid-template-areas: "me" "work" "skills" "life";
+    height: auto;
+    max-height: none;
+  }
+
+  .me {
+    padding-bottom: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mtile,
+  .tile-bg,
+  .tile-web {
+    transition: none;
+  }
+
+  .mtile:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Home: the light 3D scene (assets/scene.js) ---------- */
+
+.scene-page {
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: #E3EAF8;
+  color: #14171C;
+}
+
+.scene-page::before {
+  content: none;
+}
+
+canvas.scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.scene-ready canvas.scene {
+  opacity: 1;
+}
+
+.s-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 22px clamp(18px, 3vw, 44px);
+  font: 400 clamp(19px, 1.5vw, 24px)/1 var(--serif);
+}
+
+.s-top nav {
+  display: flex;
+  gap: clamp(22px, 4vw, 64px);
+}
+
+.s-top > a:last-child {
+  justify-self: end;
+}
+
+.s-top a {
+  color: #1F56D0;
+  text-decoration: none;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.s-top a:hover,
+.s-top a:focus-visible,
+.s-top a[aria-current] {
+  opacity: 1;
+}
+
+.s-about {
+  position: fixed;
+  left: clamp(18px, 3vw, 44px);
+  bottom: clamp(16px, 3vh, 32px);   /* the same spot as the links on the other pages */
+  z-index: 4;
+  width: min(46ch, 100% - 36px);
+  pointer-events: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.s-line {
+  margin: 0 0 12px;
+  color: #1F56D0;
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+
+.s-links {
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.s-links a {
+  color: #2F6BEA;
+  text-decoration: none;
+}
+
+.s-links a:hover {
+  text-decoration: underline;
+}
+
+/* Leaving: the view steps into the clicked screen, then the next page blends in. */
+.s-top,
+.s-about {
+  transition: opacity 0.35s ease;
+}
+
+/* The Skills page, loaded out of sight so the home screen can copy its web. */
+.s-probe {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scene-leave .s-top,
+.scene-leave .s-about {
+  opacity: 0;
+}
+
+.s-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  margin: 12px 0 0 -12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #14171C;
+  font: 400 11.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+
+.s-hint.on {
+  opacity: 1;
+}
+
+/* A thin line across the top while the 3D model loads. */
+.s-load {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: 2px;
+  overflow: hidden;
+}
+
+.s-load::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, #2F6BEA, transparent);
+  animation: s-load 1.1s linear infinite;
+}
+
+@keyframes s-load {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+.scene-ready .s-load,
+.no-scene .s-load {
+  display: none;
+}
+
+/* Plain section cards: on phones, and wherever WebGL is missing. */
+.s-cards {
+  display: none;
+}
+
+.s-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #F7F9FD;
+  color: #14171C;
+  text-decoration: none;
+}
+
+.s-card video,
+.s-card canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.s-card canvas {
+  height: auto;
+  transform: translateY(-15.5%);
+}
+
+.s-card::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(180deg, rgba(247, 249, 253, 0), rgba(247, 249, 253, 0.94));
+}
+
+.s-card span {
+  position: absolute;
+  left: 20px;
+  bottom: 14px;
+  z-index: 1;
+  font: 400 44px/1 var(--serif);
+}
+
+.no-scene canvas.scene {
+  display: none;
+}
+
+.no-scene.scene-page {
+  height: auto;
+  min-height: 100svh;
+  overflow: auto;
+}
+
+.no-scene .s-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: min(1100px, 100% - 32px);
+  margin: 0 auto;
+  padding: 110px 0 150px;
+}
+
+@media (max-width: 700px) {
+  .scene-page,
+  .no-scene.scene-page {
+    height: auto;
+    min-height: 100svh;
+    overflow: auto;
+  }
+
+  canvas.scene {
+    position: absolute;
+    height: 46svh;
+  }
+
+  .s-top {
+    position: absolute;
+    padding: 18px 16px;
+  }
+
+  .s-top nav {
+    gap: 20px;
+  }
+
+  .s-cards,
+  .no-scene .s-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 44svh 14px 0;
+  }
+
+  .no-scene .s-cards {
+    padding-top: 80px;
+  }
+
+  .s-about {
+    position: static;
+    width: auto;
+    padding: 24px 16px 34px;
+  }
+}
+
+/* ---------- Wide pages (Work, Skills, Life) ---------- */
+
+.home .page, .home .topbar, .home .footer,
+.wide .page, .wide .topbar, .wide .footer {
+  width: min(1680px, 100% - 28px);
+}
+
+.wide .topbar {
+  padding: 12px 0;
+}
+
+.section-head.tight {
+  align-items: center;
+  margin: 6px 0 14px;
+}
+
+.section-head.tight .title {
+  font-size: clamp(34px, 3.4vw, 48px);
+}
+
+.life-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 10px;
+  height: calc(100svh - 170px);
+  min-height: 460px;
+  max-height: 1000px;
+}
+
+.life-grid .mtile:nth-child(1) { --tint: var(--crea); }
+.life-grid .mtile:nth-child(2) { --tint: var(--elec); }
+.life-grid .mtile:nth-child(3) { --tint: var(--mech); }
+
+.life-grid .mtile {
+  background:
+    radial-gradient(90% 60% at 30% 10%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 70%),
+    rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 860px) {
+  .life-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, 200px);
+    height: auto;
+  }
+}
+
+/* ---------- Work grid ---------- */
+
+/* Six photo cards fill the screen, three by two. Only the title sits on each photo. */
+.work-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  height: calc(100svh - 170px);
+  min-height: 520px;
+  max-height: 1100px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-grid > li {
+  display: flex;
+  min-height: 0;
+}
+
+.pcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: var(--radius);
+  background: #E9EEF8;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s;
+}
+
+.pcard:hover,
+.pcard:focus-visible {
+  transform: translateY(-3px);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--blue), 0 22px 44px rgba(30, 60, 140, 0.16);
+}
+
+.pcard:hover .tile-bg {
+  transform: scale(1.03);
+}
+
+@media (max-width: 1000px) {
+  .work-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 260px;
+    height: auto;
+    max-height: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .work-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 230px;
+  }
+}
+
+.ph-bg {
+  background:
+    radial-gradient(70% 60% at 30% 20%, rgba(120, 165, 255, 0.45), transparent 70%),
+    radial-gradient(60% 50% at 80% 60%, rgba(224, 117, 47, 0.22), transparent 70%),
+    #EEF2FA;
+}
+
+.pcard-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 64px 22px 18px;
+  background: linear-gradient(180deg, rgba(244, 246, 250, 0), rgba(244, 246, 250, 0.9) 60%, rgba(244, 246, 250, 0.97));
+}
+
+.pcard-body .chiprow {
+  display: flex;
+}
+
+.pcard-title {
+  font: 400 clamp(26px, 2.3vw, 36px)/1.05 var(--serif);
+}
+
+.pcard-line {
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.pcard.small {
+  min-height: 190px;
+}
+
+.pcard.small .pcard-title {
+  font-size: 24px;
+}
+
+.pager .pcard:last-child {
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcard,
+  .pcard:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+.ph {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  font: italic 400 30px/1.1 var(--serif);
+  color: var(--ink-2);
+  background:
+    radial-gradient(70% 70% at 30% 20%, rgba(120, 165, 255, 0.35), transparent 70%),
+    radial-gradient(60% 60% at 80% 90%, rgba(224, 117, 47, 0.18), transparent 70%),
+    #EEF2FA;
+}
+
+/* ---------- Project pages ---------- */
+
+.crumb {
+  display: inline-flex;
+  margin-top: 18px;
+  text-decoration: none;
+}
+
+.p-hero {
+  margin-top: 26px;
+}
+
+.p-hero > * + * {
+  margin-top: 14px;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin-top: 22px;
+}
+
+.facts div > * + * {
+  margin-top: 2px;
+}
+
+.p-media {
+  margin-top: 30px;
+  padding: 10px;
+}
+
+.p-media video,
+.p-media img {
+  width: 100%;
+  border-radius: 14px;
 }
 
 .frame {
   position: relative;
 }
 
-.frame video {
-  width: 100%;
-}
-
-/* The only element with a background of its own; the nav and skip link carry the page colour. */
 .play {
   position: absolute;
-  bottom: 16px;
-  left: 16px;
-  min-height: 44px;
+  left: 14px;
+  bottom: 14px;
+  min-height: 38px;
   padding: 0 16px;
-  border: 0;
-  background: var(--servo-black);
-  color: var(--pla-white);
-  font: 700 15px/1 "B612", "B612 Fallback", system-ui, sans-serif;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 999px;
+  background: rgba(20, 23, 28, 0.55);
+  color: #fff;
+  font: 500 13px/1 var(--sans);
   cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
-/* Two-tone ring so it is visible over any video frame. */
-.play:focus-visible {
-  outline: 2px solid var(--pla-white);
-  outline-offset: 0;
-  box-shadow: 0 0 0 4px var(--servo-black);
+.points {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.links a,
-.contact a[href^="mailto:"] {
-  display: inline-block;
-  padding-block: 10px;
-  font-weight: 700;
+.points li {
+  padding: 22px 24px;
 }
 
-.links a {
-  margin-right: 24px;
+.points .num {
+  display: block;
+  font: 400 44px/1 var(--serif);
+  color: var(--blue);
 }
 
-.links a:last-child {
-  margin-right: 0;
+.points p {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 15.5px;
 }
 
-/* Two pictures in one figure (the simulated camera views) sit one above the other. */
-figure img + img {
-  margin-top: 12px;
+.gallery {
+  columns: 2 320px;
+  column-gap: 16px;
+  margin-top: 34px;
 }
 
-/* Results chart: an inline SVG, so it is set in the page's own type and inks.
-   It has no viewBox: the marks are placed in percentages of its width and stretch with
-   the column, while the text stays at caption size. */
+.gallery figure {
+  break-inside: avoid;
+  margin: 0 0 16px;
+  padding: 8px;
+}
+
+.gallery figure img,
+.gallery figure video {
+  width: 100%;
+  border-radius: 12px;
+}
+
+.gallery figcaption {
+  padding: 10px 6px 4px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.more {
+  margin-top: 34px;
+  padding: 6px 24px;
+}
+
+.more summary {
+  padding: 16px 0;
+  cursor: pointer;
+  font: 400 24px/1.2 var(--serif);
+  list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary::after {
+  content: "+";
+  float: right;
+  font-family: var(--sans);
+  color: var(--blue);
+}
+
+.more[open] summary::after {
+  content: "−";
+}
+
+.more .prose {
+  padding-bottom: 20px;
+}
+
+.prose > * + * {
+  margin-top: 16px;
+}
+
+.prose p {
+  max-width: 68ch;
+  color: var(--ink-2);
+}
+
+.prose b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .chart svg {
   display: block;
   width: 100%;
-  max-width: 360px;
+  max-width: 460px;
 }
 
 .chart text {
-  font-size: 14px;
-  fill: var(--servo-black);
+  font: 13px var(--sans);
+  fill: var(--ink);
 }
 
 .chart .span {
-  stroke: var(--servo-black);
-  stroke-width: 2;
+  stroke: var(--blue);
+  stroke-width: 3;
   stroke-linecap: round;
 }
 
-/* The ring in the page colour keeps the dot clear of its own interval line. */
 .chart circle {
-  fill: var(--servo-black);
-  stroke: var(--pla-white);
+  fill: var(--blue);
+  stroke: #fff;
   stroke-width: 2;
 }
 
 .chart .zero,
 .chart .axis line {
-  stroke: var(--aluminium);
+  stroke: var(--ink-3);
   stroke-width: 1;
 }
 
 .chart .axis text {
-  fill: var(--aluminium);
+  fill: var(--ink-3);
 }
 
-/* Coddle: the phone-shaped demo sits above the text on phones, beside it from 600px.
-   The width goes on the frame, so the caption can still run the full column below it. */
-.coddle .frame {
-  width: 240px;
+.links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 80px;
+}
+
+
+/* ---------- Clip walls (Creative, Cooking, Sport) ---------- */
+
+.wall {
+  columns: 3 260px;
+  column-gap: 14px;
+}
+
+.tile {
+  position: relative;
+  break-inside: avoid;
+  margin: 0 0 14px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #E9EEF8;
+  box-shadow: var(--shadow);
+}
+
+.tile video,
+.tile img {
+  width: 100%;
+  height: auto;
+}
+
+.tile figcaption {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  font: 400 11px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.tile.ph-tile {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed rgba(47, 107, 234, 0.25);
+  background:
+    radial-gradient(80% 80% at 20% 10%, rgba(120, 165, 255, 0.28), transparent 70%),
+    rgba(255, 255, 255, 0.5);
+  box-shadow: none;
+  color: var(--ink-3);
+  font: italic 400 22px/1.2 var(--serif);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filters button {
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--ink-2);
+  font: 400 12px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.filters button[aria-pressed="true"] {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+/* ---------- Skills web ---------- */
+
+.web-wrap {
+  position: relative;
+}
+
+.web {
+  overflow: visible;
+}
+
+.web svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: manipulation;
+}
+
+.web .link {
+  fill: none;
+  stroke: var(--c);
+  stroke-opacity: 0.35;
+  stroke-width: 1.6;
+  transition: stroke-opacity 0.3s;
+}
+
+.web .node {
+  cursor: pointer;
+  transition: opacity 0.4s;
+}
+
+.web .node circle {
+  fill: #fff;
+  stroke: var(--c);
+  stroke-width: 2;
+  transition: r 0.2s, fill 0.2s;
+}
+
+.web .node.l1 circle {
+  fill: color-mix(in srgb, var(--c) 18%, #fff);
+  stroke-width: 2.5;
+}
+
+.web .node:not(.l1):not(.root):not(.unrated) circle {
+  fill: var(--c);
+}
+
+.web .node.unrated circle {
+  stroke-dasharray: 3 2.5;
+}
+
+.web .node text {
+  font: 18px var(--sans);
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: rgba(244, 246, 250, 0.9);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.web .node.l1 text {
+  font: 400 34px var(--serif);
+}
+
+.web .node.root text {
+  font: italic 400 46px var(--serif);
+  fill: var(--blue);
+}
+
+.web .node.root circle {
+  fill: #fff;
+  stroke: var(--blue);
+}
+
+.web .node:hover circle,
+.web .node.sel circle {
+  fill: var(--c);
+}
+
+.web .node:focus,
+.web .node:focus-visible {
+  outline: none;
+}
+
+.web .node:focus-visible circle {
+  stroke-width: 4;
+}
+
+.web .node.sel text {
+  font-weight: 600;
+}
+
+.web.dimming .node:not(.lit) {
+  opacity: 0.35;
+}
+
+.web.dimming .link:not(.lit) {
+  stroke-opacity: 0.1;
+}
+
+.web .link.lit {
+  stroke-opacity: 0.85;
+}
+
+.panel {
+  position: sticky;
+  top: 84px;
+  padding: 22px 24px;
+}
+
+.panel > * + * {
+  margin-top: 10px;
+}
+
+.panel h3 {
+  margin: 0;
+  font: 400 30px/1.1 var(--serif);
+}
+
+.panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel li + li {
+  margin-top: 8px;
+}
+
+.panel .proj {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.panel .proj:hover {
+  background: #fff;
+  transform: translateX(3px);
+}
+
+.panel .proj img {
+  width: 56px;
+  height: 44px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.panel .proj span {
+  font-weight: 500;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+
+.web-list {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .web-wrap {
+    display: block;
+  }
+
+  .web,
+  .pop {
+    display: none;
+  }
+
+  .web-list {
+    display: block;
+  }
+}
+
+.web-list details {
+  margin-top: 10px;
+  padding: 4px 18px;
+}
+
+.web-list summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font: 400 24px/1.2 var(--serif);
+}
+
+.web-list details details {
+  margin: 0 0 8px;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--c);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.web-list details details summary {
+  padding: 6px 0;
+  font: 500 15px/1.4 var(--sans);
+}
+
+.web-list .leaf {
+  padding: 4px 0;
+  font-size: 15px;
+}
+
+.web-list .off {
+  opacity: 0.35;
+}
+
+.lv-tag {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  font: 400 11px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.web-list .uses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.web-list .uses a {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.pop {
+  position: absolute;
+  z-index: 5;
+  width: 300px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 18px 50px rgba(30, 60, 140, 0.18);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  animation: drop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+.pop > * + * {
+  margin-top: 8px;
+}
+
+.pop h3 {
+  margin: 0;
+  font: 400 28px/1.1 var(--serif);
+}
+
+.pop ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pop li + li {
+  margin-top: 6px;
+}
+
+.pop .proj {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.pop .proj:hover {
+  background: #fff;
+  transform: translateX(3px);
+}
+
+.pop .proj img,
+.pop .proj .noimg {
+  flex: none;
+  width: 52px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: linear-gradient(135deg, #DCE7FD, #F4E3EC);
+}
+
+.pop .proj span {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.home .footer {
+  margin-top: 28px;
+}
+
+/* Skills: the filters sit in the page header as two plain dropdowns. */
+.web-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.fsel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fsel .label {
+  margin: 0;
+}
+
+.section-head > .web-filters > * {
+  margin-top: 0;
+}
+
+@media (max-width: 860px) {
+  .web-filters,
+  .fsel {
+    width: 100%;
+  }
+
+  .fsel .label {
+    width: 64px;
+  }
+
+  .fsel select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.fsel select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 190px;
+  height: 40px;
+  padding: 0 36px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2314171C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center / 11px,
+    rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font: 500 14px/1.4 var(--sans);
+  cursor: pointer;
+}
+
+.fsel select:hover,
+.fsel select:focus-visible {
+  border-color: var(--blue);
+  outline: none;
+}
+
+.fsel select.on {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(47, 107, 234, 0.16);
+}
+
+.fclear {
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: 500 14px/1.4 var(--sans);
+  cursor: pointer;
+}
+
+.fclear[hidden] {
+  display: none;
+}
+
+.fnote {
+  margin-top: 4px;
+  min-height: 1.5em;
+}
+
+.small {
+  font-size: 13.5px;
+}
+
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.bars i {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(20, 23, 28, 0.12);
+}
+
+.bars i.on {
+  background: var(--blue);
+}
+
+
+
+/* ---------- Inner pages: the same top bar as the home scene, in the page flow ---------- */
+
+.s-top--page {
+  position: relative;
+  width: var(--page);
+  margin: 0 auto;
+  padding: 22px 0 14px;
+}
+
+.wide .s-top--page {
+  width: min(1680px, 100% - 28px);
+}
+
+@media (max-width: 700px) {
+  .s-top--page nav {
+    gap: 18px;
+  }
+}
+
+/* ---------- Skills: depth, hover preview, floor background ---------- */
+
+.floor {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.web {
+  will-change: transform;
+}
+
+.web svg {
+  overflow: visible;
+}
+
+/* Sub-skills previewed on hover: faded until the skill is opened. */
+.web .node.ghost {
+  transition: none;
+}
+
+/* The Skills page is one screen: the web scales to fit whatever is open. */
+@media (min-width: 861px) {
+  body.skills {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .skills .page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .skills .web-head {
+    flex-wrap: nowrap;
+    margin-bottom: 0;
+  }
+
+  .skills .web-filters {
+    flex-wrap: nowrap;
+  }
+
+  .skills .fsel select {
+    min-width: 150px;
+  }
+
+  .skills .web-wrap {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* The web is cut off at the edges of its area and fades out there, which is also where
+     resting the pointer pans the view. */
+  .skills .web {
+    height: 100%;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+    mask-composite: intersect;
+  }
+
+  .skills .web svg {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+/* Skills: the home page's three links, bottom left. */
+.s-links--page {
+  position: fixed;
+  left: clamp(18px, 3vw, 44px);
+  bottom: clamp(16px, 3vh, 32px);
+  z-index: 4;
+}
+
+@media (max-width: 860px) {
+  .s-links--page {
+    position: static;
+    padding: 24px 16px 34px;
+  }
+}
+
+/* Page to page: the old page blends into the new one. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.4s;
+}
+
+/* Arriving from the home scene: the web is already there, and the rest comes in one piece
+   after another, top to bottom. */
+.from-home .s-top--page > *,
+.from-home .web-head .title,
+.from-home .web-head .fnote,
+.from-home .web-filters > *,
+.from-home .s-links--page > *,
+.from-home .wk-head .title,
+.from-home .wk-hint {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.from-home .s-top--page > :nth-child(1) { animation-delay: 0.3s; }
+.from-home .s-top--page > :nth-child(2) { animation-delay: 0.38s; }
+.from-home .s-top--page > :nth-child(3) { animation-delay: 0.46s; }
+.from-home .web-head .title { animation-delay: 0.56s; }
+.from-home .web-head .fnote { animation-delay: 0.66s; }
+.from-home .web-filters > :nth-child(1) { animation-delay: 0.74s; }
+.from-home .web-filters > :nth-child(2) { animation-delay: 0.82s; }
+.from-home .web-filters > :nth-child(3) { animation-delay: 0.88s; }
+.from-home .s-links--page > :nth-child(1) { animation-delay: 0.92s; }
+.from-home .s-links--page > :nth-child(2) { animation-delay: 0.98s; }
+.from-home .s-links--page > :nth-child(3) { animation-delay: 1.04s; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  .from-home .s-top--page > *,
+  .from-home .web-head *,
+  .from-home .wk-head *,
+  .from-home .web-filters > *,
+  .from-home .s-links--page > * {
+    animation: none !important;
+  }
+}
+
+/* Skills filters: both dropdowns on one line, same height, labels centred on them. */
+.web-filters > *,
+.web-filters .fsel > * {
+  margin: 0;
+}
+
+.fsel .label {
+  line-height: 40px;
+}
+
+.fsel select {
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+/* The filters line up with the page title and stay put when the note under it changes length. */
+@media (min-width: 861px) {
+  .skills .web-head {
+    align-items: flex-start;
+  }
+
+  .skills .web-filters {
+    height: clamp(40px, 4vw, 56px);
+    align-items: center;
+  }
+
+  .skills .fsel select {
+    width: 210px;
+    min-width: 0;
+  }
+}
+
+/* Skills: level beside a name on hover, search box, a line per project on the cards. */
+.web .node .lv {
+  font: 500 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: var(--blue);
+  stroke: rgba(244, 246, 250, 0.9);
+  stroke-width: 4px;
+  paint-order: stroke;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.web .node:hover .lv,
+.web .node:focus-visible .lv {
+  opacity: 1;
+}
+
+.web .node.ghost .lv,
+.web .node.sel .lv {
+  opacity: 0;
+}
+
+.fsel input {
+  box-sizing: border-box;
+  width: 170px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font: 500 14px/1.4 var(--sans);
+}
+
+.fsel input:hover,
+.fsel input:focus-visible {
+  border-color: var(--blue);
+  outline: none;
+}
+
+.fsel input.on {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(47, 107, 234, 0.16);
+}
+
+.pop .proj small,
+.web-list .uses small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted, #5B6474);
+  font: 400 12.5px/1.4 var(--sans);
+}
+
+@media (min-width: 861px) {
+  .skills .fsel select {
+    width: 180px;
+  }
+}
+
+@media (max-width: 860px) {
+  .fsel input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* Work: three tall cards a row. Each shows a simple model of the project; the real photo
+   fades in under the pointer. */
+.wk-title {
+  margin: 6px 0 22px;
+  font-size: clamp(34px, 3.4vw, 48px);
+}
+
+.wk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px 14px;
+  margin: 0;
+  padding: 0 0 60px;
+  list-style: none;
+}
+
+.wk {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.wk-pic {
+  position: relative;
+  display: block;
+  aspect-ratio: 9 / 10;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #E3EAF8;
+}
+
+.wk-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.45s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.wk-pic .wk-real {
+  opacity: 0;
+}
+
+.wk:hover .wk-real,
+.wk:focus-visible .wk-real {
+  opacity: 1;
+}
+
+.wk:hover .wk-pic img,
+.wk:focus-visible .wk-pic img {
+  transform: scale(1.025);
+}
+
+.wk-name {
+  display: block;
+  margin-top: 12px;
+  font: 500 17px/1.3 var(--sans);
+}
+
+.wk-role {
+  display: block;
+  margin-top: 3px;
+  color: #6B7486;
+  font: 400 15px/1.3 var(--sans);
+}
+
+@media (max-width: 860px) {
+  .wk-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+}
+
+@media (hover: none) {
+  .wk-pic .wk-real {
+    display: none;
+  }
+}
+
+/* Work: the card grid is the plain version (phones, no WebGL, "List view"). */
+.wk-pic {
+  background: radial-gradient(120% 90% at 50% 38%, #F6F8FD 0%, #E6ECF9 55%, #D5E0F6 100%);
+}
+
+.wk-pic .wk-real {
+  z-index: 1;
+}
+
+.wk-line {
+  display: block;
+  margin-top: 6px;
+  max-width: 46ch;
+  color: #4A5263;
+  font: 400 14.5px/1.45 var(--sans);
+}
+
+.wk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wk-view {
+  position: relative;
+  z-index: 6;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: #1F56D0;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.wk-view[hidden] {
+  display: none;
+}
+
+/* Work: the 3D stage. */
+.wk-stage-wrap,
+.wk-panel {
+  display: none;
+}
+
+.stage-on {
+  height: 100svh;
+  overflow: hidden;
+}
+
+.stage-on .wk-grid,
+.stage-on .footer {
+  display: none;
+}
+
+.stage-on .s-top--page,
+.stage-on .wk-head {
+  position: relative;
+  z-index: 6;
+}
+
+.stage-on .wk-stage-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  overflow: hidden;
+}
+
+.wk-stage {
+  display: block;
+}
+
+.wk-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 190px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: #1F56D0;
+  font: 400 13px/1.3 var(--sans);
+  text-align: center;
+  cursor: pointer;
+  will-change: transform;
+  transition: opacity 0.3s;
+}
+
+.wk-tag.on {
+  max-width: 340px;
+  color: var(--ink);
+  font: 400 26px/1.15 var(--serif);
+}
+
+.wk-tag.quiet {
+  opacity: 0;
+}
+
+.wk-tag.hot {
+  text-decoration: underline;
+}
+
+.wk-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 300px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 18px 50px rgba(30, 60, 140, 0.18);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.wk-tip.on {
+  opacity: 1;
+}
+
+.wk-tip b {
+  display: block;
+  font: 400 21px/1.15 var(--serif);
+}
+
+.wk-tip span,
+.wk-tip i {
+  display: block;
+  margin-top: 5px;
+  color: #6B7486;
+  font: 400 11.5px/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wk-tip i {
+  color: #1F56D0;
+}
+
+.wk-tip p {
+  margin: 8px 0 2px;
+  font: 400 14px/1.45 var(--sans);
+}
+
+.stage-on .wk-panel {
+  position: fixed;
+  top: 64px;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: block;
+  width: 48vw;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px clamp(20px, 3vw, 44px) 60px;
+  border-left: 1px solid rgba(47, 107, 234, 0.14);
+  border-top: 1px solid rgba(47, 107, 234, 0.14);
+  border-top-left-radius: 18px;
+  background: rgba(247, 249, 253, 0.9);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  transform: translateX(102%);
+  visibility: hidden;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s 0.6s;
+}
+
+.panel-open .wk-panel {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.panel-open .wk-view {
+  visibility: hidden;
+}
+
+.wk-close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  float: right;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  color: #1F56D0;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.wk-panel-body {
+  transition: opacity 0.25s;
+}
+
+.wk-panel-body.swap {
+  opacity: 0;
+}
+
+.wk-panel .title {
+  font-size: clamp(30px, 3vw, 44px);
+}
+
+.wk-panel .facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wk-panel .points,
+.wk-panel .gallery {
+  grid-template-columns: 1fr;
+}
+
+.wk-full {
+  margin-top: 28px;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-panel {
+    transition: none !important;
+  }
+}
+
+/* Eddi prefers no small pills: the discipline chips are left out of the side panel. */
+.wk-panel .chiprow {
+  display: none;
+}
+
+/* The heading row sits above the scene but must not swallow clicks meant for it or the panel. */
+.stage-on .wk-head {
+  pointer-events: none;
+}
+
+.stage-on .wk-head > * {
+  pointer-events: auto;
+}
+
+.panel-open .wk-head {
+  width: 50vw;
+}
+
+@media (max-width: 980px) {
+  .wk-view {
+    display: none;
+  }
+}
+
+/* Project media keeps its own shape (a fixed height attribute used to leave a blank band). */
+.p-media video,
+.p-media img,
+.gallery figure img,
+.gallery figure video {
+  height: auto;
+}
+
+/* The description now sits straight under the heading, with no "read more" step. */
+.p-about {
+  margin-top: 30px;
+}
+
+/* ---- Work stage, round two ---- */
+.wk-tag,
+.wk-tag.on {
+  color: #1F56D0;
+  font-family: var(--serif);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.wk-tag {
+  max-width: 210px;
+  font-size: 17px;
+  line-height: 1.2;
+  opacity: 0.82;
+  transition: opacity 0.25s;
+}
+
+.wk-tag.on {
+  font-size: 26px;
+  opacity: 1;
+}
+
+.wk-tag.hot {
+  text-decoration: none;
+  opacity: 1;
+}
+
+.wk-tag.quiet {
+  opacity: 0;
+}
+
+.wk-links,
+.lf-links {
+  display: none;
+}
+
+.stage-on .wk-links,
+.stage-on .lf-links {
+  display: flex;
+  z-index: 6;
+}
+
+/* The project takes most of the window once it is opened. No frame: it sits on a soft
+   white wash that fades into the stage. */
+.stage-on .wk-panel {
+  top: 72px;
+  width: 62vw;
+  padding: 8px clamp(28px, 5vw, 84px) 80px clamp(28px, 4vw, 64px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.stage-on .wk-stage-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 66vw;
+  background: linear-gradient(to right, rgba(246, 248, 253, 0), rgba(246, 248, 253, 0.97) 9vw);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+.panel-open .wk-stage-wrap::after {
+  opacity: 1;
+}
+
+.panel-open .wk-head {
+  width: 36vw;
+}
+
+.wk-close {
+  background: none;
+  padding: 6px 0;
+}
+
+.wk-panel .p-hero {
+  margin-top: 0;
+}
+
+.wk-panel .title {
+  font-size: clamp(34px, 3.6vw, 54px);
+}
+
+.wk-panel .lead {
+  max-width: 60ch;
+}
+
+/* Role, dates and context on one quiet line instead of a block of four. */
+.wk-panel .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.wk-panel .facts .label {
+  display: none;
+}
+
+.wk-panel .p-about {
+  margin-top: 26px;
+}
+
+.wk-panel .prose p {
+  max-width: 72ch;
+}
+
+.wk-panel .glass {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.wk-panel .p-media {
+  margin-top: 34px;
+  padding: 0;
+}
+
+.wk-panel .points {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 34px;
+}
+
+.wk-panel .points li {
+  padding: 0;
+}
+
+.wk-panel .points .num {
+  font-size: 34px;
+}
+
+.wk-panel .points p {
+  font-size: 14.5px;
+}
+
+.wk-panel .gallery {
+  display: block;
+  columns: 2;
+  column-gap: 18px;
+  margin-top: 34px;
+}
+
+.wk-panel .gallery figure {
+  padding: 0;
+  margin-bottom: 18px;
+}
+
+.wk-panel .gallery figcaption,
+.wk-panel .p-media figcaption {
+  padding: 8px 0 0 !important;
+}
+
+.wk-close {
+  margin: 0 -10px 0 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(246, 248, 253, 0.92);
+}
+
+/* ---- Project pages as a document: text and pictures take turns ---- */
+.doc {
+  margin-top: 34px;
+}
+
+.doc > * + * {
+  margin-top: 40px;
+}
+
+.doc .prose p {
+  max-width: none;
+}
+
+.doc figure {
+  margin: 0;
+}
+
+.doc figure img,
+.doc figure video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.doc figcaption {
+  padding: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+/* A paragraph with its picture beside it. */
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 34px;
+  align-items: start;
+}
+
+.duo.flip > .prose {
+  order: 2;
+}
+
+.duo.narrow {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+
+.duo.narrow.flip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+}
+
+.duo .frame {
+  max-width: none !important;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.doc .points {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 40px;
+}
+
+.doc .points li {
+  padding: 0;
+}
+
+.doc .points .num {
+  font-size: 34px;
+}
+
+.doc .points p {
+  font-size: 14.5px;
+}
+
+.doc .chart svg {
+  max-width: 620px;
+}
+
+@media (max-width: 760px) {
+  .duo,
+  .duo.narrow,
+  .duo.narrow.flip,
+  .pair,
+  .doc .points {
+    grid-template-columns: 1fr;
+  }
+
+  .duo.flip > .prose {
+    order: 0;
+  }
+}
+
+/* ---- Work stage, round three ---- */
+/* The project sits in one centred column, so text and pictures share the same edges. */
+.stage-on .wk-panel {
+  width: 64vw;
+  padding: 8px clamp(24px, 3vw, 48px) 90px;
+}
+
+.wk-panel-body {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.wk-panel .doc {
+  margin-top: 26px;
+}
+
+.wk-close {
+  position: fixed;
+  top: 84px;
+  right: clamp(14px, 2vw, 30px);
+  float: none;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.panel-open .wk-close {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The grid runs on under the project and fades out gradually, with no edge. */
+.stage-on .wk-stage-wrap::after {
+  inset: 0;
+  width: auto;
+  background: linear-gradient(to right, rgba(246, 248, 253, 0) 24vw, rgba(246, 248, 253, 0.55) 34vw, rgba(246, 248, 253, 0.9) 42vw, rgba(246, 248, 253, 0.96) 52vw);
+}
+
+.doc > figure {
+  margin-top: 40px;
+}
+
+/* Pictures beside text are cropped to a calmer shape so they do not run far past the text. */
+.doc .crop img {
+  object-fit: cover;
+}
+
+.doc .crop.r45 img { aspect-ratio: 4 / 5; }
+.doc .crop.r34 img { aspect-ratio: 3 / 4; }
+.doc .crop.r21 img { aspect-ratio: 2 / 1; }
+
+/* The model names are kept for keyboard and screen readers only; the hover card names them. */
+.wk-tag,
+.wk-tag.on,
+.wk-tag.hot {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* "Eddi Xie" and the top bar sit in the same place on every page as on the home page. */
+.s-top--page,
+.wide .s-top--page {
+  width: auto;
+  margin: 0;
+  padding: 22px clamp(18px, 3vw, 44px) 14px;
+}
+
+/* Wide pages line their content up with the top bar. */
+.wide .page {
+  width: auto;
+  margin: 0 clamp(18px, 3vw, 44px);
+}
+
+.wk-hint {
+  display: none;
+  margin-top: 2px;
+}
+
+.stage-on .wk-hint {
+  display: block;
+}
+
+.panel-open .wk-hint {
+  visibility: hidden;
+}
+
+/* Arriving through the home page's Projects screen: its last frame stays on screen until the
+   stage here draws the same view, then fades out over it. The list waits meanwhile, and on
+   any wide window it waits for the stage, so it never flashes up first. */
+.from-home-hold .wk-grid,
+.from-home-hold .footer,
+.stage-wait .wk-grid,
+.stage-wait .lf-groups,
+.stage-wait .footer {
+  visibility: hidden;
+}
+
+.stage-wait body {
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* The stage fades in as a whole (models already in place, no growing). */
+.stage-on .wk-stage-wrap {
+  animation: wk-stage-in 0.7s ease both;
+}
+
+.from-home .stage-on .wk-stage-wrap {
+  animation: none;
+}
+
+@keyframes wk-stage-in {
+  from { opacity: 0; }
+}
+
+.wk-arrive {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.wk-arrive.gone {
+  opacity: 0;
+}
+
+.from-home .wk-head .title { animation-delay: 0.56s; }
+.from-home .wk-hint { animation-delay: 0.66s; }
+
+/* Life: one long wall of clips on the grid floor (life-wall.js). Phones and browsers
+   without WebGL get the plain list: each clip at its own shape, all one height. */
+.lf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lf-jump {
+  display: flex;
+  gap: 22px;
+}
+
+.lf-jump[hidden] {
+  display: none;
+}
+
+.lf-jump button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: #1F56D0;
+  font: 400 12.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.25s, color 0.25s;
+}
+
+.lf-jump button:hover,
+.lf-jump button.on {
+  opacity: 1;
+}
+
+.lf-jump button.on {
+  color: var(--ink);
+}
+
+.lf-group {
+  margin-top: 34px;
+}
+
+.lf-name {
+  margin: 0 0 14px;
+  font: 400 30px/1.1 var(--serif);
+}
+
+.lf-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lf-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: flex-start;
   max-width: 100%;
 }
 
-@media (min-width: 600px) and (max-width: 899px) {
-  .coddle {
-    display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
-    column-gap: 24px;
-  }
+.lf-pic {
+  position: relative;
+  display: block;
+  height: 250px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: radial-gradient(70% 60% at 50% 42%, rgba(47, 107, 234, 0.12), transparent 70%), #F7F9FD;
+  box-shadow: var(--shadow);
+}
 
-  .coddle .head {
-    grid-column: 1 / -1;
-  }
+.lf-pic video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
-  .coddle .text {
-    margin-top: 24px;
+/* An album in the plain list: its photos or clips side by side, one at a time, swiped sideways. */
+.lf-pic.lf-album {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.lf-album::-webkit-scrollbar {
+  display: none;
+}
+
+.lf-album img,
+.lf-album video {
+  position: static;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scroll-snap-align: start;
+}
+
+@media (hover: none) {
+  .lf-album + .lf-cap::after {
+    content: "  \00B7  swipe for more";
+    color: var(--ink-3);
   }
 }
 
-@media (min-width: 900px) {
-  html {
-    scroll-padding-top: 64px;
-  }
+.lf-cap {
+  max-width: 28ch;
+  color: var(--ink-2);
+  font: 400 13.5px/1.35 var(--sans);
+}
 
-  body {
-    font-size: 17px;
-  }
+@media (max-width: 600px) {
+  .lf-pic { height: 220px; }
+}
 
-  h1,
-  h2 {
-    font-size: 32px;
-  }
 
-  .small,
-  .caption,
-  .chart text,
-  .nav a {
-    font-size: 15px;
-  }
+.stage-on .lf-groups {
+  display: none;
+}
 
-  .nav {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
+.stage-on .lf-head {
+  position: relative;
+  z-index: 6;
+  pointer-events: none;
+}
 
-  .nav ul {
-    gap: 0 24px;
-    width: min(1120px, 100% - 48px);
-    padding-block: 14px;
-  }
+.stage-on .lf-head > * {
+  pointer-events: auto;
+}
 
-  .nav a {
-    padding-block: 0;
-  }
+.stage-on .lf-head,
+.stage-on .lf-links {
+  transition: opacity 0.4s;
+}
 
-  section,
-  footer {
-    margin-top: 160px;
-  }
+.lf-near .lf-head {
+  opacity: 0;
+  pointer-events: none;
+}
 
-  footer {
-    padding-bottom: 128px;
-  }
+.lf-near .lf-head > * {
+  pointer-events: none;
+}
 
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: 24px;
-    row-gap: 24px;
-    align-items: start;
-    width: min(1120px, 100% - 48px);
-  }
+.lf-near .lf-links {
+  opacity: 0.4;
+}
 
-  .grid > * + *,
-  .hero > .card {
-    margin-top: 0;
-  }
+.from-home .lf-jump {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.74s both;
+}
 
-  /* After .grid so the hero's wider row gap wins. */
-  .hero {
-    margin-top: 32px;
-    row-gap: 32px;
-  }
+/* Life: a clip stepped up to fills the window, over a blurred copy of its own colours. */
+.lf-view {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #1B2233;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
 
-  .head {
-    grid-column: 1 / 13;
-  }
+.lf-view.on {
+  opacity: 1;
+  pointer-events: auto;
+}
 
-  .text {
-    grid-column: 1 / 8;
-  }
+.lf-amb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: blur(46px) saturate(1.3);
+  transform: scale(1.2);
+}
 
-  .side {
-    grid-column: 9 / 13;
-  }
+.lf-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 14, 24, 0.16);
+  pointer-events: none;
+}
 
-  .film {
-    grid-column: 1 / 13;
-    margin-inline: 0;
-  }
+.lf-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: auto;
+  overflow: hidden;
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.4s ease;
+  box-shadow: 0 30px 90px rgba(5, 10, 25, 0.28);
+  cursor: pointer;
+}
 
-  .film figcaption {
-    padding-inline: 0;
-  }
+.lf-frame video,
+.lf-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
-  /* Only the hero video is height-aware: the reserve keeps the caption, the name and
-     the three links above the fold. The text column never changes with window height.
-     Clips further down the page simply fill their column. */
-  .film .frame video {
-    width: clamp(560px, calc((100vh - 240px) * 16 / 9), 100%);
-  }
+.lf-frame .lf-page {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
 
-  .card {
-    grid-column: 1 / 8;
-  }
+/* The whole edit, over its loop, and its progress bar. */
+.lf-full {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
 
-  .links a,
-  .contact a[href^="mailto:"] {
-    padding-block: 0;
-  }
+.lf-full.on {
+  opacity: 1;
+}
 
-  .rig .still-a,
-  .capstone .still-a {
-    grid-column: 1 / 8;
-    grid-row: 2;
-  }
+.lf-full video,
+.lf-full iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
 
-  .rig .still-b,
-  .capstone .still-b {
-    grid-column: 9 / 13;
-    grid-row: 2;
-  }
+.lf-bar {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 18px;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.3s ease;
+}
 
-  /* In both sections the right-hand picture is taller than the one beside it (the printer
-     photo far more so), so it runs down into row 3 and the text starts right under the
-     left-hand picture. The text also spans an empty fifth row, which takes up its extra
-     height instead of opening a gap above the aside. */
-  .rig .still-b,
-  .capstone .still-b {
-    grid-row: 2 / 4;
-  }
+.lf-bar.on {
+  opacity: 1;
+}
 
-  .rig .text,
-  .capstone .text {
-    grid-row: 3 / 6;
-  }
+.lf-bar::before,
+.lf-bar i {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  transition: height 0.15s ease;
+}
 
-  .rig .side,
-  .capstone .side {
-    grid-row: 4;
-  }
+.lf-bar::before {
+  background: rgba(255, 255, 255, 0.3);
+}
 
-  /* Closing clip or photo below the text and the aside. */
-  .rig .photo,
-  .capstone .photo {
-    grid-column: 1 / 10;
-    grid-row: 6;
-  }
+.lf-bar i {
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
 
-  .drone .text,
-  .drone .side {
-    grid-row: 2;
-  }
+.lf-bar:hover::before,
+.lf-bar:hover i {
+  height: 6px;
+}
 
-  .drone .photo {
-    grid-column: 1 / 10;
-    grid-row: 3;
-  }
+.lf-ctl {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 26px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity 0.35s ease;
+}
 
-  .lockin .photo {
-    grid-column: 1 / 10;
-  }
+.lf-ctl button {
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(12, 16, 26, 0.55);
+  color: #fff;
+  font: 500 13px/1 var(--sans);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
 
-  .coddle .shot-figure {
-    grid-column: 1 / 4;
-    grid-row: 2;
-  }
+.lf-ctl button:hover {
+  background: rgba(12, 16, 26, 0.75);
+}
 
-  .coddle .text {
-    grid-column: 4 / 13;
-    grid-row: 2;
-  }
+/* Sound off: the sound button is the one to press. */
+.lf-ctl:not(.lf-ctl--on) .lf-sound {
+  background: rgba(47, 107, 234, 0.92);
+}
 
-  .coddle .frame {
-    width: 100%;
-  }
+.lf-ctl:not(.lf-ctl--on) .lf-sound:hover {
+  background: #2F6BEA;
+}
+
+.lf-idle .lf-ctl {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lf-yt-link {
+  margin-left: 16px;
+  color: #fff;
+  font: 400 11.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  vertical-align: 0.35em;
+  opacity: 0.85;
+}
+
+.lf-yt-link:hover {
+  text-decoration: underline;
+  opacity: 1;
+}
+
+.lf-view-count {
+  margin-left: 14px;
+  font: 400 11.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  vertical-align: 0.35em;
+  opacity: 0.8;
+}
+
+.lf-view-cap,
+.lf-view-keys,
+.lf-back {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(16px, 3vh, 32px);
+  margin: 0;
+  color: #fff;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.35);
+}
+
+.lf-view-cap {
+  left: clamp(18px, 3vw, 44px);
+  font: 400 26px/1.1 var(--serif);
+}
+
+.lf-view-keys,
+.lf-back {
+  font: 400 11.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lf-view-keys {
+  right: clamp(18px, 3vw, 44px);
+  opacity: 0.8;
+}
+
+.lf-back {
+  left: 50%;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  transform: translateX(-50%);
+  cursor: pointer;
 }
